@@ -121,6 +121,35 @@ public class EngineIALocalizacao {
     }
 
     /**
+     * Retorna cópia de todos os centróides urbanos cadastrados na base on-device.
+     */
+    public static List<CidadeCentroid> obterCentroides() {
+        return new ArrayList<CidadeCentroid>(CENTROIDES);
+    }
+
+    /**
+     * Busca o centróide urbano geoespacial de uma cidade específica para integração com o Google Maps.
+     */
+    public static CidadeCentroid buscarCentroidCidade(String cidade, String uf) {
+        if (cidade == null || cidade.trim().isEmpty()) return null;
+        String cNorm = normalizar(cidade);
+        for (CidadeCentroid cc : CENTROIDES) {
+            if (uf != null && !uf.isEmpty() && !uf.equalsIgnoreCase("TODOS") && !cc.uf.equalsIgnoreCase(uf)) {
+                continue;
+            }
+            if (normalizar(cc.cidade).equals(cNorm)) {
+                return cc;
+            }
+        }
+        for (CidadeCentroid cc : CENTROIDES) {
+            if (normalizar(cc.cidade).equals(cNorm)) {
+                return cc;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Obtém a última localização conhecida do hardware Android via GPS, Network ou Passive.
      */
     public static Location obterUltimaLocalizacaoConhecida(Context context) {

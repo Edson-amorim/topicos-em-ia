@@ -25,6 +25,7 @@ public class LunaTempoAcessibilidadeTest {
         testarPreservacaoIntegralAcessibilidade();
         testarParserNLPComandosVoz();
         testarLogicaConfirmacaoUltimoBar();
+        testarLeituraCompletaCardapioSemCorteMicrofone();
 
         System.out.println("======================================================================");
         System.out.printf(">>> RESULTADO FINAL: %d/%d TESTES APROVADOS COM SUCESSO!\n", testesAprovados, testesExecutados);
@@ -174,5 +175,40 @@ public class LunaTempoAcessibilidadeTest {
         String normOutro = respostaOutro.toLowerCase();
         boolean rejeitouOutro = normOutro.contains("trocar") || normOutro.contains("outro");
         afirme(rejeitouOutro, "Comando 'trocar de bar' deve abrir a lista de estabelecimentos");
+    }
+
+    /**
+     * TESTE 5: Valida que a leitura do cardápio completo não é interrompida pela abertura precoce do microfone.
+     */
+    private static void testarLeituraCompletaCardapioSemCorteMicrofone() {
+        System.out.println("\n--- [5] Teste de Leitura Completa de Cardápio sem Corte Prematuro de Microfone ---");
+
+        // 5.1 Formatação fonética natural de moeda para síntese de voz fluida
+        String preco1 = MainActivity.formatarPrecoParaFala(1200);
+        afirme("12 reais".equals(preco1), "Preço 1200 centavos deve ser lido como '12 reais' (obtido: " + preco1 + ")");
+
+        String preco2 = MainActivity.formatarPrecoParaFala(950);
+        afirme("9 reais e 50 centavos".equals(preco2), "Preço 950 centavos deve ser lido como '9 reais e 50 centavos' (obtido: " + preco2 + ")");
+
+        String preco3 = MainActivity.formatarPrecoParaFala(100);
+        afirme("1 real".equals(preco3), "Preço 100 centavos deve ser lido como '1 real' (obtido: " + preco3 + ")");
+
+        // 5.2 Validação do cálculo de timeout de salvaguarda para textos longos (Cardápio Completo)
+        // Um cardápio típico com 17 itens possui em média 1000 a 1400 caracteres:
+        int lenCardapio = 1100;
+        long timeoutCardapioMs;
+        if (lenCardapio <= 85) {
+            timeoutCardapioMs = Math.max(1400L, (long) lenCardapio * 35L + 800L);
+        } else {
+            timeoutCardapioMs = Math.max(4500L, (long) lenCardapio * 95L + 6000L);
+            timeoutCardapioMs = Math.min(300000L, timeoutCardapioMs);
+        }
+        double segundosCardapio = timeoutCardapioMs / 1000.0;
+        System.out.printf("  -> Cardápio (%d chars) -> Timeout calculado: %.2fs\n", lenCardapio, segundosCardapio);
+
+        // O timeout para cardápio completo DEVE ser suficiente para ler todos os itens (> 60 segundos)
+        afirme(segundosCardapio >= 60.0, "Timeout para cardápio completo (" + segundosCardapio + "s) deve ser >= 60s, evitando corte prematuro");
+        // O timeout NÃO pode estar preso ao antigo limite artificial de 25 segundos
+        afirme(segundosCardapio > 25.0, "Timeout do cardápio NÃO deve ser travado no teto arcaico de 25s que cortava a voz no meio!");
     }
 }

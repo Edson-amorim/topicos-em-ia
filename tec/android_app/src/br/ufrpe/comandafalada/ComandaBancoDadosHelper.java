@@ -25,7 +25,7 @@ import java.util.Map;
 public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
 
     public static final String NOME_BANCO = "comanda_falada.db";
-    public static final int VERSAO_BANCO = 2;
+    public static final int VERSAO_BANCO = 3;
 
     public static class RegistroHistoricoComanda {
         public final long id;
@@ -150,9 +150,9 @@ public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion < 2) {
+        if (oldVersion < 3) {
             try {
-                // Atualiza a tabela de cardápios para recarregar todos os itens completos sem limitação
+                // Recarrega os cardápios únicos e especializados de cada estabelecimento sem perder histórico
                 db.delete("cardapio_itens", null, null);
             } catch (Exception ignored) {
             }

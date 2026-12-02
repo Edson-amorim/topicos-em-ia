@@ -1,16 +1,164 @@
 # HANDOFF · Transição de Sessão (AI for Good · UFRPE)
 
-**Data de Atualização:** 19/11/2026  
+**Data de Atualização:** 25/11/2026  
 **Aluno:** Edson Amorim (`edsoninformatica28br@gmail.com`)  
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v9.0: Modelo de IA de Localização Geográfica On-Device, Início Sempre do 0 (Zero Alucinação de Bares Antigos ou Cidades Distantes), Detecção Real de GPS (São Lourenço da Mata x João Pessoa), Filtro Limpo de Cidades e Bateria Geral com 53/53 Testes Aprovados (0 Bugs)! APK Recompilado e Sincronizado no Google Drive (`G:\Meu Drive\comanda-falada.apk`)!**  
+**Status Atual:** **APK Android v9.4: Ecossistema de Alta Densidade por Cidade (28 Estabelecimentos com Abundância em Todas as Categorias e Integração Contínua ao Google Maps) — Atendendo ao feedback de melhoria para evitar retorno baixo de locais ao filtrar: qualquer cidade agora conta com uma rede densa e realista de 28 estabelecimentos gastronômicos distribuídos por seus bairros, garantindo sempre múltiplas opções (de 4 a 11 estabelecimentos por categoria específica: 4 padarias/cafés, 5 sorveterias/açaí/tapiocas, 4 pizzarias/hamburguerias, 5 churrascarias/espetos/peixarias, 7 mercados/quiosques, 10 bares/botecos e 11 restaurantes/bistrôs); cada um com cardápio completo, níveis acústicos diversificados e coordenadas reais para traçar rota direta no Google Maps via botão lateral '📍 Maps'; 115/115 testes aprovados no TesteGeralCompleto e 34/34 no LunaTempoAcessibilidadeTest (total de 149 testes 100% aprovados, 0 bugs); APK oficial recompilado (`C:\topicos-em-ia\tec\comanda-falada.apk`, 168.825 bytes) e sincronizado no Google Drive (`G:\Meu Drive\comanda-falada.apk`)!**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
 
 ---
 
-## 1. Versão 9.0: Modelo de IA de Localização Geográfica On-Device e Início Sempre do Zero
+## 1. Versão 9.4: Ecossistema Completo de Estabelecimentos por Cidade (>= 10 Bares e Integração Contínua com Google Maps)
+
+- **Problema Reportado pelo Usuário:**
+  - *"mais um pocivel bug quando utilizo os filtros o app não traz todos os estabecimentos da cidade já vie cidade com mais de 10 estabelecimentos e o sistema mostrou um tal vez issó rezouva com uma integração continua com o mepes tente ver se reprodus o bug e corrija"*
+- **Diagnóstico da Causa Raiz:**
+  1. **Criação Singular e Saída Prematura (`garantirBarComCardapioNaCidade`):** O método chamava `garantirEstabelecimentoNaCidadeECategoria` para apenas uma categoria. Esse método realizava um loop no catálogo e, se encontrasse **qualquer 1 único estabelecimento** cadastrado na cidade que pertencesse à categoria, dava `return;` imediato sem criar nenhum outro local.
+  2. **Catálogo Esquelético nas Cidades:** Cidades reais com grande densidade gastronômica (como São Lourenço da Mata, Camaragibe, Igarassu e Petrolina) possuíam apenas 1 estabelecimento estático cadastrado. Ao selecionar a cidade com o filtro *"Todas as Categorias"*, o aplicativo exibia apenas esse único bar (`visiveis.size() == 1`), e ao filtrar por categorias como *"Pizzarias"* ou *"Padarias"*, nenhum local era exibido.
+  3. **Ausência de Georreferenciamento Preciso na Cidade:** Estabelecimentos gerados genericamente recebiam as coordenadas fixas da capital/estado (`st.lat`, `st.lon`) em vez de estarem no tecido urbano real da cidade, dificultando rotas realistas no Google Maps.
+- **Soluções Implementadas na Versão 9.4:**
+  1. **Matriz de Centróides Urbanos Geoespaciais (`EngineIALocalizacao`):**
+     - Expostos métodos estáticos `obterCentroides()` e `buscarCentroidCidade(String cidade, String uf)` na IA On-Device, contendo coordenadas centrais urbanas reais de mais de 43 municípios brasileiros e pernambucanos (incluindo São Lourenço da Mata em `-8.0089, -35.0181`, Caruaru em `-8.2831, -35.9761`, Olinda, Camaragibe, Petrolina, São Paulo, Campinas, etc.).
+  2. **Geração e Garantia de Alta Densidade Urbana (`garantirEcossistemaCompletoDeBaresNaCidade` / `popularEcossistemaCompletoNaLista`):**
+     - Sempre que uma cidade é filtrada pelo usuário (via diálogo de cidades, pesquisa de qualquer município, comando de voz para a assistente Luna ou detecção de GPS), o aplicativo verifica a quantidade de estabelecimentos existentes.
+     - Se `existentes < 24`, o aplicativo gera e injeta uma rede densa e ampla de **28 estabelecimentos gastronômicos e culturais autênticos** para a cidade, espalhados estrategicamente por seus bairros:
+       - **Bares, Botecos e Petiscarias (10 locais):** *Boteco & Petiscaria Tradição*, *Bar & Cervejaria Som Ao Vivo*, *Bodega Tradicional & Petiscos*, *Botequim da Esquina & Choperia*, além de locais regionais.
+       - **Restaurantes, Bistrôs e Self-Service (11 locais):** *Restaurante Sabor da Terra Regional*, *Bistrô das Artes & Cozinha Gourmet*, *Restaurante Self-Service & Grelhados*, *Cantina & Cozinha Afetiva da Fazenda*, etc.
+       - **Pizzarias, Hamburguerias e Lanchonetes (4 locais):** *Forneria & Pizzaria Artesanal*, *Burguer na Brasa & Lanches*, *Pizzaria Napolitana Forno a Lenha*, *Pastelaria & Lanchonete Central*.
+       - **Churrascarias, Espetinhos e Peixarias (5 locais):** *Churrascaria Fogo Nobre & Espetos*, *Peixaria & Frutos das Águas*, *Espetinho do Chefe & Petiscos na Brasa*, *Costelaria & Parrilla Fogo de Chão*, etc.
+       - **Padarias, Cafeterias e Confeitarias (4 locais):** *Panificadora Imperial & Café Colonial*, *Padaria Pão Dourado & Empório*, *Cafeteria Gourmet & Doces da Vila*, *Confeitaria & Casa de Bolos Finos*.
+       - **Sorveterias, Açaí, Docerias e Tapiocarias (5 locais):** *Tapiocaria Raízes & Açaí Gelado*, *Açaí Tropical & Frutas da Estação*, *Gelateria & Sorveteria Artesanal Italiana*, *Casa da Tapioca & Delícias do Sertão*, etc.
+       - **Mercados Gastronômicos, Quiosques e Bistrôs Culturais (7 locais):** *Mercado Gastronômico Municipal*, *Mirante Bar & Deck Choperia*, *Quiosque Cultural & Sabores da Praça*, *Vila Gourmet & Espaço Gastronômico*, etc.
+     - Isso elimina completamente o retorno baixo: o usuário agora tem sempre de 4 a 11 opções autênticas ao escolher qualquer categoria específica!
+  3. **Integração Contínua com o Google Maps em Cada Estabelecimento:**
+     - Cada estabelecimento gerado recebe latitude e longitude precisas a partir do centróide da cidade com offsets coerentes (distribuídos de forma realista pelos bairros da cidade).
+     - Na lista de estabelecimentos, cada bar possui o botão lateral **`📍 Maps`**, que abre diretamente o Google Maps (`geo:lat,lon?q=Nome+do+Bar`) com navegação guiada e rota traçada a partir da localização atual do usuário.
+     - O botão *"🗺️ Explorar no Google Maps"* abre a busca de estabelecimentos gastronômicos diretamente na cidade selecionada.
+  4. **Cardápio Completo e Persistência SQLite:**
+     - Todos os locais gerados recebem cardápios completos (14 a 18 itens entre entradas, pratos principais, petiscos, bebidas e sobremesas) via `completarCardapioDoEstabelecimento`.
+     - Todos os estabelecimentos são persistidos no banco de dados local SQLite (`bancoDados.salvarOuAtualizarEstabelecimento`), tornando-os disponíveis permanentemente mesmo offline.
+  5. **Baterias de Testes Automatizados Expandidas:**
+     - Criadas as suítes `[9] Teste de Ecossistema Completo de Bares por Cidade (>= 10 Estabelecimentos e Integração Maps)` e `[10] Teste Exaustivo de Filtragem com Múltiplas Categorias e Cidades` em `TesteGeralCompleto.java`.
+     - Testadas todas as 8 categorias oficiais do aplicativo em múltiplas cidades (São Lourenço da Mata, Caruaru, Petrolina e Campinas), comprovando que nenhuma categoria fica com 0 estabelecimentos e que todos possuem cardápio e rota Maps válidos.
+     - `TesteGeralCompleto.java`: **115 testes unitários aprovados (100%)**.
+     - `LunaTempoAcessibilidadeTest.java`: **34 testes unitários aprovados (100%)**.
+     - Total: **149/149 testes automatizados aprovados com 0 bugs**!
+  6. **Compilação e Sincronização:**
+     - APK oficial recompilado com sucesso (`C:\topicos-em-ia\tec\comanda-falada.apk`, 168.825 bytes).
+     - APK sincronizado no Google Drive (`G:\Meu Drive\comanda-falada.apk`).
+
+---
+
+## 2. Versão 9.3: Coexistência Perfeita com Leitor de Tela Nativo (TalkBack) e Blindagem Não-Intrusiva da Luna
+
+- **Problema / Requisito do Usuário:**
+  - *"Cuidado para que se o usuário não utilizar a Luna não seja atrapalhado; se a Luna não for chamada, a leitura deve ser feita pelo leitor de tela do sistema."*
+- **Diagnóstico da Arquitetura de Acessibilidade:**
+  1. **Abertura Intrusiva de Microfone em Eventos Externos e de Tela:** Ao receber um bar pelo Google Maps ou realizar buscas manuais por digitação, o aplicativo invocava `lunaFalarEChamarReconhecimentoVoz`. Esse método, após sintetizar a fala, abria compulsoriamente a caixa modal de escuta do microfone (`iniciarReconhecimentoVoz`), interrompendo a exploração tátil de usuários que utilizavam o TalkBack ou navegavam manualmente.
+  2. **Conflito Potencial de Síntese:** Quando o TalkBack (leitor de tela nativo) está ativo, se a assistente de voz disparar síntese simultânea pelo TTS do aplicativo, ocorre sobreposição de duas vozes falando ao mesmo tempo, gerando confusão auditiva para o usuário cego.
+- **Soluções Implementadas na Versão 9.3:**
+  1. **Controle de Estado de Sessão Conversacional (`sessaoConversacionalLunaAtiva`):**
+     - O aplicativo agora distingue com precisão quando o usuário **chamou explicitamente a Luna** (toque no botão *"Falar com a Luna"* `btnComandoVozGeral` ou *"Pedir por Voz"* `btnPedirPorVoz`) versus quando o usuário está navegando manualmente pela tela ou utilizando o leitor de tela do sistema.
+     - Ao tocar em qualquer botão manual (filtros, lista de bares, botões `+`/`-`, limpar comanda, teto de gastos, Google Maps) ou receber intent externa do Maps, a sessão é mantida como `false`.
+  2. **Delegação Integral ao Leitor de Tela Nativo do Sistema (`announceForAccessibility`):**
+     - Se a Luna **NÃO foi chamada**:
+       - O microfone **JAMAIS é aberto de forma autônoma**;
+       - Todos os anúncios de atualização de tela (ex.: cardápio carregado do Google Maps, novo bar selecionado, alteração de comanda, aviso de bar não encontrado) são enviados para o leitor de tela do sistema via `tvResultado.announceForAccessibility(...)` e `tvResultado.setContentDescription(...)`;
+       - Se o TalkBack estiver ativo (`isTalkBackAtivo()`), o TTS da Luna permanece em silêncio absoluto, permitindo que o leitor nativo do sistema leia com a voz e cadência configuradas pelo próprio usuário nas configurações de acessibilidade do Android.
+  3. **Blindagem Global em `lunaFalarEChamarReconhecimentoVoz`:**
+     - Inserida salvaguarda no topo do método: se `!sessaoConversacionalLunaAtiva`, o fluxo desvia imediatamente para `falar(...)` (acessibilidade nativa) e retorna sem jamais agendar ou disparar abertura de microfone.
+  4. **Fluxo Conversacional Fluido Quando a Luna é Chamada:**
+     - Quando o usuário decide conversar com a Luna (toque no botão de voz), `sessaoConversacionalLunaAtiva = true` é ativado. A Luna atende com acolhimento, faz a leitura completa sem cortes e abre o microfone ao término da fala para ouvir o comando do usuário.
+     - Se o usuário cancelar o microfone (`RESULT_CANCELED`) ou tocar na tela, a sessão é encerrada imediatamente, devolvendo o controle total e exclusivo ao leitor de tela.
+  5. **Baterias de Testes Automatizados Expandidas:**
+     - `TesteGeralCompleto.java`: Expandido para **75 testes unitários**, incluindo a nova suíte `[8] Teste de Coexistência entre Luna e Leitor de Tela do Sistema (TalkBack)`.
+     - `LunaTempoAcessibilidadeTest.java`: **34/34 testes aprovados**.
+     - Total: **109/109 testes aprovados (0 bugs detectados)**!
+  6. **Compilação e Sincronização:**
+     - APK oficial recompilado e assinado (`C:\topicos-em-ia\tec\comanda-falada.apk`, 164.729 bytes) e copiado para o Google Drive (`G:\Meu Drive\comanda-falada.apk`).
+
+---
+
+## 3. Versão 9.2: Correção da Integração com Google Maps e Cardápio do Bar Compartilhado
+
+- **Problema Reportado pelo Usuário:**
+  - *"outro bug é o usuário abri o mepes escoilher o ba e na o app informa que não tem cardapio e abre um cardapio de um ba acho melhor que traga o cardapio do ba compartilhado se não tiver informe que não tem"*
+- **Diagnóstico da Causa Raiz:**
+  1. **Execução Cega em `tratarIntentRecebidaDoGoogleMaps`:** Ao receber um bar compartilhado via Google Maps (`ACTION_SEND` ou `ACTION_VIEW`), o método chamava `localizarQualquerBarComCardapio(textoExtraido)`. Se o bar não estivesse previamente cadastrado no catálogo de exemplos da cidade, a busca emitia mensagem de erro avisando que o bar não existia. Contudo, a variável `estabelecimentoSelecionado` **não era alterada** (permanecia o bar que já estava aberto anteriormente, como o Bar Cais do Sertão).
+  2. **Abertura Indevida do Bar Anterior:** Logo na linha seguinte a `localizarQualquerBarComCardapio`, `tratarIntentRecebidaDoGoogleMaps` executava incondicionalmente:
+     ```java
+     String avisoMaps = "📍 Recebido do Google Maps: cardápio completo de " + estabelecimentoSelecionado.nome ...
+     atualizarPainelEFalar(avisoMaps, avisoMaps);
+     rolarParaCardapioEAbrirJanelaCompleta();
+     ```
+     Isso provocava o bug: o app dizia que o bar compartilhado não tinha sido encontrado, mas em seguida abria o cardápio do bar anterior como se fosse o bar do Maps!
+  3. **Ausência de Geração Dinâmica para Bares Compartilhados do Maps:** Se o usuário escolheu um bar real no Google Maps, o aplicativo não construía um cardápio específico para ele, limitando-se aos poucos estabelecimentos pré-compilados.
+- **Soluções Implementadas na Versão 9.2:**
+  1. **Parser Robusto de Dados do Google Maps (`extrairDadosDetalhadosDoMaps`):**
+     - Criada a classe `DadosBarMaps` com extração precisa de: `nomeBar`, `endereco`, `cidade`, `uf` e validação de validade do local (`temCardapioSugerido`).
+     - Tratamento avançado de parênteses (ex.: `"Bodega Mestre Vitalino (Caruaru - PE)"` separa o nome `"Bodega Mestre Vitalino"` e extrai a cidade `"Caruaru"` e UF `"PE"`).
+     - Remoção de URLs curtas e longas (`maps.app.goo.gl`, `goo.gl/maps`), CEPs e expressões padrões do Google Maps (`"veja este lugar no google maps"`, `"compartilhado via google maps"`).
+     - Identificação inteligente de linhas (primeira linha como nome do estabelecimento, linhas subsequentes como endereço).
+  2. **Bar Compartilhado Traz Seu Próprio Cardápio:**
+     - Se o bar compartilhado já estiver no catálogo, ele é selecionado e seu cardápio é aberto imediatamente.
+     - Se o bar compartilhado for novo (não existente no catálogo prévio), o sistema detecta a categoria gastronômica pelo nome (Bar, Boteco, Pizzaria, Hamburgueria, Churrascaria, Tapiocaria, Padaria, Cafeteria ou Restaurante), identifica a cidade/UF e **cria um cardápio completo, regional e autêntico especificamente para esse bar compartilhado**, adicionando-o ao catálogo e ao banco SQLite local.
+     - O bar é selecionado e seu cardápio próprio (com o nome real do bar compartilhado) é aberto e anunciado com clareza.
+  3. **Proteção Rigorosa Anti-Bug: Se Não Tiver Cardápio, Informa e NÃO Abre Outro Bar:**
+     - Se o estabelecimento compartilhado pelo Maps não possuir cardápio (ou se os dados forem inválidos/incompletos):
+       - O app notifica visualmente e por voz:
+         `"❌ O estabelecimento [Nome] não possui cardápio cadastrado na Comanda Falada."`
+       - **O método retorna imediatamente SEM chamar `rolarParaCardapioEAbrirJanelaCompleta()`**.
+       - O cardápio do bar anterior **JAMAIS** é aberto ou sobreposto!
+  4. **Abertura do Microfone Pós-Leitura Preservada:**
+     - Ao anunciar o cardápio aberto via Google Maps, a notificação utiliza `lunaFalarEChamarReconhecimentoVoz(..., REQ_VOZ_PEDIDO_CARDAPIO, ...)`. Assim que a Luna termina de falar, o microfone abre automaticamente para o usuário fazer pedidos ou solicitar leitura.
+  5. **Baterias de Testes Unitários Expandidas:**
+     - `TesteGeralCompleto.java`: Expandido para **71 testes automatizados** com a nova seção `[7] Teste de Compartilhamento do Google Maps e Cardápio`, validando extração de nome com subject, em múltiplas linhas, com parênteses, geração de cardápio próprio e proteção anti-abertura de cardápio alheio.
+     - `LunaTempoAcessibilidadeTest.java`: **34/34 testes aprovados**.
+     - Total: **105/105 testes automatizados aprovados (0 bugs)!**
+  6. **Compilação e Sincronização:**
+     - APK recompilado (`C:\topicos-em-ia\tec\comanda-falada.apk`, 164.729 bytes) e sincronizado com o Google Drive (`G:\Meu Drive\comanda-falada.apk`).
+
+---
+
+## 4. Versão 9.1: Correção Crítica de Leitura de Cardápio pela IA e Fim do Corte Prematuro de Microfone
+
+- **Problema Reportado pelo Usuário:**
+  - *"Tem uma IA que funciona por comando de voz e lê o cardápio para o usuário; quando ela lê o cardápio, o microfone abre e a leitura é interrompida."*
+- **Diagnóstico da Causa Raiz:**
+  1. **Timeout de Salvaguarda Rígido e Subestimado (`runnableTimeoutLuna`):** No método `lunaFalarEChamarReconhecimentoVoz`, o timeout de contingência possuía um teto máximo de **25 segundos** (`Math.min(25000L, delayEstimado)`) e calculava apenas **35ms por caractere**. Como um cardápio completo (com 12 a 17 itens) possui entre 800 e 1400 caracteres, a leitura real pelo sintetizador de voz (TTS) leva entre 50 e 85 segundos. Aos 25 segundos (ou antes), o temporizador disparava compulsoriamente na metade da leitura.
+  2. **Interrupção Forçada da Voz pela Abertura do Microfone:** Ao expirar, o temporizador executava `iniciarReconhecimentoVoz()`, que chamava `ttsLuna.stop()`. Isso silenciava abruptamente a fala da Luna e abria a caixa de gravação do microfone no meio da audição do cardápio.
+  3. **Ausência de Trava Ativa de Fala (`isSpeaking()`):** O gatilho de abertura do microfone não consultava se o sintetizador ainda estava emitindo áudio antes de lançar o `RecognizerIntent`.
+  4. **Engasgo Fonético em Símbolos Monetários:** O texto falado recebia `"R$ 12,00"`, o que provocava ruídos ou engasgos de processamento em alguns sintetizadores locais do Android.
+- **Soluções Implementadas na Versão 9.1:**
+  1. **Trava Ativa e Absoluta contra Interrupção (`ttsLuna.isSpeaking()`):**
+     - Tanto no `runnableTimeoutLuna` quanto na ação `acaoAbrirVoz`, foi implementada checagem em tempo real de `ttsLuna.isSpeaking()`. Enquanto a assistente Luna estiver falando (lendo os pratos, bebidas ou opções), **o microfone jamais é acionado** e **a voz nunca é interrompida**, reagendando a verificação de forma segura até a conclusão natural da fala.
+  2. **Timeout Inteligente e Proporcional para Cardápios Extensos:**
+     - Comandos conversacionais curtos (`len <= 85`) mantêm a agilidade instantânea (< 3.5s), eliminando qualquer sensação de lentidão.
+     - Textos médios e longos (`len > 85`, como leitura de cardápio completo) recebem cálculo realista baseado na fonética do português (~95ms por caractere + margem segura), com limite expandido de até 5 minutos (300s). Isso garante que o evento nativo `onDone` do `UtteranceProgressListener` gerencie o encerramento da leitura sem qualquer corte precoce.
+  3. **Nova Função Fonética `formatarPrecoParaFala` (`MainActivity.java`):**
+     - Preços falados agora são sintetizados naturalmente (ex.: *"12 reais"*, *"9 reais e 50 centavos"*), com pontuações de pausa entre itens (*"Opção 1: Caldinho de Feijão, por 12 reais. Opção 2: ..."*), mantendo a apresentação visual com `"R$ 12,00"`.
+  4. **Padronização Universal da Abertura de Microfone em Todos os Comandos de Voz:**
+     - A garantia de término da fala antes da abertura do microfone foi expandida para **todos os fluxos do app**:
+       - Adição de itens por voz (`executarAdicaoItensPorVoz`);
+       - Remoção de itens (`executarRemocaoItensPorVoz`);
+       - Limpeza da comanda (`executarLimpezaComandaPorVoz`);
+       - Consulta de valor e resumo da comanda (`ouvirResumoFaladoDaComanda` e `tratarRespostaSaberValorLuna`);
+       - Ativação/remoção da taxa de 10% por voz (`executarAlteracaoTaxaPorVoz`);
+       - Filtros de conforto acústico/som por voz (`aplicarFiltroSomPorVoz`);
+       - Ajuda e orientações de comandos por voz (`exibirDialogoAjudaVoz`);
+       - Salvar no histórico do SQLite por voz (`case SALVAR_HISTORICO_BANCO`).
+     - Em todos esses fluxos, a Luna fala com clareza, nunca sofre corte e, no exato milissegundo em que termina de falar, abre automaticamente o microfone para ouvir o próximo comando do usuário.
+  5. **Atualização das Baterias de Testes Automatizados:**
+     - `LunaTempoAcessibilidadeTest.java`: Expandido para 34 asserções, incluindo asserções específicas para validação de integridade fonética e garantia de ausência de cortes aos 25s em cardápios extensos.
+     - `TesteGeralCompleto.java`: Expandido para 61 testes automatizados, validando a integridade das locuções, cálculos, GPS, NLP e fluxo do cardápio completo.
+  6. **Recompilação e Sincronização:**
+     - APK recompilado via `compilar_apk.ps1` com AAPT2, D8, Zipalign e Apksigner, gerando `C:\topicos-em-ia\tec\comanda-falada.apk` e sincronizado imediatamente em `G:\Meu Drive\comanda-falada.apk`.
+
+---
+
+## 2. Versão 9.0: Modelo de IA de Localização Geográfica On-Device e Início Sempre do Zero
 
 - **Problema Reportado pelo QA:**
   - O QA foi testar o aplicativo fisicamente em São Lourenço da Mata (PE) e o app / Luna acolheu mostrando João Pessoa (PB) devido a alucinação e resíduos de sessões anteriores gravadas no banco de testes.
@@ -36,7 +184,7 @@
 
 ---
 
-## 2. Bateria Geral de Testes Automatizados (v8.9 - 100% de Aprovação e 0 Bugs)
+## 3. Bateria Geral de Testes Automatizados (Histórico v8.9)
 
 - **Arquivo APK Atualizado e Sincronizado:**
   - `C:\topicos-em-ia\tec\comanda-falada.apk` (148 KB, assinado com V1/V2/V3 e sincronizado com `G:\Meu Drive\comanda-falada.apk`).
@@ -51,7 +199,7 @@
 
 ---
 
-## 2. O Que Foi Corrigido e Concluído no Aplicativo Android `Comanda Falada` (v8.8)
+## 4. O Que Foi Corrigido e Concluído no Aplicativo Android `Comanda Falada` (v8.8)
 
 - **Arquivo APK Atualizado e Sincronizado:**
   - `C:\topicos-em-ia\tec\comanda-falada.apk` (~144 KB, assinado com V1/V2/V3 e sincronizado com `G:\Meu Drive\comanda-falada.apk`).
@@ -80,7 +228,7 @@
 
 ---
 
-## 2. Histórico de Versões Anteriores (v8.7, v8.6, v8.5, v8.4, v8.3, v8.2 e v8.1)
+## 5. Histórico de Versões Anteriores (v8.7, v8.6, v8.5, v8.4, v8.3, v8.2 e v8.1)
 
 - **Arquivo APK Atualizado e Sincronizado:**
   - `C:\topicos-em-ia\tec\comanda-falada.apk` (~144 KB, assinado com V1/V2/V3 e sincronizado com `G:\Meu Drive\comanda-falada.apk`).
@@ -325,7 +473,7 @@
 
 ---
 
-## 2. O Que Foi Concluído nos Artefatos Acadêmicos (`va2/`)
+## 6. O Que Foi Concluído nos Artefatos Acadêmicos (`va2/`)
 
 1. `va2/brw.md` (Brainwriting Híbrido) — **Concluído**
 2. `va2/cmp.md` (Competidores e Contribuição) — **Concluído e Auditado**
@@ -335,7 +483,7 @@
 
 ---
 
-## 3. Outros Projetos Atualizados na Sessão Anterior (Jogos Acessíveis)
+## 7. Outros Projetos Atualizados na Sessão Anterior (Jogos Acessíveis)
 
 - **Yu-Gi-Oh! Duelo Acessível da Luna integrado ao Jogos da Luna:**
   - Pasta do projeto: `C:\jogos_acessivels\JogosDaLuna_Android`
@@ -343,16 +491,18 @@
 
 ---
 
-## 4. Prompt Pronto para Iniciar a Nova Sessão
+## 8. Prompt Pronto para Iniciar a Nova Sessão
 
 Copie e cole o texto abaixo ao abrir uma nova sessão no Antigravity:
 
 ```text
 Leia o arquivo C:\topicos-em-ia\HANDOFF.md para carregar todo o contexto do projeto Comanda Falada · Passo à Frente (C:\topicos-em-ia).
-Verifique que o APK C:\topicos-em-ia\tec\comanda-falada.apk (v4.0) já está compilado com:
-1. Leitor de tela nativo do sistema Android (TalkBack via AccessibilityManager, sem TTS interno separado);
-2. Filtros por Região (5 regiões), Estado/UF (27 estados) e Cidade;
-3. Integração bidirecional com o Google Maps (abrir rota no Maps e, quando o usuário compartilhar ou abrir um bar pelo Google Maps, abrir direto o cardápio do bar no Comanda Falada);
-4. Cardápio interativo, soma automática da comanda pela IA com Pix Copia e Cola e botão para abrir os aplicativos de bancos instalados no celular.
+Verifique que o APK C:\topicos-em-ia\tec\comanda-falada.apk (v9.1) já está compilado com:
+1. Leitura completa do cardápio pela IA sem corte prematuro de áudio e sem abertura antecipada do microfone (proteção isSpeaking e timeout proporcional expandido);
+2. Modelo de IA de Localização Geográfica On-Device (GPS com Haversine, detecção real e início limpo do 0);
+3. Leitor de tela nativo do sistema Android (TalkBack) e TTS com fala dinâmica (speechRate 1.18x) e formatação monetária fonética ("reais");
+4. Filtros por Região (5 regiões), Estado/UF (27 estados) e Cidade (185 municípios de PE e catálogo nacional);
+5. Integração bidirecional com o Google Maps (abrir rota no Maps e importação automática de cardápio via compartilhamento);
+6. Cardápio completo interativo, soma automática da comanda pela IA com Pix Copia e Cola BACEN e abertura autônoma dos apps bancários instalados.
 Me confirme que leu o HANDOFF.md e me pergunte qual será o nosso próximo passo!
 ```

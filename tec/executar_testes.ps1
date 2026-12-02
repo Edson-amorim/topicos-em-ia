@@ -1,0 +1,26 @@
+﻿$ErrorActionPreference = "Stop"
+
+$platformJar = "C:\Users\edson\AppData\Local\Android\Sdk\platforms\android-35\android.jar"
+$javaDir = "C:\Program Files\Java\jdk-17\bin"
+$appDir = "C:\topicos-em-ia\tec\android_app"
+$srcDir = "$appDir\src"
+$testBin = "$appDir\build\test_bin"
+
+if (-not (Test-Path $testBin)) {
+    New-Item -ItemType Directory -Force -Path $testBin | Out-Null
+}
+
+$javaFiles = Get-ChildItem -Recurse -Include *.java "$srcDir", "$appDir\build\gen" | ForEach-Object { $_.FullName }
+& "$javaDir\javac.exe" -encoding UTF-8 -cp "$platformJar;$srcDir" -d $testBin $javaFiles
+
+Write-Host "`n>>> [TESTE 1] EXECUTANDO TESTE GERAL COMPLETO..."
+& "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.TesteGeralCompleto
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "`n>>> [TESTE 2] EXECUTANDO LUNA TEMPO ACESSIBILIDADE TEST..."
+& "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.LunaTempoAcessibilidadeTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "`n>>> [TESTE 3] EXECUTANDO SUÍTE TDD CARDÁPIO E SELEÇÃO DE ESTABELECIMENTO..."
+& "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.CardapioEstabelecimentoTddTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

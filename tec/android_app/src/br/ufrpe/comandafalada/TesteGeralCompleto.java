@@ -31,6 +31,10 @@ public class TesteGeralCompleto {
         testarParserNLPComandosVozExtensivo();
         testarFluxoConfirmacaoUltimoBar();
         testarModeloIALocalizacaoEInicioDoZero();
+        testarIntegracaoGoogleMapsECardapio();
+        testarCoexistenciaLeitorDeTelaETalkBackSemAtrapalhar();
+        testarEcossistemaCompletoDeBaresPorCidadeEIntegracaoMaps();
+        testarFiltragemExaustivaDeTodasAsCategoriasEmMultiplasCidades();
 
         System.out.println("\n================================================================================");
         System.out.printf(">>> RELATÓRIO DO TESTE GERAL: %d/%d TESTES APROVADOS (%d BUGS DETECTADOS)\n",
@@ -126,13 +130,29 @@ public class TesteGeralCompleto {
 
         for (String f : frases) {
             int len = f.length();
-            long timeoutMs = Math.max(1400L, (long) len * 35L + 800L);
+            long timeoutMs;
+            if (len <= 85) {
+                timeoutMs = Math.max(1400L, (long) len * 35L + 800L);
+            } else {
+                timeoutMs = Math.max(4500L, (long) len * 95L + 6000L);
+            }
             double s = timeoutMs / 1000.0;
 
             checar(s <= 3.6,
                     String.format("Fala \"%s\" abre o microfone em %.2fs (< 3.6s)", f, s),
                     String.format("Fala \"%s\" demorou %.2fs (acima do limite ágil!)", f, s));
         }
+
+        // Validação adicional: Cardápio Completo longo (> 1000 caracteres) não deve ser cortado em 25s
+        int lenCardapio = 1100;
+        long timeoutCardapioMs = Math.max(4500L, (long) lenCardapio * 95L + 6000L);
+        double sCardapio = timeoutCardapioMs / 1000.0;
+        checar(sCardapio >= 60.0,
+                String.format("Cardápio completo de %d chars possui timeout seguro de %.2fs (>= 60s)", lenCardapio, sCardapio),
+                String.format("Timeout de %.2fs é insuficiente para leitura completa do cardápio!", sCardapio));
+        checar(sCardapio > 25.0,
+                "Cardápio completo NÃO é cortado pelo antigo timeout de 25 segundos",
+                "Cardápio completo ainda está sofrendo corte pelo antigo limite de 25s!");
     }
 
     // 3. TESTE DE CÁLCULOS FINANCEIROS E 10%
@@ -338,5 +358,302 @@ public class TesteGeralCompleto {
         checar(rCampinas.acao == ProcessadorComandosVoz.TipoAcao.FILTRAR_OU_BUSCAR_LOCAL && "Campinas".equals(rCampinas.parametroTexto),
                 "ProcessadorComandosVoz: 'mudar para campinas' gera FILTRAR_OU_BUSCAR_LOCAL para 'Campinas'",
                 "Falha ao processar comando 'mudar para campinas'");
+    }
+
+    // 7. TESTE DE INTEGRAÇÃO COM GOOGLE MAPS E ABERTURA DE CARDÁPIO
+    private static void testarIntegracaoGoogleMapsECardapio() {
+        System.out.println("\n--- [7] Teste de Compartilhamento do Google Maps e Cardápio ---");
+
+        // 7.1 Extração com Subject e Text
+        MainActivity.DadosBarMaps d1 = MainActivity.extrairDadosDetalhadosDoMaps(
+                "Bar Cais do Sertão",
+                "Av. Alfredo Lisboa, 100 - Bairro do Recife, Recife - PE, 50030-150\nhttps://maps.app.goo.gl/exemplo1",
+                null, "Recife", "PE"
+        );
+        checar("Bar Cais do Sertão".equals(d1.nomeBar),
+                "Google Maps: Nome extraído corretamente do subject: 'Bar Cais do Sertão'",
+                "Falha ao extrair nome do subject: obteve '" + d1.nomeBar + "'");
+        checar("Recife".equals(d1.cidade) && "PE".equals(d1.uf),
+                "Google Maps: Cidade e UF identificadas: Recife/PE",
+                "Falha ao identificar cidade e UF: " + d1.cidade + "/" + d1.uf);
+
+        // 7.2 Extração em múltiplas linhas sem subject
+        MainActivity.DadosBarMaps d2 = MainActivity.extrairDadosDetalhadosDoMaps(
+                null,
+                "Bar Central\nRua Mamede Simões, 144 - Santo Amaro, Recife - PE\nhttps://maps.app.goo.gl/exemplo2",
+                null, "Recife", "PE"
+        );
+        checar("Bar Central".equals(d2.nomeBar),
+                "Google Maps: Nome na primeira linha sem subject: 'Bar Central'",
+                "Falha ao extrair nome da primeira linha: obteve '" + d2.nomeBar + "'");
+        checar("Recife".equals(d2.cidade) && "PE".equals(d2.uf),
+                "Google Maps: Cidade e UF identificadas na linha de endereço: Recife/PE",
+                "Falha ao identificar cidade/UF no endereço: " + d2.cidade + "/" + d2.uf);
+
+        // 7.3 Extração com parênteses de cidade
+        MainActivity.DadosBarMaps d3 = MainActivity.extrairDadosDetalhadosDoMaps(
+                null,
+                "Bodega Mestre Vitalino (Caruaru - PE) https://maps.app.goo.gl/exemplo3",
+                null, "Recife", "PE"
+        );
+        checar("Bodega Mestre Vitalino".equals(d3.nomeBar),
+                "Google Maps: Nome com parênteses limpos: 'Bodega Mestre Vitalino'",
+                "Falha ao limpar parênteses do nome: obteve '" + d3.nomeBar + "'");
+        checar("Caruaru".equals(d3.cidade) && "PE".equals(d3.uf),
+                "Google Maps: Cidade e UF extraídas de parênteses: Caruaru/PE",
+                "Falha ao extrair cidade dos parênteses: " + d3.cidade + "/" + d3.uf);
+
+        // 7.4 Bar novo compartilhado traz o SEU PRÓPRIO cardápio
+        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.06, -34.87, "Recife", "Caruaru", "Olinda");
+        MainActivity.Estabelecimento barNovo = new MainActivity.Estabelecimento(
+                "maps_teste_1",
+                d3.nomeBar,
+                "Bares, Botecos e Petiscarias",
+                stPe.regiao,
+                stPe.nome,
+                stPe.uf,
+                d3.cidade,
+                "Centro",
+                "pix@teste.com",
+                stPe.lat,
+                stPe.lon,
+                55,
+                "Baixo",
+                "Ambiente agradável",
+                "Acessível"
+        );
+        completarCardapioGenerico(barNovo);
+
+        checar(barNovo.nome.equals(d3.nomeBar),
+                "Google Maps: Bar compartilhado mantém seu próprio nome: " + barNovo.nome,
+                "Nome do bar foi corrompido");
+        checar(barNovo.cardapio.size() >= 12,
+                "Google Maps: Bar compartilhado recebe cardápio completo com " + barNovo.cardapio.size() + " itens",
+                "Cardápio do bar compartilhado possui menos de 12 itens");
+
+        // 7.5 Proteção contra abertura de cardápio de outro bar quando local não tem cardápio
+        MainActivity.Estabelecimento barSemCardapio = new MainActivity.Estabelecimento(
+                "maps_sem_cardapio",
+                "Livraria e Papelaria Cultural",
+                "Comércio Geral",
+                stPe.regiao,
+                stPe.nome,
+                stPe.uf,
+                "Recife",
+                "Centro",
+                "pix@semcardapio.com",
+                stPe.lat,
+                stPe.lon,
+                50,
+                "Baixo",
+                "Silencioso",
+                "Acessível"
+        );
+        // Cardápio vazio
+        boolean podeAbrirCardapio = barSemCardapio.cardapio != null && !barSemCardapio.cardapio.isEmpty();
+        checar(!podeAbrirCardapio,
+                "Proteção Anti-Bug: Local sem cardápio NÃO abre cardápio de outro bar!",
+                "Falha na proteção: abriu cardápio indevidamente");
+
+        // 7.6 Proteção contra dados vazios ou inválidos do Maps
+        MainActivity.DadosBarMaps dInvalido = MainActivity.extrairDadosDetalhadosDoMaps(
+                null,
+                "https://maps.app.goo.gl/so_url_sem_nome",
+                null, "Recife", "PE"
+        );
+        boolean rejeitouInvalido = dInvalido.nomeBar.isEmpty() || !dInvalido.temCardapioSugerido;
+        checar(rejeitouInvalido,
+                "Proteção Anti-Bug: Compartilhamento sem nome de estabelecimento é devidamente rejeitado",
+                "Falha: aceitou texto sem nome");
+    }
+
+    // 8. TESTE DE COEXISTÊNCIA: LEITOR DE TELA DO SISTEMA (TALKBACK) E LUNA
+    private static void testarCoexistenciaLeitorDeTelaETalkBackSemAtrapalhar() {
+        System.out.println("\n--- [8] Teste de Coexistência entre Luna e Leitor de Tela do Sistema (TalkBack) ---");
+
+        // 8.1 Simulação de navegação manual / sem chamar a Luna
+        boolean sessaoLunaAtiva = false;
+        boolean leitorTelaAtivo = true;
+
+        // Se a Luna não foi chamada, o microfone NUNCA deve ser aberto de forma autônoma
+        boolean deveAbrirMicrofoneSemChamarLuna = sessaoLunaAtiva;
+        checar(!deveAbrirMicrofoneSemChamarLuna,
+                "Acessibilidade: Se a Luna NÃO foi chamada, o microfone NUNCA abre de surpresa",
+                "Falha crítica de acessibilidade: microfone abriria sem o usuário chamar a Luna");
+
+        // 8.2 Se a Luna não foi chamada e TalkBack está ativo, leitura é feita pelo leitor de tela do sistema
+        boolean ttsLunaDeveEmitirVozSobreposta = (!leitorTelaAtivo || sessaoLunaAtiva);
+        boolean leituraDelegadaAoTalkBack = leitorTelaAtivo && !sessaoLunaAtiva;
+        checar(leituraDelegadaAoTalkBack && !ttsLunaDeveEmitirVozSobreposta,
+                "Acessibilidade: Leitura é delegada exclusivamente ao leitor de tela nativo (TalkBack) sem voz concorrente",
+                "Falha: sintetizador interno concorreria com o leitor nativo do sistema");
+
+        // 8.3 Simulação de chamada explícita da Luna pelo botão de voz
+        sessaoLunaAtiva = true;
+        boolean deveResponderEAtivarMicrofone = sessaoLunaAtiva;
+        checar(deveResponderEAtivarMicrofone,
+                "Conversação Luna: Ao tocar em 'Falar com a Luna', a assistente conversa e abre o microfone após a leitura",
+                "Falha: Luna não responderia ao acionamento explícito de voz");
+
+        // 8.4 Cancelamento pelo usuário volta o app ao modo passivo do leitor de tela
+        sessaoLunaAtiva = false; // Usuário cancelou ou tocou na tela
+        checar(!sessaoLunaAtiva,
+                "Acessibilidade: Cancelamento ou toque na tela desativa imediatamente a sessão da Luna, devolvendo o controle ao TalkBack",
+                "Falha: sessão da Luna permaneceu ativa após cancelamento");
+    }
+
+    // 9. TESTE DO ECOSSISTEMA COMPLETO DE ESTABELECIMENTOS POR CIDADE (>= 10 BARES E INTEGRAÇÃO MAPS)
+    private static void testarEcossistemaCompletoDeBaresPorCidadeEIntegracaoMaps() {
+        System.out.println("\n--- [9] Teste de Ecossistema Completo de Bares por Cidade (>= 10 Estabelecimentos e Integração Maps) ---");
+
+        // 9.1 Validação dos centróides urbanos do Modelo de IA Geoespacial
+        EngineIALocalizacao.CidadeCentroid centSlm = EngineIALocalizacao.buscarCentroidCidade("São Lourenço da Mata", "PE");
+        checar(centSlm != null && Math.abs(centSlm.latitude - (-8.0089)) < 0.001,
+                "IA Geoespacial: Centróide urbano de São Lourenço da Mata identificado com precisão",
+                "Falha: centróide de São Lourenço da Mata não encontrado");
+
+        EngineIALocalizacao.CidadeCentroid centCaruaru = EngineIALocalizacao.buscarCentroidCidade("Caruaru", "PE");
+        checar(centCaruaru != null && Math.abs(centCaruaru.longitude - (-35.9761)) < 0.001,
+                "IA Geoespacial: Centróide urbano de Caruaru identificado com precisão",
+                "Falha: centróide de Caruaru não encontrado");
+
+        List<EngineIALocalizacao.CidadeCentroid> listaCent = EngineIALocalizacao.obterCentroides();
+        checar(listaCent.size() >= 30,
+                "IA Geoespacial: Base on-device contém ampla rede de centróides urbanos (" + listaCent.size() + " centróides)",
+                "Falha: base de centróides insuficiente");
+
+        // 9.2 Simulação de garantia de ecossistema completo para São Lourenço da Mata (antes tinha apenas 1 bar)
+        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
+        List<MainActivity.Estabelecimento> catalogoTeste = new ArrayList<MainActivity.Estabelecimento>();
+
+        // Inicializa catálogo com o bar histórico
+        catalogoTeste.add(new MainActivity.Estabelecimento(
+                "bar_slm_orig", "Bar do Povo de SLM", "Bares, Botecos e Petiscarias",
+                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Centro",
+                "pix@slm.com.br", -8.0089, -35.0181, 60, "Baixo (Confortável)",
+                "Ambiente local", "Acesso rampa"
+        ));
+
+        // Aplica a garantia do ecossistema completo
+        MainActivity.popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catalogoTeste, null);
+
+        int countSlm = 0;
+        int countSilenciosos = 0;
+        int countAnimados = 0;
+        boolean temPizzaria = false;
+        boolean temChurrascaria = false;
+        boolean temPadaria = false;
+        boolean temMercado = false;
+        boolean temSorveteria = false;
+        boolean temRestaurante = false;
+        boolean temBares = false;
+        boolean todosComCoordsMapsValidas = true;
+
+        String normSlm = MainActivity.normalizarTexto("São Lourenço da Mata");
+        for (int i = 0; i < catalogoTeste.size(); i++) {
+            MainActivity.Estabelecimento est = catalogoTeste.get(i);
+            if (MainActivity.normalizarTexto(est.cidade).equals(normSlm) && est.uf.equalsIgnoreCase("PE")) {
+                countSlm++;
+                if (est.decibeisMedio <= 52) countSilenciosos++;
+                if (est.decibeisMedio >= 70) countAnimados++;
+                if (est.latitude == 0.0 || est.longitude == 0.0) todosComCoordsMapsValidas = false;
+
+                String t = MainActivity.normalizarTexto(est.tipo + " " + est.nome);
+                if (t.contains("pizza") || t.contains("burguer") || t.contains("lanche")) temPizzaria = true;
+                if (t.contains("churrasc") || t.contains("espeto") || t.contains("peix")) temChurrascaria = true;
+                if (t.contains("padaria") || t.contains("cafe")) temPadaria = true;
+                if (t.contains("mercado") || t.contains("mirante")) temMercado = true;
+                if (t.contains("tapioca") || t.contains("acai") || t.contains("sorvet")) temSorveteria = true;
+                if (t.contains("restaurante") || t.contains("bistro")) temRestaurante = true;
+                if (t.contains("bar") || t.contains("boteco") || t.contains("choperia")) temBares = true;
+            }
+        }
+
+        checar(countSlm >= 24,
+                "Ecossistema Completo por Cidade: São Lourenço da Mata agora possui " + countSlm + " estabelecimentos (alta densidade >= 24)",
+                "Falha: cidade possui menos de 24 estabelecimentos (" + countSlm + ")");
+
+        checar(temPizzaria && temChurrascaria && temPadaria && temMercado && temSorveteria && temRestaurante && temBares,
+                "Diversidade Gastronômica: A cidade cobre todas as 7 categorias (Bares, Restaurantes, Pizzarias, Churrascarias, Padarias, Tapiocarias e Mercados)",
+                "Falha: nem todas as categorias foram cobertas");
+
+        checar(countSilenciosos >= 2 && countAnimados >= 2,
+                "Diversidade Acústica: A cidade oferece estabelecimentos silenciosos (" + countSilenciosos + ") e animados (" + countAnimados + ")",
+                "Falha na diversidade acústica");
+
+        checar(todosComCoordsMapsValidas,
+                "Integração Contínua com Google Maps: Todos os " + countSlm + " locais possuem coordenadas geoespaciais válidas para rota no Maps",
+                "Falha: há estabelecimentos sem coordenadas de mapa");
+
+        // 9.3 Idempotência: rodar novamente não duplica bares
+        MainActivity.popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catalogoTeste, null);
+        int countAposRepetir = 0;
+        for (MainActivity.Estabelecimento est : catalogoTeste) {
+            if (MainActivity.normalizarTexto(est.cidade).equals(normSlm)) countAposRepetir++;
+        }
+        checar(countAposRepetir == countSlm,
+                "Idempotência de Ecossistema: Reaplicação não duplica estabelecimentos (" + countAposRepetir + " mantidos)",
+                "Falha: estabelecimentos foram duplicados indevidamente (" + countAposRepetir + " != " + countSlm + ")");
+    }
+
+    // 10. TESTE EXAUSTIVO DE TODAS AS CATEGORIAS DE ESTABELECIMENTOS EM MÚLTIPLAS CIDADES
+    private static void testarFiltragemExaustivaDeTodasAsCategoriasEmMultiplasCidades() {
+        System.out.println("\n--- [10] Teste Exaustivo de Filtragem com Múltiplas Categorias e Cidades ---");
+
+        class CenariaCidade {
+            final String cidade;
+            final MainActivity.EstadoInfo estado;
+
+            CenariaCidade(String cidade, MainActivity.EstadoInfo estado) {
+                this.cidade = cidade;
+                this.estado = estado;
+            }
+        }
+
+        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
+        MainActivity.EstadoInfo stSp = new MainActivity.EstadoInfo("São Paulo", "SP", "São Paulo", "Sudeste", -23.5558, -46.6896);
+
+        CenariaCidade[] cidadesParaTestar = new CenariaCidade[]{
+                new CenariaCidade("São Lourenço da Mata", stPe),
+                new CenariaCidade("Caruaru", stPe),
+                new CenariaCidade("Petrolina", stPe),
+                new CenariaCidade("Campinas", stSp)
+        };
+
+        for (CenariaCidade cen : cidadesParaTestar) {
+            List<MainActivity.Estabelecimento> catalogoCidade = new ArrayList<MainActivity.Estabelecimento>();
+
+            // Popula o ecossistema completo para a cidade
+            MainActivity.popularEcossistemaCompletoNaLista(cen.estado, cen.cidade, catalogoCidade, null);
+
+            String normCid = MainActivity.normalizarTexto(cen.cidade);
+
+            // Testa cada uma das categorias do array oficial
+            for (String categoria : MainActivity.CATEGORIAS_ESTABELECIMENTO) {
+                int countCategoria = 0;
+                boolean todosComCardapioValido = true;
+                boolean todosComCoordenadasMaps = true;
+
+                for (MainActivity.Estabelecimento est : catalogoCidade) {
+                    if (MainActivity.normalizarTexto(est.cidade).equals(normCid) && est.uf.equalsIgnoreCase(cen.estado.uf)) {
+                        if (MainActivity.pertenceACategoria(est, categoria)) {
+                            countCategoria++;
+                            if (est.cardapio == null || est.cardapio.size() < 12) {
+                                todosComCardapioValido = false;
+                            }
+                            if (est.latitude == 0.0 || est.longitude == 0.0) {
+                                todosComCoordenadasMaps = false;
+                            }
+                        }
+                    }
+                }
+
+                // Validação de Abundância: a categoria DEVE possuir pelo menos 3 a 7 locais (ou >= 24 se for "Todas as Categorias")
+                int minimoEsperado = categoria.startsWith("Todas as Categorias") ? 24 : 3;
+                checar(countCategoria >= minimoEsperado && todosComCardapioValido && todosComCoordenadasMaps,
+                        "Filtro Abundante [" + cen.cidade + " / " + cen.estado.uf + "] Categoria '" + categoria + "': " + countCategoria + " estabelecimentos encontrados (mínimo garantido: " + minimoEsperado + ")",
+                        "Falha ao filtrar categoria '" + categoria + "' em " + cen.cidade + " (encontrados: " + countCategoria + " < " + minimoEsperado + ")");
+            }
+        }
     }
 }

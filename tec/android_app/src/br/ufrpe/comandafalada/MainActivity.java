@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
             "Norte"
     };
 
-    private static final String[] CATEGORIAS_ESTABELECIMENTO = new String[]{
+    public static final String[] CATEGORIAS_ESTABELECIMENTO = new String[]{
             "Todas as Categorias (Para Comer e Consumir)",
             "Restaurantes, Bistrôs e Self-Service",
             "Bares, Botecos e Petiscarias",
@@ -337,10 +337,18 @@ public class MainActivity extends Activity {
     private AccessibilityManager accessibilityManager;
     private TextToSpeech ttsLuna;
     private boolean ttsLunaPronto = false;
+    /**
+     * Indica se o usuário está ativamente em uma sessão conversacional com a assistente Luna
+     * (iniciada pelo botão de voz ou por diálogo falado).
+     * Se false, o usuário está navegando manualmente pela interface ou via leitor de tela (TalkBack);
+     * nesse caso, a Luna NÃO abre microfone e qualquer leitura é realizada exclusivamente pelo
+     * leitor de tela nativo do sistema para não atrapalhar o usuário.
+     */
+    private boolean sessaoConversacionalLunaAtiva = false;
     private final Handler handlerLuna = new Handler(Looper.getMainLooper());
     private Runnable runnableTimeoutLuna;
     private ComandaBancoDadosHelper bancoDados;
-    private final List<Estabelecimento> catalogoEstabelecimentos = new ArrayList<Estabelecimento>();
+    public final List<Estabelecimento> catalogoEstabelecimentos = new ArrayList<Estabelecimento>();
     private Estabelecimento estabelecimentoSelecionado;
     private boolean barEscolhidoPeloUsuario = false;
     private Estabelecimento ultimoBarSalvoSessao = null;
@@ -412,6 +420,7 @@ public class MainActivity extends Activity {
         btnComandoVozGeral.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = true;
                 acionarAjudaLunaConversacional();
             }
         });
@@ -419,6 +428,7 @@ public class MainActivity extends Activity {
         btnLocalizacaoAtual.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 obterLocalizacaoAtualViaIa(true);
             }
         });
@@ -426,6 +436,7 @@ public class MainActivity extends Activity {
         btnFiltroRegiao.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirDialogoFiltroRegiao();
             }
         });
@@ -433,6 +444,7 @@ public class MainActivity extends Activity {
         btnFiltroEstado.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirDialogoFiltroEstado();
             }
         });
@@ -440,6 +452,7 @@ public class MainActivity extends Activity {
         btnFiltroCidade.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirDialogoFiltroCidade();
             }
         });
@@ -447,6 +460,7 @@ public class MainActivity extends Activity {
         btnFiltroCategoria.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirDialogoFiltroCategoria();
             }
         });
@@ -454,6 +468,7 @@ public class MainActivity extends Activity {
         btnGoogleMapsRota.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 if (estabelecimentoSelecionado != null) {
                     abrirBarNoGoogleMaps(estabelecimentoSelecionado, true);
                 }
@@ -463,6 +478,7 @@ public class MainActivity extends Activity {
         btnGoogleMapsExplorar.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 explorarBaresDaCidadeNoGoogleMaps();
             }
         });
@@ -470,6 +486,7 @@ public class MainActivity extends Activity {
         btnImportarBarDoMaps.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirFluxoBarVindoDoGoogleMaps();
             }
         });
@@ -477,6 +494,7 @@ public class MainActivity extends Activity {
         btnLocalizarBarTexto.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 String digitado = etBuscaQualquerBar.getText() != null ? etBuscaQualquerBar.getText().toString().trim() : "";
                 if (digitado.isEmpty()) {
                     abrirDialogoSugestoesDeBusca();
@@ -489,6 +507,7 @@ public class MainActivity extends Activity {
         btnFiltroAcustico.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirDialogoFiltroAcustico();
             }
         });
@@ -496,6 +515,7 @@ public class MainActivity extends Activity {
         btnFiltroTodos.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 regiaoFiltroAtual = "Todas as Regiões";
                 ufFiltroAtual = "TODOS";
                 cidadeFiltroAtual = "TODAS";
@@ -517,6 +537,7 @@ public class MainActivity extends Activity {
         btnBuscarVozLocal.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = true;
                 iniciarReconhecimentoVoz(
                         REQ_VOZ_BUSCA_LOCAL,
                         "Fale o nome de qualquer bar, restaurante, cidade, estado ou região do Brasil"
@@ -527,6 +548,7 @@ public class MainActivity extends Activity {
         btnAbrirCardapioPopUp.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirDialogoCardapioCompletoInterativo();
             }
         });
@@ -534,6 +556,7 @@ public class MainActivity extends Activity {
         btnPedirPorVoz.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = true;
                 confirmarBarAntesDePedirPorVoz();
             }
         });
@@ -541,6 +564,7 @@ public class MainActivity extends Activity {
         btnCadastrarItemBanco.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 abrirDialogoCadastrarNovoItemNoBanco();
             }
         });
@@ -548,6 +572,7 @@ public class MainActivity extends Activity {
         btnTaxaServico.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 alternarTaxaDezPorCento(false, null);
             }
         });
@@ -555,6 +580,7 @@ public class MainActivity extends Activity {
         btnOuvirComanda.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 ouvirResumoFaladoDaComanda();
             }
         });
@@ -562,6 +588,7 @@ public class MainActivity extends Activity {
         btnAlterarTeto.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 alternarTetoDeGastos();
             }
         });
@@ -569,6 +596,7 @@ public class MainActivity extends Activity {
         btnLimparComanda.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                sessaoConversacionalLunaAtiva = false;
                 quantidadesComanda.clear();
                 if (bancoDados != null && estabelecimentoSelecionado != null) {
                     bancoDados.salvarComandaAtivaNoBanco(estabelecimentoSelecionado.id, quantidadesComanda);
@@ -749,7 +777,7 @@ public class MainActivity extends Activity {
      * Obtém a localização atual do dispositivo via GPS / Network e aciona o Modelo de IA
      * Geoespacial On-Device para classificar a cidade atual (ex.: São Lourenço da Mata).
      */
-    public void obterLocalizacaoAtualViaIa(boolean interativo) {
+    public void obterLocalizacaoAtualViaIa(final boolean interativo) {
         boolean temPermissao = checkCallingOrSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                 checkCallingOrSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
 
@@ -784,7 +812,7 @@ public class MainActivity extends Activity {
                                         location.getLongitude(),
                                         MainActivity.this
                                 );
-                                aplicarLocalizacaoDetectada(res, true);
+                                aplicarLocalizacaoDetectada(res, interativo);
                                 try {
                                     lm.removeUpdates(this);
                                 } catch (Exception ignored) {}
@@ -811,9 +839,56 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Impede que uma atualização automática de GPS em segundo plano sobrescreva
+     * um estabelecimento que o usuário já selecionou manualmente.
+     */
+    public static boolean deveSobrescreverSelecaoPorLocalizacao(boolean barEscolhidoPeloUsuario, boolean interativo) {
+        return interativo || !barEscolhidoPeloUsuario;
+    }
+
+    /**
+     * Garante que, após filtrar ou buscar estabelecimentos em uma cidade, a seleção ativa
+     * pertença à nova lista filtrada e nunca fique presa em um estabelecimento anterior.
+     */
+    public static Estabelecimento resolverEstabelecimentoAposFiltroCidade(
+            Estabelecimento atual,
+            List<Estabelecimento> listaFiltradaCidade
+    ) {
+        if (listaFiltradaCidade == null || listaFiltradaCidade.isEmpty()) {
+            return atual;
+        }
+        if (atual != null) {
+            for (int i = 0; i < listaFiltradaCidade.size(); i++) {
+                Estabelecimento cand = listaFiltradaCidade.get(i);
+                if (cand == atual || (cand.id != null && cand.id.equals(atual.id))) {
+                    return cand;
+                }
+            }
+        }
+        return listaFiltradaCidade.get(0);
+    }
+
+    /**
+     * Só recarrega comanda antiga salva no SQLite quando a seleção não solicitar limpeza prévia.
+     */
+    public static boolean deveCarregarComandaSalvaAoSelecionar(boolean limparComandaAnterior) {
+        return !limparComandaAnterior;
+    }
+
     public void aplicarLocalizacaoDetectada(EngineIALocalizacao.ResultadoLocalizacao res, boolean falar) {
         if (res == null) return;
         localizacaoAtualDetectada = res;
+
+        // Se o usuário já escolheu manualmente um bar e a detecção veio em segundo plano (falar=false),
+        // não sobrescreve a cidade nem o cardápio escolhido pelo usuário.
+        if (!deveSobrescreverSelecaoPorLocalizacao(barEscolhidoPeloUsuario, falar)) {
+            if (btnLocalizacaoAtual != null) {
+                btnLocalizacaoAtual.setText("📍 Localização: " + res.cidade + " (" + res.uf + ")");
+            }
+            return;
+        }
+
         regiaoFiltroAtual = res.regiao;
         ufFiltroAtual = res.uf;
         cidadeFiltroAtual = res.cidade;
@@ -825,20 +900,17 @@ public class MainActivity extends Activity {
             btnFiltroCidade.setText("🏙️ Cidade: " + res.cidade);
         }
 
+        EstadoInfo estInfo = buscarEstadoPorUf(res.uf);
+        if (estInfo == null) estInfo = ESTADOS_BRASIL[0];
+        garantirEcossistemaCompletoDeBaresNaCidade(estInfo, res.cidade);
+
         atualizarRotulosFiltros();
         renderizarListaEstabelecimentos();
 
         List<Estabelecimento> visiveis = obterEstabelecimentosFiltrados();
-        if (visiveis.isEmpty()) {
-            EstadoInfo estInfo = buscarEstadoPorUf(res.uf);
-            if (estInfo == null) estInfo = ESTADOS_BRASIL[0];
-            garantirEstabelecimentoNaCidadeECategoria(estInfo, res.cidade, "Todas as Categorias (Para Comer e Consumir)");
-            renderizarListaEstabelecimentos();
-            visiveis = obterEstabelecimentosFiltrados();
-        }
 
         if (!visiveis.isEmpty()) {
-            selecionarEstabelecimento(visiveis.get(0), false, false);
+            selecionarEstabelecimento(visiveis.get(0), true, false);
         }
 
         String msgVisual = "📍 Localização Atual Detectada pela IA: " + res.cidade + " (" + res.uf + ")\n" +
@@ -1181,60 +1253,333 @@ public class MainActivity extends Activity {
         }
     }
 
+    public static class DadosBarMaps {
+        public final String nomeBar;
+        public final String endereco;
+        public final String cidade;
+        public final String uf;
+        public final boolean temCardapioSugerido;
+
+        public DadosBarMaps(String nomeBar, String endereco, String cidade, String uf, boolean temCardapioSugerido) {
+            this.nomeBar = nomeBar;
+            this.endereco = endereco;
+            this.cidade = cidade;
+            this.uf = uf;
+            this.temCardapioSugerido = temCardapioSugerido;
+        }
+    }
+
+    public static boolean ehUfValidaEstatica(String uf) {
+        if (uf == null || uf.length() != 2) return false;
+        for (int i = 0; i < ESTADOS_BRASIL.length; i++) {
+            if (ESTADOS_BRASIL[i].uf.equalsIgnoreCase(uf)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static String extrairNomeBarDeUriDoMapsEstatico(Uri uri) {
+        if (uri == null) return "";
+        try {
+            String q = uri.getQueryParameter("q");
+            if (q != null && !q.trim().isEmpty()) {
+                return Uri.decode(q).replace("+", " ").trim();
+            }
+            String query = uri.getQueryParameter("query");
+            if (query != null && !query.trim().isEmpty()) {
+                return Uri.decode(query).replace("+", " ").trim();
+            }
+            String path = uri.getPath();
+            if (path != null && path.contains("/place/")) {
+                int idx = path.indexOf("/place/") + 7;
+                String resto = path.substring(idx);
+                int barra = resto.indexOf('/');
+                if (barra > 0) resto = resto.substring(0, barra);
+                String decodificado = Uri.decode(resto).replace("+", " ").trim();
+                if (!decodificado.isEmpty()) return decodificado;
+            }
+            String ssp = uri.getSchemeSpecificPart();
+            if (ssp != null && ssp.contains("?q=")) {
+                int idx = ssp.indexOf("?q=") + 3;
+                String resto = Uri.decode(ssp.substring(idx)).replace("+", " ").trim();
+                if (!resto.isEmpty()) return resto;
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    public static DadosBarMaps extrairDadosDetalhadosDoMaps(String subject, String text, Uri uri, String cidadePadrao, String ufPadrao) {
+        String candidatoNome = "";
+        String candidatoEndereco = "";
+
+        // 1. Extração do Subject se preenchido e não genérico
+        if (subject != null && !subject.trim().isEmpty()) {
+            String s = subject.trim();
+            if (!s.startsWith("http://") && !s.startsWith("https://") &&
+                    !s.equalsIgnoreCase("Google Maps") &&
+                    !s.toLowerCase(Locale.ROOT).contains("local compartilhado") &&
+                    !s.toLowerCase(Locale.ROOT).contains("veja este lugar")) {
+                candidatoNome = s;
+            }
+        }
+
+        // 2. Limpeza do texto bruto
+        String textoLimpo = text != null ? text.trim() : "";
+        textoLimpo = textoLimpo.replaceAll("https?://\\S+", " ")
+                .replaceAll("(?i)veja este lugar no google maps:?", " ")
+                .replaceAll("(?i)confira este lugar no google maps:?", " ")
+                .replaceAll("(?i)compartilhado via google maps", " ")
+                .replaceAll("(?i)veja no maps:?", " ")
+                .replaceAll("\\r", " ")
+                .trim();
+
+        // Trata parênteses antes de dividir por hífen/vírgula (ex: "Bodega Mestre Vitalino (Caruaru - PE)")
+        String conteudoParenteses = "";
+        if (candidatoNome.contains("(") && candidatoNome.contains(")")) {
+            int pIni = candidatoNome.indexOf('(');
+            int pFim = candidatoNome.indexOf(')', pIni);
+            if (pFim > pIni) {
+                conteudoParenteses = candidatoNome.substring(pIni + 1, pFim).trim();
+                candidatoNome = (candidatoNome.substring(0, pIni) + " " + candidatoNome.substring(pFim + 1)).trim();
+            }
+        }
+        if (textoLimpo.contains("(") && textoLimpo.contains(")")) {
+            int pIni = textoLimpo.indexOf('(');
+            int pFim = textoLimpo.indexOf(')', pIni);
+            if (pFim > pIni) {
+                if (conteudoParenteses.isEmpty()) {
+                    conteudoParenteses = textoLimpo.substring(pIni + 1, pFim).trim();
+                }
+                textoLimpo = (textoLimpo.substring(0, pIni) + " " + textoLimpo.substring(pFim + 1)).trim();
+            }
+        }
+
+        if (candidatoNome.isEmpty() && !textoLimpo.isEmpty()) {
+            if (textoLimpo.contains("\n")) {
+                String[] linhas = textoLimpo.split("\n");
+                for (int i = 0; i < linhas.length; i++) {
+                    String limpa = linhas[i].trim();
+                    if (!limpa.isEmpty()) {
+                        if (candidatoNome.isEmpty()) {
+                            candidatoNome = limpa;
+                        } else {
+                            if (!candidatoEndereco.isEmpty()) candidatoEndereco += ", ";
+                            candidatoEndereco += limpa;
+                        }
+                    }
+                }
+            } else {
+                int idxTraco = textoLimpo.indexOf(" - ");
+                if (idxTraco > 0) {
+                    candidatoNome = textoLimpo.substring(0, idxTraco).trim();
+                    candidatoEndereco = textoLimpo.substring(idxTraco + 3).trim();
+                } else {
+                    int idxVirgula = textoLimpo.indexOf(", ");
+                    if (idxVirgula > 2 && idxVirgula < 40) {
+                        candidatoNome = textoLimpo.substring(0, idxVirgula).trim();
+                        candidatoEndereco = textoLimpo.substring(idxVirgula + 2).trim();
+                    } else {
+                        candidatoNome = textoLimpo;
+                    }
+                }
+            }
+        } else if (!textoLimpo.isEmpty() && candidatoEndereco.isEmpty()) {
+            candidatoEndereco = textoLimpo;
+        }
+
+        // 3. Se ainda sem nome, tenta extrair da URI
+        if (candidatoNome.isEmpty() && uri != null) {
+            candidatoNome = extrairNomeBarDeUriDoMapsEstatico(uri);
+        }
+
+        // 4. Limpeza de formatações acessórias no nome do bar
+        candidatoNome = candidatoNome.replaceAll(",?\\s*\\d{5}\\-?\\d{3}$", "").trim();
+        candidatoNome = candidatoNome.replaceAll("^[\\-\\.,/\\s]+|[\\-\\.,/\\s]+$", "").trim();
+
+        // 5. Detectar UF
+        String textoGeral = (candidatoNome + " " + candidatoEndereco + " " + conteudoParenteses).toUpperCase(Locale.ROOT);
+        String uf = "";
+        java.util.regex.Matcher mUfFim = java.util.regex.Pattern.compile("[\\-,/\\s\\(]+([A-Z]{2})[\\)\\s,\\.]*").matcher(textoGeral);
+        while (mUfFim.find()) {
+            String candUf = mUfFim.group(1);
+            if (ehUfValidaEstatica(candUf)) {
+                uf = candUf;
+            }
+        }
+
+        // 6. Detectar Cidade
+        String cidade = "";
+        String cidDetectada = EngineIALocalizacao.extrairQualquerCidadeDeComando("estou em " + candidatoEndereco + " " + conteudoParenteses);
+        if (cidDetectada == null || cidDetectada.trim().isEmpty()) {
+            cidDetectada = EngineIALocalizacao.extrairQualquerCidadeDeComando("estou em " + candidatoNome);
+        }
+        if (cidDetectada != null && !cidDetectada.trim().isEmpty()) {
+            cidade = cidDetectada.trim();
+        }
+
+        if (cidade.isEmpty() && cidadePadrao != null && !cidadePadrao.isEmpty() && !cidadePadrao.equals("TODAS")) {
+            cidade = cidadePadrao;
+        }
+        if (uf.isEmpty() && ufPadrao != null && !ufPadrao.isEmpty() && !ufPadrao.equals("TODOS")) {
+            uf = ufPadrao;
+        }
+
+        if (cidade.isEmpty()) cidade = "Recife";
+        if (uf.isEmpty()) uf = "PE";
+
+        boolean ehValido = !candidatoNome.isEmpty() && candidatoNome.length() >= 2 && !candidatoNome.equalsIgnoreCase("null");
+
+        return new DadosBarMaps(candidatoNome, candidatoEndereco, cidade, uf, ehValido);
+    }
+
     /**
      * Recebe um bar ou restaurante compartilhado ou aberto diretamente pelo Google Maps
      * (via botão "Compartilhar" no Google Maps -> "Comanda Falada" ou link de mapa)
-     * e abre imediatamente o cardápio interativo daquele estabelecimento.
+     * e traz o cardápio específico daquele estabelecimento. Se não possuir cardápio,
+     * informa com clareza e NUNCA abre o cardápio de outro bar.
      */
     private void tratarIntentRecebidaDoGoogleMaps(Intent intent) {
+        sessaoConversacionalLunaAtiva = false;
         if (intent == null) return;
         String action = intent.getAction();
         if (action == null) return;
 
-        String textoExtraido = null;
+        String subject = null;
+        String text = null;
+        Uri dataUri = null;
 
         if (Intent.ACTION_SEND.equals(action)) {
-            String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
-            String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-            StringBuilder bruto = new StringBuilder();
-            if (subject != null && !subject.trim().isEmpty()) {
-                bruto.append(subject.trim()).append(" ");
-            }
-            if (text != null && !text.trim().isEmpty()) {
-                bruto.append(text.trim());
-            }
-            textoExtraido = extrairNomeBarDeTextoDoMaps(bruto.toString());
+            subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+            text = intent.getStringExtra(Intent.EXTRA_TEXT);
         } else if (Intent.ACTION_VIEW.equals(action)) {
-            Uri data = intent.getData();
-            if (data != null) {
-                textoExtraido = extrairNomeBarDeUriDoMaps(data);
-            }
+            dataUri = intent.getData();
+        } else {
+            return;
         }
 
-        if (textoExtraido != null && !textoExtraido.trim().isEmpty()) {
-            etBuscaQualquerBar.setText(textoExtraido);
-            localizarQualquerBarComCardapio(textoExtraido);
-            String avisoMaps = "📍 Recebido do Google Maps: cardápio completo de " + estabelecimentoSelecionado.nome +
-                    " (" + estabelecimentoSelecionado.cidade + "/" + estabelecimentoSelecionado.uf + ") com " +
-                    estabelecimentoSelecionado.cardapio.size() + " itens aberto automaticamente! " +
+        processarCompartilhamentoGoogleMaps(subject, text, dataUri);
+    }
+
+    /**
+     * Busca estabelecimento correspondente ao local compartilhado pelo Google Maps,
+     * respeitando rigorosamente a cidade informada para nunca abrir um bar homônimo de outra cidade.
+     */
+    public static Estabelecimento buscarEstabelecimentoParaMaps(List<Estabelecimento> catalogo, DadosBarMaps dados) {
+        if (catalogo == null || dados == null || dados.nomeBar == null || dados.nomeBar.trim().isEmpty()) {
+            return null;
+        }
+        String normBusca = normalizarTexto(dados.nomeBar);
+        String normCidadeAlvo = dados.cidade != null ? normalizarTexto(dados.cidade) : "";
+        boolean exigirCidade = !normCidadeAlvo.isEmpty();
+
+        Estabelecimento matchParcial = null;
+        for (int i = 0; i < catalogo.size(); i++) {
+            Estabelecimento est = catalogo.get(i);
+            if (exigirCidade && !normalizarTexto(est.cidade).equals(normCidadeAlvo)) {
+                continue;
+            }
+            String normEst = normalizarTexto(est.nome);
+            if (normEst.equals(normBusca)) {
+                return est;
+            }
+            if (normEst.contains(normBusca) || normBusca.contains(normEst)) {
+                if (matchParcial == null) {
+                    matchParcial = est;
+                }
+            }
+        }
+        return matchParcial;
+    }
+
+    private void processarCompartilhamentoGoogleMaps(String subject, String text, Uri dataUri) {
+        String cidRef = !cidadeFiltroAtual.equals("TODAS") ? cidadeFiltroAtual : (localizacaoAtualDetectada != null ? localizacaoAtualDetectada.cidade : "Recife");
+        String ufRef = !ufFiltroAtual.equals("TODOS") ? ufFiltroAtual : (localizacaoAtualDetectada != null ? localizacaoAtualDetectada.uf : "PE");
+
+        DadosBarMaps dados = extrairDadosDetalhadosDoMaps(subject, text, dataUri, cidRef, ufRef);
+
+        if (dados == null || dados.nomeBar.trim().isEmpty() || !dados.temCardapioSugerido) {
+            String aviso = "O estabelecimento compartilhado pelo Google Maps não possui cardápio cadastrado na Comanda Falada.";
+            atualizarPainelEFalar("❌ " + aviso, aviso);
+            return;
+        }
+
+        // 1. Procura se já existe no catálogo na cidade correta
+        Estabelecimento encontrado = buscarEstabelecimentoParaMaps(catalogoEstabelecimentos, dados);
+
+        if (encontrado != null) {
+            // Se o estabelecimento encontrado não possui itens de cardápio, informa e NÃO abre cardápio de outro bar!
+            if (encontrado.cardapio == null || encontrado.cardapio.isEmpty()) {
+                String aviso = "O estabelecimento " + encontrado.nome + " (" + encontrado.cidade + "/" + encontrado.uf + ") não possui cardápio cadastrado na Comanda Falada.";
+                atualizarPainelEFalar("❌ " + aviso, aviso);
+                return;
+            }
+
+            regiaoFiltroAtual = encontrado.regiao;
+            ufFiltroAtual = encontrado.uf;
+            cidadeFiltroAtual = encontrado.cidade;
+            categoriaFiltroAtual = "Todas as Categorias (Para Comer e Consumir)";
+            filtroAcusticoAtual = ModoFiltroAcustico.TODOS;
+            termoBuscaAtual = "";
+            atualizarRotulosFiltros();
+            selecionarEstabelecimento(encontrado, true, false);
+            if (etBuscaQualquerBar != null) etBuscaQualquerBar.setText(encontrado.nome);
+
+            String avisoMaps = "📍 Recebido do Google Maps: cardápio completo de " + encontrado.nome +
+                    " (" + encontrado.cidade + "/" + encontrado.uf + ") com " +
+                    encontrado.cardapio.size() + " itens aberto automaticamente! " +
                     "Escolha os itens para a IA somar na comanda.";
             atualizarPainelEFalar(avisoMaps, avisoMaps);
             rolarParaCardapioEAbrirJanelaCompleta();
+            return;
         }
+
+        // 2. Estabelecimento não existe no catálogo: traz o cardápio do bar compartilhado!
+        EstadoInfo st = buscarEstadoPorUf(dados.uf);
+        if (st == null) st = encontrarEstadoPorCidade(dados.cidade);
+        if (st == null) st = buscarEstadoPorUf("PE");
+        if (st == null) st = ESTADOS_BRASIL[0];
+
+        String cidadeFinal = !dados.cidade.isEmpty() ? dados.cidade : st.capital;
+        String categoria = detectarCategoriaNoTexto(dados.nomeBar);
+        String idGerado = "maps_" + Math.abs((dados.nomeBar + "_" + cidadeFinal + "_" + st.uf).hashCode());
+
+        Estabelecimento novoBar = criarEstabelecimentoPorCategoria(idGerado, dados.nomeBar, categoria, st, cidadeFinal);
+        if (novoBar == null || novoBar.cardapio == null || novoBar.cardapio.isEmpty()) {
+            String aviso = "O estabelecimento " + dados.nomeBar + " não possui cardápio cadastrado na Comanda Falada.";
+            atualizarPainelEFalar("❌ " + aviso, aviso);
+            return;
+        }
+
+        catalogoEstabelecimentos.add(0, novoBar);
+        if (bancoDados != null) {
+            bancoDados.salvarOuAtualizarEstabelecimento(novoBar);
+        }
+
+        regiaoFiltroAtual = novoBar.regiao;
+        ufFiltroAtual = novoBar.uf;
+        cidadeFiltroAtual = novoBar.cidade;
+        categoriaFiltroAtual = "Todas as Categorias (Para Comer e Consumir)";
+        filtroAcusticoAtual = ModoFiltroAcustico.TODOS;
+        termoBuscaAtual = "";
+        atualizarRotulosFiltros();
+        selecionarEstabelecimento(novoBar, true, false);
+        if (etBuscaQualquerBar != null) etBuscaQualquerBar.setText(novoBar.nome);
+
+        String avisoMaps = "📍 Recebido do Google Maps: cardápio completo de " + novoBar.nome +
+                " (" + novoBar.cidade + "/" + novoBar.uf + ") com " +
+                novoBar.cardapio.size() + " itens carregado com sucesso! " +
+                "Escolha os itens para a IA somar na comanda.";
+        atualizarPainelEFalar(avisoMaps, avisoMaps);
+        rolarParaCardapioEAbrirJanelaCompleta();
     }
 
     private String extrairNomeBarDeTextoDoMaps(String bruto) {
-        if (bruto == null) return "";
-        // Remove URLs (https://maps.app.goo.gl/..., https://goo.gl/maps/..., etc.)
-        String semUrls = bruto.replaceAll("https?://\\S+", " ")
-                .replaceAll("(?i)veja este lugar no google maps:?", " ")
-                .replaceAll("(?i)compartilhado via google maps", " ")
-                .replace("\n", " ")
-                .replaceAll("\\s+", " ")
-                .trim();
-
-        if (!semUrls.isEmpty()) {
-            return semUrls;
+        if (bruto == null || bruto.trim().isEmpty()) return "";
+        DadosBarMaps d = extrairDadosDetalhadosDoMaps(null, bruto, null, cidadeFiltroAtual, ufFiltroAtual);
+        if (d != null && !d.nomeBar.isEmpty()) {
+            return d.nomeBar;
         }
         String cidRef = !cidadeFiltroAtual.equals("TODAS") ? cidadeFiltroAtual : (localizacaoAtualDetectada != null ? localizacaoAtualDetectada.cidade : "Sua Região");
         return "Bar do Google Maps (" + cidRef + ")";
@@ -1242,29 +1587,8 @@ public class MainActivity extends Activity {
 
     private String extrairNomeBarDeUriDoMaps(Uri uri) {
         if (uri == null) return "";
-        String q = uri.getQueryParameter("q");
-        if (q != null && !q.trim().isEmpty()) {
-            return Uri.decode(q).replace("+", " ").trim();
-        }
-        String query = uri.getQueryParameter("query");
-        if (query != null && !query.trim().isEmpty()) {
-            return Uri.decode(query).replace("+", " ").trim();
-        }
-        String path = uri.getPath();
-        if (path != null && path.contains("/place/")) {
-            int idx = path.indexOf("/place/") + 7;
-            String resto = path.substring(idx);
-            int barra = resto.indexOf('/');
-            if (barra > 0) resto = resto.substring(0, barra);
-            String decodificado = Uri.decode(resto).replace("+", " ").trim();
-            if (!decodificado.isEmpty()) return decodificado;
-        }
-        String ssp = uri.getSchemeSpecificPart();
-        if (ssp != null && ssp.contains("?q=")) {
-            int idx = ssp.indexOf("?q=") + 3;
-            String resto = Uri.decode(ssp.substring(idx)).replace("+", " ").trim();
-            if (!resto.isEmpty()) return resto;
-        }
+        String nome = extrairNomeBarDeUriDoMapsEstatico(uri);
+        if (!nome.isEmpty()) return nome;
         String cidRef = !cidadeFiltroAtual.equals("TODAS") ? cidadeFiltroAtual : (localizacaoAtualDetectada != null ? localizacaoAtualDetectada.cidade : "Sua Região");
         return "Bar Localizado no Google Maps (" + cidRef + ")";
     }
@@ -1280,6 +1604,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
 
+        final String textoClipboardFinal = textoClipboard;
         final String clipLimpo = extrairNomeBarDeTextoDoMaps(textoClipboard);
         final boolean temClipUtil = !clipLimpo.isEmpty() && clipLimpo.length() >= 3 && !clipLimpo.startsWith("000201");
 
@@ -1300,8 +1625,10 @@ public class MainActivity extends Activity {
                     public void onClick(DialogInterface dialog, int which) {
                         String escolha = opcoes.get(which);
                         if (temClipUtil && which == 0) {
-                            etBuscaQualquerBar.setText(clipLimpo);
-                            localizarQualquerBarComCardapio(clipLimpo);
+                            Intent intentClip = new Intent(Intent.ACTION_SEND);
+                            intentClip.setType("text/plain");
+                            intentClip.putExtra(Intent.EXTRA_TEXT, textoClipboardFinal);
+                            tratarIntentRecebidaDoGoogleMaps(intentClip);
                         } else if (escolha.startsWith("🗺️")) {
                             explorarBaresDaCidadeNoGoogleMaps();
                         } else {
@@ -1502,6 +1829,71 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /**
+     * Busca o melhor estabelecimento para uma consulta textual, priorizando sempre a cidade
+     * explicitada na consulta ou a cidade atualmente filtrada antes de buscar em outras cidades.
+     */
+    public static Estabelecimento buscarMelhorEstabelecimentoPorConsulta(
+            List<Estabelecimento> catalogo,
+            String consultaOriginal,
+            String cidadePreferida,
+            String ufPreferida
+    ) {
+        if (catalogo == null || consultaOriginal == null) return null;
+        String norm = normalizarTexto(consultaOriginal);
+        if (norm.isEmpty()) return null;
+
+        String cidadeNaConsulta = EngineIALocalizacao.detectarCidadeNoComando(consultaOriginal);
+        String normCidadeAlvo = "";
+        if (cidadeNaConsulta != null && !cidadeNaConsulta.trim().isEmpty()) {
+            normCidadeAlvo = normalizarTexto(cidadeNaConsulta);
+        } else if (cidadePreferida != null && !cidadePreferida.trim().isEmpty() && !cidadePreferida.equalsIgnoreCase("TODAS")) {
+            normCidadeAlvo = normalizarTexto(cidadePreferida);
+        }
+
+        // 1. Primeiro procura na cidade prioritária (com preferência para match exato no nome)
+        if (!normCidadeAlvo.isEmpty()) {
+            Estabelecimento melhorNaCidade = null;
+            for (int i = 0; i < catalogo.size(); i++) {
+                Estabelecimento est = catalogo.get(i);
+                if (!normalizarTexto(est.cidade).equals(normCidadeAlvo)) {
+                    continue;
+                }
+                if (ufPreferida != null && !ufPreferida.isEmpty() && !ufPreferida.equalsIgnoreCase("TODOS")
+                        && !est.uf.equalsIgnoreCase(ufPreferida)) {
+                    continue;
+                }
+                String normNome = normalizarTexto(est.nome);
+                if (normNome.equals(norm)) {
+                    return est;
+                }
+                String tudoEst = normalizarTexto(est.nome + " " + est.tipo + " " + est.cidade + " " + est.bairro + " " + est.estado + " " + est.uf);
+                if (tudoEst.contains(norm) || norm.contains(normNome)) {
+                    if (melhorNaCidade == null) {
+                        melhorNaCidade = est;
+                    }
+                }
+            }
+            if (melhorNaCidade != null) {
+                return melhorNaCidade;
+            }
+            // Se a consulta explicitamente mencionou outra cidade, não retorna bar de cidade divergente
+            if (cidadeNaConsulta != null && !cidadeNaConsulta.trim().isEmpty()) {
+                return null;
+            }
+        }
+
+        // 2. Fallback no catálogo geral quando não encontrado na cidade preferida
+        for (int i = 0; i < catalogo.size(); i++) {
+            Estabelecimento est = catalogo.get(i);
+            String tudoEst = normalizarTexto(est.nome + " " + est.tipo + " " + est.cidade + " " + est.bairro + " " + est.estado + " " + est.uf);
+            if (tudoEst.contains(norm) || norm.contains(normalizarTexto(est.nome))) {
+                return est;
+            }
+        }
+        return null;
+    }
+
     private void localizarQualquerBarComCardapio(String consultaOriginal) {
         String norm = normalizarTexto(consultaOriginal);
         if (norm.isEmpty()) return;
@@ -1516,15 +1908,12 @@ public class MainActivity extends Activity {
             return;
         }
 
-        Estabelecimento encontrado = null;
-        for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
-            Estabelecimento est = catalogoEstabelecimentos.get(i);
-            String tudoEst = normalizarTexto(est.nome + " " + est.tipo + " " + est.cidade + " " + est.bairro + " " + est.estado + " " + est.uf);
-            if (tudoEst.contains(norm) || norm.contains(normalizarTexto(est.nome))) {
-                encontrado = est;
-                break;
-            }
-        }
+        Estabelecimento encontrado = buscarMelhorEstabelecimentoPorConsulta(
+                catalogoEstabelecimentos,
+                consultaOriginal,
+                cidadeFiltroAtual,
+                ufFiltroAtual
+        );
 
         if (encontrado != null) {
             regiaoFiltroAtual = encontrado.regiao;
@@ -1562,8 +1951,12 @@ public class MainActivity extends Activity {
                     "Escolha um dos bares existentes ou toque em 'Solicitar Ajuda da Luna'.";
             String msgFalada = "Não encontrei nenhum estabelecimento com o nome " + consultaOriginal +
                     ". Temos os seguintes bares em " + cid + ": " + sbNomes.toString() +
-                    ". Escolha um dos bares cadastrados ou peça ajuda da Luna.";
-            atualizarPainelEFalar(msgVisual, msgFalada);
+                    ". Diga o nome ou número do bar que você prefere.";
+            if (sessaoConversacionalLunaAtiva) {
+                lunaFalarEChamarReconhecimentoVoz(msgVisual, msgFalada, REQ_VOZ_ESCOLHER_ESTABELECIMENTO, "Luna ouvindo: diga o nome ou número do bar...");
+            } else {
+                atualizarPainelEFalar(msgVisual, msgFalada);
+            }
         }
     }
 
@@ -1592,35 +1985,179 @@ public class MainActivity extends Activity {
         return "Restaurantes, Bistrôs e Self-Service";
     }
 
-    private boolean pertenceACategoria(Estabelecimento est, String categoriaFiltro) {
+    public static boolean pertenceACategoria(Estabelecimento est, String categoriaFiltro) {
+        if (est == null) return false;
         if (categoriaFiltro == null || categoriaFiltro.startsWith("Todas as Categorias")) return true;
         String t = normalizarTexto(est.tipo + " " + est.nome);
         String c = normalizarTexto(categoriaFiltro);
         if (c.contains("restaurantes")) {
-            return t.contains("restaurante") || t.contains("gastronomia") || t.contains("culinaria") || t.contains("regional") || t.contains("cozinha") || t.contains("self");
+            return t.contains("restaurante") || t.contains("gastronomia") || t.contains("culinaria") || t.contains("regional") || t.contains("cozinha") || t.contains("self") || t.contains("bistro");
         }
         if (c.contains("bares")) {
-            return t.contains("bar") || t.contains("boteco") || t.contains("petisc") || t.contains("chopp");
+            return t.contains("bar") || t.contains("boteco") || t.contains("botequim") || t.contains("petisc") || t.contains("chopp") || t.contains("chope") || t.contains("cervejaria");
         }
         if (c.contains("padarias")) {
-            return t.contains("padaria") || t.contains("cafe") || t.contains("confeitaria") || t.contains("panificadora");
+            return t.contains("padaria") || t.contains("cafe") || t.contains("cafeteria") || t.contains("confeitaria") || t.contains("panificadora") || t.contains("colonial");
         }
         if (c.contains("pizzarias")) {
-            return t.contains("pizza") || t.contains("hamburguer") || t.contains("lanchonete") || t.contains("lanche") || t.contains("sanduiche");
+            return t.contains("pizza") || t.contains("hamburguer") || t.contains("burger") || t.contains("burguer") || t.contains("lanchonete") || t.contains("lanche") || t.contains("sanduiche") || t.contains("pastel");
         }
         if (c.contains("churrascarias")) {
-            return t.contains("churrasc") || t.contains("parrilla") || t.contains("carne") || t.contains("espetinho") || t.contains("peix") || t.contains("frutos do mar");
+            return t.contains("churrasc") || t.contains("churrasco") || t.contains("parrilla") || t.contains("carne") || t.contains("espet") || t.contains("brasa") || t.contains("assado") || t.contains("peix") || t.contains("frutos do mar");
         }
         if (c.contains("sorveterias")) {
-            return t.contains("sorvet") || t.contains("acai") || t.contains("doce") || t.contains("tapioca");
+            return t.contains("sorvet") || t.contains("gelato") || t.contains("acai") || t.contains("doce") || t.contains("doceria") || t.contains("tapioca");
         }
         if (c.contains("mercados")) {
-            return t.contains("mercado") || t.contains("quiosque") || t.contains("bistro") || t.contains("gastronomico") || t.contains("bodega") || t.contains("mirante");
+            return t.contains("mercado") || t.contains("quiosque") || t.contains("bistro") || t.contains("gastronomico") || t.contains("bodega") || t.contains("mirante") || t.contains("deck") || t.contains("choperia");
         }
         return true;
     }
 
+    public static class PerfilBarEcossistema {
+        public final String nomeSufixo;
+        public final String categoria;
+        public final String bairro;
+        public final int decibeis;
+        public final String nivelRuido;
+        public final double dLat;
+        public final double dLon;
+
+        public PerfilBarEcossistema(String nomeSufixo, String categoria, String bairro, int decibeis, String nivelRuido, double dLat, double dLon) {
+            this.nomeSufixo = nomeSufixo;
+            this.categoria = categoria;
+            this.bairro = bairro;
+            this.decibeis = decibeis;
+            this.nivelRuido = nivelRuido;
+            this.dLat = dLat;
+            this.dLon = dLon;
+        }
+    }
+
+    /**
+     * Garante um ecossistema completo de estabelecimentos (>= 10 locais diversificados) para qualquer
+     * cidade do Brasil com integração contínua ao Google Maps, cobrindo todas as categorias gastronômicas,
+     * níveis acústicos e cardápio estruturado com persistência no banco SQLite.
+     */
+    public void garantirEcossistemaCompletoDeBaresNaCidade(EstadoInfo st, String cidade) {
+        popularEcossistemaCompletoNaLista(st, cidade, catalogoEstabelecimentos, bancoDados);
+    }
+
+    public static void popularEcossistemaCompletoNaLista(
+            EstadoInfo st,
+            String cidade,
+            List<Estabelecimento> catalogo,
+            ComandaBancoDadosHelper banco
+    ) {
+        if (st == null || cidade == null || cidade.trim().isEmpty() || catalogo == null) return;
+
+        // 1. Contar quantos estabelecimentos já existem para essa cidade e UF
+        int existentes = 0;
+        String normCidade = normalizarTexto(cidade);
+        for (int i = 0; i < catalogo.size(); i++) {
+            Estabelecimento e = catalogo.get(i);
+            if (e.uf.equalsIgnoreCase(st.uf) && normalizarTexto(e.cidade).equals(normCidade)) {
+                existentes++;
+            }
+        }
+
+        // Se a cidade já possui 24 ou mais estabelecimentos, ecossistema está completo e abundante
+        if (existentes >= 24) {
+            return;
+        }
+
+        // Centróide geoespacial da cidade para integração contínua com o Google Maps
+        EngineIALocalizacao.CidadeCentroid centroid = EngineIALocalizacao.buscarCentroidCidade(cidade, st.uf);
+        double latBase = centroid != null ? centroid.latitude : st.lat;
+        double lonBase = centroid != null ? centroid.longitude : st.lon;
+
+        PerfilBarEcossistema[] perfis = new PerfilBarEcossistema[]{
+                // Bares, Botecos e Petiscarias
+                new PerfilBarEcossistema("Boteco & Petiscaria Tradição", "Bares, Botecos e Petiscarias", "Centro Histórico", 58, "Baixo (Confortável)", 0.0021, 0.0018),
+                new PerfilBarEcossistema("Bar & Cervejaria Som Ao Vivo", "Bares, Botecos e Petiscarias", "Vila Boêmia", 78, "Animado (Com Som)", 0.0045, -0.0031),
+                new PerfilBarEcossistema("Bodega Tradicional & Petiscos", "Bares, Botecos e Petiscarias", "Rua do Comércio", 63, "Baixo (Confortável)", 0.0025, -0.0048),
+                new PerfilBarEcossistema("Botequim da Esquina & Choperia", "Bares, Botecos e Petiscarias", "Bairro Boêmio", 65, "Baixo (Confortável)", -0.0041, 0.0037),
+
+                // Restaurantes, Bistrôs e Self-Service
+                new PerfilBarEcossistema("Restaurante Sabor da Terra Regional", "Restaurantes, Bistrôs e Self-Service", "Polo Gastronômico", 52, "Silencioso", -0.0032, 0.0025),
+                new PerfilBarEcossistema("Bistrô das Artes & Cozinha Gourmet", "Restaurantes, Bistrôs e Self-Service", "Jardim das Artes", 46, "Silencioso", 0.0028, -0.0063),
+                new PerfilBarEcossistema("Restaurante Self-Service & Grelhados", "Restaurantes, Bistrôs e Self-Service", "Centro Empresarial", 55, "Baixo (Confortável)", -0.0011, 0.0029),
+                new PerfilBarEcossistema("Cantina & Cozinha Afetiva da Fazenda", "Restaurantes, Bistrôs e Self-Service", "Vila Verde", 48, "Silencioso", 0.0055, -0.0051),
+
+                // Pizzarias, Hamburguerias e Lanchonetes
+                new PerfilBarEcossistema("Forneria & Pizzaria Artesanal", "Pizzarias, Hamburguerias e Lanchonetes", "Avenida Principal", 54, "Baixo (Confortável)", -0.0028, -0.0042),
+                new PerfilBarEcossistema("Burguer na Brasa & Lanches", "Pizzarias, Hamburguerias e Lanchonetes", "Bairro Novo", 60, "Baixo (Confortável)", 0.0051, 0.0034),
+                new PerfilBarEcossistema("Pizzaria Napolitana Forno a Lenha", "Pizzarias, Hamburguerias e Lanchonetes", "Alameda dos Bosques", 56, "Baixo (Confortável)", -0.0019, -0.0061),
+                new PerfilBarEcossistema("Pastelaria & Lanchonete Central", "Pizzarias, Hamburguerias e Lanchonetes", "Calçadão dos Estudantes", 62, "Baixo (Confortável)", 0.0062, -0.0018),
+
+                // Churrascarias, Espetinhos e Peixarias
+                new PerfilBarEcossistema("Churrascaria Fogo Nobre & Espetos", "Churrascarias, Espetinhos e Peixarias", "Trevo Central", 62, "Baixo (Confortável)", -0.0063, 0.0015),
+                new PerfilBarEcossistema("Peixaria & Frutos das Águas", "Churrascarias, Espetinhos e Peixarias", "Beira Rio / Orla", 55, "Baixo (Confortável)", 0.0016, -0.0052),
+                new PerfilBarEcossistema("Espetinho do Chefe & Petiscos na Brasa", "Churrascarias, Espetinhos e Peixarias", "Esquina Universitária", 68, "Animado (Com Som)", -0.0035, -0.0039),
+                new PerfilBarEcossistema("Costelaria & Parrilla Fogo de Chão", "Churrascarias, Espetinhos e Peixarias", "Rodovia Gastronômica", 61, "Baixo (Confortável)", 0.0071, 0.0045),
+
+                // Padarias, Cafeterias e Confeitarias
+                new PerfilBarEcossistema("Panificadora Imperial & Café Colonial", "Padarias, Cafeterias e Confeitarias", "Praça Central", 48, "Silencioso", 0.0008, 0.0005),
+                new PerfilBarEcossistema("Padaria Pão Dourado & Empório", "Padarias, Cafeterias e Confeitarias", "Bairro Comercial", 50, "Silencioso", -0.0038, -0.0015),
+                new PerfilBarEcossistema("Cafeteria Gourmet & Doces da Vila", "Padarias, Cafeterias e Confeitarias", "Galeria Central", 47, "Silencioso", 0.0012, 0.0041),
+                new PerfilBarEcossistema("Confeitaria & Casa de Bolos Finos", "Padarias, Cafeterias e Confeitarias", "Avenida dos Ipês", 49, "Silencioso", -0.0045, 0.0033),
+
+                // Sorveterias, Açaí, Docerias e Tapiocarias
+                new PerfilBarEcossistema("Tapiocaria Raízes & Açaí Gelado", "Sorveterias, Açaí, Docerias e Tapiocarias", "Calçadão dos Sabores", 50, "Silencioso", -0.0015, 0.0038),
+                new PerfilBarEcossistema("Açaí Tropical & Frutas da Estação", "Sorveterias, Açaí, Docerias e Tapiocarias", "Perto da Praça", 53, "Baixo (Confortável)", 0.0031, -0.0022),
+                new PerfilBarEcossistema("Gelateria & Sorveteria Artesanal Italiana", "Sorveterias, Açaí, Docerias e Tapiocarias", "Polo Gastronômico", 49, "Silencioso", -0.0021, 0.0055),
+                new PerfilBarEcossistema("Casa da Tapioca & Delícias do Sertão", "Sorveterias, Açaí, Docerias e Tapiocarias", "Vila Histórica", 52, "Silencioso", 0.0048, 0.0019),
+
+                // Mercados Gastronômicos, Quiosques e Bistrôs Culturais
+                new PerfilBarEcossistema("Mercado Gastronômico Municipal", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Centro de Artesanato", 74, "Animado (Com Som)", 0.0036, 0.0062),
+                new PerfilBarEcossistema("Mirante Bar & Deck Choperia", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Alto da Colina / Mirante", 64, "Baixo (Confortável)", -0.0054, -0.0027),
+                new PerfilBarEcossistema("Quiosque Cultural & Sabores da Praça", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Parque Municipal", 58, "Baixo (Confortável)", 0.0019, 0.0065),
+                new PerfilBarEcossistema("Vila Gourmet & Espaço Gastronômico", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Vila Nova", 67, "Animado (Com Som)", -0.0062, -0.0048)
+        };
+
+        for (int k = 0; k < perfis.length; k++) {
+            PerfilBarEcossistema p = perfis[k];
+            String nomeCompleto = p.nomeSufixo + " de " + cidade;
+            boolean jaExiste = false;
+            String normNome = normalizarTexto(nomeCompleto);
+            for (int i = 0; i < catalogo.size(); i++) {
+                Estabelecimento e = catalogo.get(i);
+                if (e.uf.equalsIgnoreCase(st.uf) && normalizarTexto(e.cidade).equals(normCidade)) {
+                    if (normalizarTexto(e.nome).equals(normNome)) {
+                        jaExiste = true;
+                        break;
+                    }
+                }
+            }
+            if (jaExiste) continue;
+
+            String idBar = "bar_eco_" + Math.abs((cidade + "_" + st.uf + "_" + k).hashCode());
+            double latBar = latBase + p.dLat;
+            double lonBar = lonBase + p.dLon;
+
+            Estabelecimento novo = criarEstabelecimentoPorCategoriaEGeo(
+                    idBar,
+                    nomeCompleto,
+                    p.categoria,
+                    st,
+                    cidade,
+                    p.bairro,
+                    latBar,
+                    lonBar,
+                    p.decibeis,
+                    p.nivelRuido
+            );
+
+            catalogo.add(novo);
+            if (banco != null) {
+                banco.salvarOuAtualizarEstabelecimento(novo);
+            }
+        }
+    }
+
     private void garantirBarComCardapioNaCidade(EstadoInfo st, String cidade) {
+        if (st == null || cidade == null || cidade.trim().isEmpty()) return;
+        garantirEcossistemaCompletoDeBaresNaCidade(st, cidade);
         String catAlvo = categoriaFiltroAtual.startsWith("Todas as Categorias")
                 ? "Restaurantes, Bistrôs e Self-Service"
                 : categoriaFiltroAtual;
@@ -1628,6 +2165,7 @@ public class MainActivity extends Activity {
     }
 
     private void garantirEstabelecimentoNaCidadeECategoria(EstadoInfo st, String cidade, String categoria) {
+        if (st == null || cidade == null || cidade.trim().isEmpty()) return;
         for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
             Estabelecimento est = catalogoEstabelecimentos.get(i);
             if (est.uf.equalsIgnoreCase(st.uf) && est.cidade.equalsIgnoreCase(cidade) && pertenceACategoria(est, categoria)) {
@@ -1672,8 +2210,38 @@ public class MainActivity extends Activity {
             EstadoInfo st,
             String cidade
     ) {
+        EngineIALocalizacao.CidadeCentroid centroid = EngineIALocalizacao.buscarCentroidCidade(cidade, st.uf);
+        double lat = centroid != null ? centroid.latitude : st.lat;
+        double lon = centroid != null ? centroid.longitude : st.lon;
+        return criarEstabelecimentoPorCategoriaEGeo(
+                idPrefix,
+                nomeLocal,
+                categoria,
+                st,
+                cidade,
+                "Centro / Ponto de Visitação",
+                lat,
+                lon,
+                55,
+                "Baixo (Confortável)"
+        );
+    }
+
+    public static Estabelecimento criarEstabelecimentoPorCategoriaEGeo(
+            String idPrefix,
+            String nomeLocal,
+            String categoria,
+            EstadoInfo st,
+            String cidade,
+            String bairro,
+            double latitude,
+            double longitude,
+            int decibeis,
+            String nivelRuido
+    ) {
         String chavePix = "pix@" + normalizarTexto(nomeLocal).replaceAll("[^a-z0-9]", "") + ".com.br";
         String cNorm = normalizarTexto(categoria);
+        String nLocal = normalizarTexto(nomeLocal);
         Estabelecimento novo = new Estabelecimento(
                 idPrefix,
                 nomeLocal,
@@ -1682,15 +2250,20 @@ public class MainActivity extends Activity {
                 st.nome,
                 st.uf,
                 cidade,
-                "Centro / Ponto de Visitação",
+                bairro,
                 chavePix,
-                st.lat,
-                st.lon,
-                55,
-                "Baixo (Confortável)",
+                latitude,
+                longitude,
+                decibeis,
+                nivelRuido,
                 "Ambiente acolhedor e tranquilo para comer, conversar e visitar",
                 "Entrada acessível com rampa, integrado ao Google Maps, cardápio lido pelo TalkBack e pagamento Pix"
         );
+
+        if (aplicarCardapioEspecializadoPorPerfil(novo, idPrefix, nLocal)) {
+            completarCardapioDoEstabelecimento(novo);
+            return novo;
+        }
 
         if (cNorm.contains("padarias")) {
             novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Café Expresso ou Café com Leite Grande", "Cafeteria", 850, "cafe", "expresso", "leite"));
@@ -1738,7 +2311,253 @@ public class MainActivity extends Activity {
             return novo;
         }
 
-        return criarEstabelecimentoComCardapioRegional(idPrefix, nomeLocal, st, cidade);
+        return criarEstabelecimentoComCardapioRegionalEGeo(idPrefix, nomeLocal, st, cidade, bairro, latitude, longitude, decibeis, nivelRuido);
+    }
+
+    /**
+     * Atribui especialidades exclusivas no topo do cardápio conforme o perfil específico do estabelecimento,
+     * garantindo que nenhum par de estabelecimentos na mesma cidade exiba um cardápio clonado/idêntico.
+     */
+    private static boolean aplicarCardapioEspecializadoPorPerfil(Estabelecimento novo, String idPrefix, String nLocal) {
+        // --- BARES, BOTECOS E PETISCARIAS ---
+        if (nLocal.contains("boteco") && nLocal.contains("tradicao")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Torresmo Pururuca Tradicional com Limão", "Petisco da Casa", 2600, "torresmo", "pururuca", "petisco"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Bolinho de Macaxeira com Carne Seca (8 unid)", "Entrada", 2800, "bolinho", "macaxeira", "carne seca"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Caldinho de Feijão Preto com Bacon Crocante", "Entrada", 1350, "caldinho", "feijao", "bacon"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Pilsen da Torneira 350ml", "Bebida", 1050, "chope", "chopp", "cerveja"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco Natural de Cajá Gelado", "Bebida", 950, "suco", "caja"));
+            return true;
+        }
+        if (nLocal.contains("cervejaria") && nLocal.contains("som ao vivo")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tábua de Linguiça Artesanal na Brasa com Farofa", "Petisco da Casa", 4200, "tabua", "linguica", "brasa"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Cerveja IPA Artesanal Gelada 500ml", "Cervejaria", 1900, "ipa", "cerveja", "artesanal"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Isca de Tilápia Crocante com Molho Tártaro", "Petisco", 3800, "isca", "tilapia", "peixe"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Batata Rústica com Alecrim e Páprica", "Entrada", 2400, "batata", "rustica"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Caipirinha de Limão Siciliano", "Drinks", 1950, "caipirinha", "limao", "drink"));
+            return true;
+        }
+        if (nLocal.contains("bodega tradicional")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Sarapatel Regional na Cumbuca com Farinha", "Especialidade da Bodega", 2900, "sarapatel", "regional", "cumbuca"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Charque Acebolada com Macaxeira e Farofa D'água", "Prato Principal", 4700, "charque", "acebolada", "macaxeira"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Queijo Coalho na Brasa com Mel de Engenho", "Petisco", 2150, "queijo", "coalho", "mel"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Cerveja 600ml Trincando no Balde", "Bebida", 1300, "cerveja", "600ml"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cajuína Nordestina Gelada", "Bebida", 850, "cajuina", "suco"));
+            return true;
+        }
+        if (nLocal.contains("botequim da esquina")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Frango à Passarinho Crocante ao Alho e Óleo", "Petisco do Botequim", 3500, "frango", "passarinho", "alho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pastelzinho de Camarão do Botequim (8 unid)", "Entrada", 3100, "pastel", "pastelzinho", "camarao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Caldinho de Sururu Temperado no Coco", "Entrada", 1600, "caldinho", "sururu"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Claro ou Escuro na Caneca Zero Grau", "Choperia", 1150, "chope", "escuro", "caneca"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Gin Tônica Cítrica com Alecrim", "Drinks", 2400, "gin", "tonica", "drink"));
+            return true;
+        }
+
+        // --- RESTAURANTES, BISTRÔS E SELF-SERVICE ---
+        if (nLocal.contains("sabor da terra")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Carne de Sol na Nata com Macaxeira Cozida", "Prato Principal", 4800, "carne de sol", "nata", "macaxeira"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Arrumadinho de Charque com Feijão Verde", "Prato Regional", 3900, "arrumadinho", "charque", "feijao verde"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Baião de Dois Completo da Casa", "Prato Principal", 3600, "baiao", "dois"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural de Graviola 400ml", "Bebida", 1050, "suco", "graviola"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cartola Quente de Banana com Queijo Coalho", "Sobremesa", 1750, "cartola", "banana", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("bistro das artes")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Risoto de Camarão com Limão Siciliano", "Cozinha Gourmet", 6400, "risoto", "camarao", "limao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Filé Mignon ao Molho Poivre com Purê Trufado", "Prato Principal", 6900, "file", "mignon", "poivre"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Bruschetta de Tomate Confit com Manjericão", "Entrada", 2500, "bruschetta", "tomate", "entrada"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Soda Italiana de Frutas Vermelhas", "Bebida", 1400, "soda", "frutas vermelhas"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Petit Gateau de Chocolate Belga com Sorvete", "Sobremesa", 2200, "petit gateau", "chocolate", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("self service") || nLocal.contains("self-service")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Prato Executivo Grelhado (Alcatra ou Frango c/ Salada)", "Almoço", 2800, "executivo", "alcatra", "grelhado"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Buffet Livre Regional Completo com Sobremesa", "Self-Service", 4400, "buffet", "self service", "almoco"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Filé de Peixe Grelhado com Legumes no Vapor", "Prato Leve", 3400, "peixe", "grelhado", "legumes"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural de Laranja Espremido 400ml", "Bebida", 950, "suco", "laranja"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pudim de Leite Condensado Caseiro", "Sobremesa", 1200, "pudim", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("cantina") && nLocal.contains("fazenda")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Galinha Cabidela ou Guisada da Fazenda com Pirão", "Cozinha da Fazenda", 4500, "galinha", "cabidela", "pirao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Costelinha Suína Assada ao Molho Barbecue Caseiro", "Prato Principal", 4900, "costelinha", "suina", "barbecue"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Feijoada Completa de Panela de Barro", "Prato Principal", 4600, "feijoada", "panela"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco de Acerola Fresca 400ml", "Bebida", 900, "suco", "acerola"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Doce de Leite Artesanal com Queijo Minas", "Sobremesa", 1500, "doce de leite", "queijo", "sobremesa"));
+            return true;
+        }
+
+        // --- PIZZARIAS, HAMBURGUERIAS E LANCHONETES ---
+        if (nLocal.contains("forneria") && nLocal.contains("artesanal")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Pizza Grande Artesanal (Calabresa / Marguerita / Frango)", "Pizzaria", 5200, "pizza", "calabresa", "marguerita"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pizza Meia a Meia de Carne de Sol com Catupiry", "Pizzaria", 5800, "pizza", "carne de sol", "catupiry"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Focaccia de Alecrim com Azeite Extra Virgem", "Entrada", 2100, "focaccia", "alecrim", "entrada"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Refrigerante Lata Gelado 350ml", "Bebida", 800, "refrigerante", "coca", "guarana"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Calzone Doce de Nutella com Morango", "Sobremesa", 2900, "calzone", "nutella", "morango"));
+            return true;
+        }
+        if (nLocal.contains("burguer na brasa") || nLocal.contains("burger na brasa")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Hambúrguer Artesanal na Brasa 180g com Cheddar e Bacon", "Hamburgueria", 3400, "hamburguer", "burger", "cheddar", "bacon"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Duplo Smash Burger da Casa no Pão Brioche", "Hamburgueria", 3900, "smash", "burger", "brioche"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Anéis de Cebola Empanados com Molho Barbecue", "Entrada", 2200, "cebola", "onion rings", "barbecue"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Milkshake Cremoso de Ovomaltine 400ml", "Bebida", 1900, "milkshake", "ovomaltine"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Brownie Quente com Sorvete de Creme", "Sobremesa", 1850, "brownie", "sorvete", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("napolitana")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Pizza Napolitana Fermentação Natural (Margherita DOP)", "Forno a Lenha", 5900, "pizza", "napolitana", "margherita"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pizza Quattro Formaggi no Forno a Lenha", "Forno a Lenha", 6100, "pizza", "quatro queijos", "formaggi"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Corniccione Crocante de Alho e Parmesão", "Entrada", 2300, "corniccione", "alho", "parmesao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Artesanal Pilsen 400ml", "Bebida", 1300, "chope", "pilsen"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Tiramisù Clássico Italiano", "Sobremesa", 2400, "tiramisu", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("pastelaria")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Pastel Grande Recheado de Carne Seca com Catupiry", "Pastelaria", 1800, "pastel", "carne seca", "catupiry"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pastel Especial de Camarão com Cream Cheese", "Pastelaria", 2100, "pastel", "camarao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Combo 3 Mini Pastéis (Queijo, Frango e Carne)", "Lanche", 1600, "combo", "mini pastel", "pasteis"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Caldo de Cana Gelado com Limão 500ml", "Bebida", 900, "caldo de cana", "cana", "suco"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pastel Doce de Romeu e Julieta (Goiabada e Queijo)", "Sobremesa", 1500, "pastel doce", "romeu e julieta"));
+            return true;
+        }
+
+        // --- CHURRASCARIAS, ESPETINHOS E PEIXARIAS ---
+        if (nLocal.contains("fogo nobre")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Picanha Nobre na Brasa com Arroz Biro-Biro", "Churrasco", 6200, "picanha", "churrasco", "biro biro"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Maminha na Manteiga de Garrafa com Farofa", "Churrasco", 5400, "maminha", "carne", "farofa"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Coração de Frango e Pão de Alho na Grelha", "Entrada", 2400, "coracao", "pao de alho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Jarra de Suco de Abacaxi com Hortelã", "Bebida", 1600, "suco", "abacaxi", "hortela"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Abacaxi Assado na Brasa com Canela e Sorvete", "Sobremesa", 1700, "abacaxi", "canela", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("peixaria")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Peixe Inteiro Assado na Brasa com Pirão e Arroz", "Peixaria", 5800, "peixe", "assado", "pirao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Moqueca de Peixe e Camarão no Leite de Coco", "Frutos do Mar", 6400, "moqueca", "peixe", "camarao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Casquinha de Siri e Camarão ao Alho e Óleo", "Entrada", 3400, "siri", "camarao", "alho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Água de Coco Natural Bem Gelada", "Bebida", 800, "agua de coco", "coco"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cocada Cremosa de Forno com Sorvete", "Sobremesa", 1650, "cocada", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("espetinho do chefe")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Combo 4 Espetinhos na Brasa (Alcatra, Cupim, Frango e Coalho)", "Espetinhos", 3800, "espetinho", "espetinhos", "combo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Espetinho Especial de Camarão Empanado", "Espetinhos", 1900, "espetinho", "camarao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Jantinha Completa com Feijão Tropeiro e Vinagrete", "Prato Individual", 2700, "jantinha", "tropeiro", "vinagrete"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Cerveja Long Neck Ultra Gelada", "Bebida", 1100, "cerveja", "long neck"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Espetinho Doce de Morango com Chocolate", "Sobremesa", 1400, "morango", "chocolate", "sobremesa"));
+            return true;
+        }
+        if (nLocal.contains("costelaria") || nLocal.contains("parrilla")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Costela Bovina no Bafo 12 Horas com Mandioca", "Costelaria", 6600, "costela", "bafo", "mandioca"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Bife de Chorizo na Parrilla com Chimichurri", "Parrilla", 5900, "chorizo", "parrilla", "chimichurri"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Provoleta Grelhada na Pedra com Orégano", "Entrada", 2900, "provoleta", "queijo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco de Uva Integral ou Taça de Vinho Tinto", "Bebida", 1800, "vinho", "uva", "suco"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Panqueca de Doce de Leite Argentino", "Sobremesa", 1900, "panqueca", "doce de leite", "sobremesa"));
+            return true;
+        }
+
+        // --- PADARIAS, CAFETERIAS E CONFEITARIAS ---
+        if (nLocal.contains("panificadora imperial")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Café Colonial Completo (Pães, Frios, Bolos e Café)", "Café Colonial", 3600, "cafe colonial", "paes", "frios"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pão Francês Quentinho na Chapa com Manteiga", "Padaria", 750, "pao", "chapa", "manteiga"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Cuscuz Temperado com Ovo Caipira e Coalho", "Prato Regional", 1900, "cuscuz", "ovo", "coalho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco de Laranja Espremido na Hora", "Bebida", 950, "suco", "laranja"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Sonho de Creme Confeitado", "Confeitaria", 900, "sonho", "creme", "doce"));
+            return true;
+        }
+        if (nLocal.contains("pao dourado")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Croissant Francês Recheado de Peito de Peru e Queijo", "Padaria", 1650, "croissant", "peru", "queijo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pão de Fermentação Natural com Requeijão Cremoso", "Empório", 1400, "pao", "fermentacao", "requeijao"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Empada de Frango Cremoso ou Folhado Assado", "Salgado", 1050, "empada", "folhado", "salgado"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Café com Leite Grande Cremoso", "Cafeteria", 850, "cafe", "leite"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Fatia de Torta de Limão Siciliano", "Confeitaria", 1600, "torta", "limao", "doce"));
+            return true;
+        }
+        if (nLocal.contains("cafeteria gourmet")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Café Especial Coado no V60 ou Expresso Duplo", "Cafeteria Especial", 1100, "cafe", "v60", "expresso"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Cappuccino Artesanal com Canela e Chantilly", "Cafeteria Especial", 1450, "cappuccino", "canela"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Toast de Abacate com Ovo Pochê no Pão Italiano", "Brunch", 2600, "toast", "abacate", "ovo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Frappuccino Gelado de Caramelo", "Bebida Gelada", 1700, "frappuccino", "caramelo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cheesecake de Frutas Vermelhas", "Doces", 1950, "cheesecake", "frutas vermelhas"));
+            return true;
+        }
+        if (nLocal.contains("confeitaria") && nLocal.contains("bolos finos")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Fatia de Bolo de Rolo Tradicional de Goiabada", "Bolos Finos", 1400, "bolo de rolo", "goiabada", "bolo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Bolo Red Velvet ou Chocolate Belga Recheado (Fatia)", "Bolos Finos", 1850, "red velvet", "chocolate", "bolo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Kit 6 Brigadeiros Gourmet Sortidos", "Doceria", 2100, "brigadeiro", "brigadeiros", "doce"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chá Gelado de Pêssego ou Café Filtrado", "Bebida", 950, "cha", "pessego", "cafe"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pavê de Leite Ninho com Morangos Frescos", "Sobremesa", 1700, "pave", "ninho", "morango"));
+            return true;
+        }
+
+        // --- SORVETERIAS, AÇAÍ, DOCERIAS E TAPIOCARIAS ---
+        if (nLocal.contains("tapiocaria raizes")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tapioca Recheada de Carne de Sol com Queijo Coalho", "Tapiocaria", 2000, "tapioca", "carne de sol", "queijo"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Tapioca Doce de Coco Fresco com Leite Condensado", "Tapiocaria", 1500, "tapioca", "coco", "leite condensado"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tigela de Açaí Raízes 400ml com Paçoca e Banana", "Açaí", 1950, "acai", "pacoca", "banana"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Água de Coco Gelada 400ml", "Bebida", 750, "agua de coco", "coco"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Beiju Crocante na Manteiga de Garrafa", "Regional", 1200, "beiju", "manteiga"));
+            return true;
+        }
+        if (nLocal.contains("acai tropical")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Barquinha de Açaí Tropical 600ml com Morango e Kiwi", "Açaí", 2800, "barquinha", "acai", "morango", "kiwi"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Creme de Cupuaçu com Açaí Casadinho 500ml", "Cremes", 2300, "cupuacu", "casadinho", "acai"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Salada de Frutas Frescas com Granola e Mel", "Frutas", 1600, "salada de frutas", "granola", "mel"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Vitamina Tropical de Açaí com Guaraná", "Bebida", 1500, "vitamina", "acai", "guarana"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Sorbet Natural de Manga", "Sorvete", 1400, "sorbet", "manga", "sorvete"));
+            return true;
+        }
+        if (nLocal.contains("gelateria")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Gelato Artesanal Italiano (2 Sabores: Pistache e Ninho)", "Gelateria", 1900, "gelato", "pistache", "sorvete"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Taça Affogato (Gelato de Baunilha com Café Expresso)", "Gelateria", 2200, "affogato", "gelato", "cafe"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Cascão Artesanal Crocante de Chocolate Amargo", "Sorveteria", 1750, "cascao", "chocolate", "sorvete"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Soda Limonada Siciliana Gelada", "Bebida", 1100, "soda", "limonada"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Paleta Mexicana Recheada de Morango com Leite Condensado", "Paletas", 1300, "paleta", "morango"));
+            return true;
+        }
+        if (nLocal.contains("casa da tapioca")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tapioca Invertida de Queijo Coalho Dourado com Charque", "Tapiocaria", 2250, "tapioca", "invertida", "charque"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Mungunzá Doce Quentinho ou Canjica Regional", "Delícias do Sertão", 1300, "mungunza", "canjica", "milho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Bolo de Macaxeira com Coco Ralado da Roça", "Regional", 1250, "bolo", "macaxeira", "coco"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural de Mangaba ou Cajá", "Bebida", 1000, "suco", "mangaba", "caja"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pamonha Doce Tradicional com Queijo", "Delícias do Sertão", 1400, "pamonha", "queijo"));
+            return true;
+        }
+
+        // --- MERCADOS GASTRONÔMICOS, QUIOSQUES E BISTRÔS CULTURAIS ---
+        if (nLocal.contains("mercado gastronomico")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Prato Típico do Mercado (Rubacão com Carne de Sol)", "Mercado Regional", 3900, "rubacao", "carne de sol", "mercado"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pastel de Feira Recheado com Caldo de Cana", "Lanche do Mercado", 1650, "pastel", "feira", "caldo de cana"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tábua de Queijos Artesanais e Embutidos Regionais", "Petisco", 3400, "queijos", "tabua", "artesanais"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural da Banca 500ml", "Bebida", 950, "suco", "banca"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Rapadura Cremosa com Queijo Coalho", "Sobremesa", 1400, "rapadura", "queijo"));
+            return true;
+        }
+        if (nLocal.contains("mirante bar")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Camarão Crocante do Mirante com Molho de Maracujá", "Especialidade do Mirante", 4600, "camarao", "mirante", "maracuja"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Chope Artesanal no Deck com Vista 400ml", "Choperia", 1350, "chope", "deck"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Filé Mignon em Cubos ao Molho Gorgonzola", "Petisco", 5200, "file", "gorgonzola"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Drink Pôr do Sol (Cítrico com ou sem Álcool)", "Drinks", 2200, "drink", "por do sol"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Brownie do Mirante com Sorvete de Creme", "Sobremesa", 1900, "brownie", "sorvete"));
+            return true;
+        }
+        if (nLocal.contains("quiosque cultural")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Espetinho de Queijo Coalho com Orégano da Praça", "Quiosque", 1200, "espetinho", "queijo", "coalho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Milho Cozido na Manteiga ou Caldinho da Praça", "Regional", 1000, "milho", "caldinho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tapioca Cultural de Frango Desfiado com Milho", "Tapiocaria", 1700, "tapioca", "frango", "milho"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Água de Coco Gelada no Coco Verde", "Bebida", 800, "agua de coco", "coco verde"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cocada Puxa-Puxa Artesanal da Praça", "Doce Regional", 900, "cocada", "doce"));
+            return true;
+        }
+        if (nLocal.contains("vila gourmet")) {
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tábua Degustação Vila Gourmet (Mini Burgers e Coxinhas)", "Vila Gourmet", 4800, "tabua", "degustacao", "mini burger"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Escondidinho de Carne de Sol Gratinado no Forno", "Prato Principal", 3700, "escondidinho", "carne de sol"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Nachos Artesanais com Guacamole e Cheddar", "Petisco", 3200, "nachos", "guacamole", "cheddar"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Limonada Suíça Cremosa ou Spritz da Vila", "Bebida", 1300, "limonada", "spritz"));
+            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Churros Gourmet Recheados com Doce de Leite", "Sobremesa", 1800, "churros", "doce de leite"));
+            return true;
+        }
+
+        return false;
     }
 
     private Estabelecimento criarEstabelecimentoComCardapioRegional(
@@ -1746,6 +2565,33 @@ public class MainActivity extends Activity {
             String nomeBar,
             EstadoInfo st,
             String cidade
+    ) {
+        EngineIALocalizacao.CidadeCentroid centroid = EngineIALocalizacao.buscarCentroidCidade(cidade, st.uf);
+        double lat = centroid != null ? centroid.latitude : st.lat;
+        double lon = centroid != null ? centroid.longitude : st.lon;
+        return criarEstabelecimentoComCardapioRegionalEGeo(
+                idPrefix,
+                nomeBar,
+                st,
+                cidade,
+                "Centro / Polo Gastronômico",
+                lat,
+                lon,
+                57,
+                "Baixo (Confortável)"
+        );
+    }
+
+    public static Estabelecimento criarEstabelecimentoComCardapioRegionalEGeo(
+            String idPrefix,
+            String nomeBar,
+            EstadoInfo st,
+            String cidade,
+            String bairro,
+            double latitude,
+            double longitude,
+            int decibeis,
+            String nivelRuido
     ) {
         String chavePix = "pix@" + normalizarTexto(nomeBar).replaceAll("[^a-z0-9]", "") + ".com.br";
         Estabelecimento novo = new Estabelecimento(
@@ -1756,13 +2602,13 @@ public class MainActivity extends Activity {
                 st.nome,
                 st.uf,
                 cidade,
-                "Centro / Polo Gastronômico",
+                bairro,
                 chavePix,
-                st.lat,
-                st.lon,
-                57,
-                "Baixo (Confortável)",
-                "Ambiente agradável com som acústico controlado",
+                latitude,
+                longitude,
+                decibeis,
+                nivelRuido,
+                "Ambiente agradável com som acústico controlado e culinária típica",
                 "Entrada acessível, localizado no Google Maps, cardápio estruturado para TalkBack e Pix imediato"
         );
 
@@ -2292,6 +3138,16 @@ public class MainActivity extends Activity {
         for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
             completarCardapioDoEstabelecimento(catalogoEstabelecimentos.get(i));
         }
+
+        // Garante ecossistema completo (>= 10 estabelecimentos) com integração ao Google Maps para cidades-chave
+        EstadoInfo stPe = buscarEstadoPorUf("PE");
+        if (stPe != null) {
+            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "São Lourenço da Mata");
+            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Recife");
+            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Caruaru");
+            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Olinda");
+            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Camaragibe");
+        }
     }
 
     /**
@@ -2366,7 +3222,7 @@ public class MainActivity extends Activity {
      * Garante que qualquer estabelecimento tenha um Cardápio Completo (Entradas, Pratos Principais,
      * Lanches/Porções, Bebidas sem Álcool, Cervejas/Drinks e Sobremesas/Cafeteria), evitando cardápios curtos.
      */
-    private void completarCardapioDoEstabelecimento(Estabelecimento est) {
+    public static void completarCardapioDoEstabelecimento(Estabelecimento est) {
         if (est == null) return;
         String p = est.id;
         String t = normalizarTexto(est.tipo + " " + est.nome);
@@ -2439,7 +3295,7 @@ public class MainActivity extends Activity {
         adicionarSeNaoExistir(est, new ItemCardapio(p + "_c17", "Pudim de Leite Condensado + Café Expresso Quentinho", "Sobremesa / Café", 1400, "pudim", "cafe", "expresso"));
     }
 
-    private void adicionarSeNaoExistir(Estabelecimento est, ItemCardapio novoItem) {
+    public static void adicionarSeNaoExistir(Estabelecimento est, ItemCardapio novoItem) {
         String normNovo = normalizarTexto(novoItem.nome);
         for (int i = 0; i < est.cardapio.size(); i++) {
             String normExistente = normalizarTexto(est.cardapio.get(i).nome);
@@ -2544,6 +3400,7 @@ public class MainActivity extends Activity {
             btnEst.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
                     mostrarConfirmacaoBarSelecionado(est);
                 }
             });
@@ -2566,6 +3423,7 @@ public class MainActivity extends Activity {
             btnMaps.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
                     abrirBarNoGoogleMaps(est, true);
                 }
             });
@@ -2587,9 +3445,9 @@ public class MainActivity extends Activity {
                 bancoDados.atualizarCardapioEstabelecimentoNoBanco(novoEst);
             }
         }
-        if (estabelecimentoSelecionado != novoEst) {
+        if (estabelecimentoSelecionado != novoEst || limparComandaAnterior) {
             quantidadesComanda.clear();
-            if (bancoDados != null) {
+            if (deveCarregarComandaSalvaAoSelecionar(limparComandaAnterior) && bancoDados != null) {
                 Map<String, Integer> comandaSalvaDoLocal = bancoDados.carregarComandaAtivaDoBanco(novoEst.id);
                 if (!comandaSalvaDoLocal.isEmpty()) {
                     quantidadesComanda.putAll(comandaSalvaDoLocal);
@@ -2819,6 +3677,7 @@ public class MainActivity extends Activity {
     }
 
     private void alterarQuantidadeItem(ItemCardapio item, int delta) {
+        sessaoConversacionalLunaAtiva = false;
         int atual = quantidadesComanda.containsKey(item.id) ? quantidadesComanda.get(item.id) : 0;
         int nova = Math.max(0, atual + delta);
         if (nova == 0) {
@@ -2996,9 +3855,9 @@ public class MainActivity extends Activity {
         } else {
             fala.append("Valor dentro do seu teto de gastos. ");
         }
-        fala.append("Para alternar a taxa de serviço, basta dizer 'com 10%' ou 'sem 10%'.");
+        fala.append("Para alternar a taxa de serviço, basta dizer 'com 10%' ou 'sem 10%'. O que você deseja pedir ou fazer agora?");
 
-        atualizarPainelEFalar(fala.toString(), fala.toString());
+        lunaFalarEChamarReconhecimentoVoz(fala.toString(), fala.toString(), REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu próximo comando...");
     }
 
     private void alternarTetoDeGastos() {
@@ -3306,7 +4165,11 @@ public class MainActivity extends Activity {
     private void acaoPagarComandaNosBancos() {
         if (ultimoSubtotalCentavos <= 0) {
             String msg = "Sua comanda está vazia. Escolha os pratos ou bebidas no cardápio antes de abrir o aplicativo do banco!";
-            lunaFalarEChamarReconhecimentoVoz(msg, msg, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu pedido...");
+            if (sessaoConversacionalLunaAtiva) {
+                lunaFalarEChamarReconhecimentoVoz(msg, msg, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu pedido...");
+            } else {
+                atualizarPainelEFalar(msg, msg);
+            }
             return;
         }
         prosseguirPagamentoNosBancosConversacional();
@@ -3323,6 +4186,7 @@ public class MainActivity extends Activity {
      * O usuário sempre começa do 0, acolhido na sua localização atual.
      */
     private void acionarAjudaLunaConversacional() {
+        sessaoConversacionalLunaAtiva = true;
         if (!barEscolhidoPeloUsuario) {
             // O usuário começa sempre do 0: lista os estabelecimentos disponíveis na cidade ativa
             listarEstabelecimentosEPerguntarLuna();
@@ -3495,26 +4359,31 @@ public class MainActivity extends Activity {
 
         // Monta TODOS os itens do cardápio completo com preços numerados para a Luna falar:
         StringBuilder sbItens = new StringBuilder();
+        StringBuilder sbFalaItens = new StringBuilder();
         int totalItens = est.cardapio.size();
         for (int i = 0; i < totalItens; i++) {
             ItemCardapio it = est.cardapio.get(i);
             sbItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(" por ").append(it.formatarPreco());
             if (i < totalItens - 1) sbItens.append("; ");
+
+            sbFalaItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(", por ").append(formatarPrecoParaFala(it.precoCentavos)).append(". ");
         }
 
-        String fala = "Cardápio completo de " + est.nome + " com todos os " + totalItens + " itens: " + sbItens.toString() +
-                ". O que você deseja pedir? Diga o número da opção ou o nome do prato.";
+        String fala = "Cardápio completo de " + est.nome + " com todos os " + totalItens + " itens: " + sbFalaItens.toString() +
+                "O que você deseja pedir? Diga o número da opção ou o nome do prato.";
 
         String visual = "🌙 Luna falando: Cardápio Completo de " + est.nome + " (" + totalItens + " itens)\n" +
                 "• " + sbItens.toString().replace("; ", "\n• ") +
-                "\n\nOuvindo o seu pedido no microfone da Luna (diga o número ou o prato)...";
+                "\n\nOuvindo o seu pedido no microfone da Luna após a conclusão da leitura...";
 
-        // Rola a tela até o cardápio para acompanhamento visual acessível
+        // Rola a tela até o cardápio e move o foco de acessibilidade para anunciar o novo estabelecimento
         if (scrollPrincipal != null && tvTituloCardapio != null) {
             scrollPrincipal.post(new Runnable() {
                 @Override
                 public void run() {
                     scrollPrincipal.smoothScrollTo(0, tvTituloCardapio.getTop());
+                    tvTituloCardapio.requestFocus();
+                    tvTituloCardapio.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
                 }
             });
         }
@@ -3618,8 +4487,8 @@ public class MainActivity extends Activity {
         if (ehAfirmacao(resposta)) {
             tratarRespostaTaxaDezLuna("sim");
         } else {
-            String msg = "Tudo bem! Os itens continuam anotados na sua comanda. Bom apetite!";
-            atualizarPainelEFalar(msg, msg);
+            String msg = "Tudo bem! Os itens continuam anotados na sua comanda. Bom apetite! O que mais deseja pedir ou consultar?";
+            lunaFalarEChamarReconhecimentoVoz(msg, msg, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu próximo pedido...");
         }
     }
 
@@ -4036,6 +4905,13 @@ public class MainActivity extends Activity {
             listaEst = catalogoEstabelecimentos;
         }
 
+        // Sincroniza o estabelecimento selecionado e o cardápio da tela com a nova cidade filtrada,
+        // impedindo que o app continue exibindo o cardápio do estabelecimento anterior.
+        Estabelecimento alvoCidade = resolverEstabelecimentoAposFiltroCidade(estabelecimentoSelecionado, listaEst);
+        if (alvoCidade != null && alvoCidade != estabelecimentoSelecionado) {
+            selecionarEstabelecimento(alvoCidade, true, false);
+        }
+
         // A Luna fala os bares encontrados na cidade pelo alto-falante:
         StringBuilder sbNomes = new StringBuilder();
         int maxFalados = Math.min(4, listaEst.size());
@@ -4390,6 +5266,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode == RESULT_OK && data != null) {
+            sessaoConversacionalLunaAtiva = true;
             ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (matches != null && !matches.isEmpty()) {
                 String textoFalado = matches.get(0);
@@ -4413,11 +5290,16 @@ public class MainActivity extends Activity {
                 } else {
                     executarComandoVozUniversal(textoFalado);
                 }
+            } else {
+                sessaoConversacionalLunaAtiva = false;
             }
         } else if (resultCode == RESULT_CANCELED) {
+            sessaoConversacionalLunaAtiva = false;
             if (tvResultado != null) {
                 String estNome = estabelecimentoSelecionado != null ? estabelecimentoSelecionado.nome : "seu bar";
-                tvResultado.setText("🌙 Luna a postos em " + estNome + ".\nToque em 'Solicitar Ajuda da Luna' para falar a qualquer momento.");
+                String msg = "🌙 Luna a postos em " + estNome + ".\nToque em 'Solicitar Ajuda da Luna' para falar a qualquer momento.";
+                tvResultado.setText(msg);
+                tvResultado.setContentDescription(msg);
             }
         }
     }
@@ -4502,6 +5384,8 @@ public class MainActivity extends Activity {
 
             case SALVAR_HISTORICO_BANCO:
                 salvarComandaAtualNoHistoricoSQLite();
+                String msgHist = "Comanda gravada com sucesso no histórico do SQLite. O que mais você deseja pedir ou consultar?";
+                lunaFalarEChamarReconhecimentoVoz("💾 Comanda gravada no histórico do SQLite", msgHist, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu próximo pedido...");
                 break;
 
             case OUVIR_HISTORICO_BANCO:
@@ -4564,8 +5448,8 @@ public class MainActivity extends Activity {
         String msgVisual = "🔊 Filtro de Som por Voz: \"" + resultado.fraseOriginal + "\"\n" +
                 "• Situação Atual: " + novoModo.rotuloBotao + "\n" +
                 "• " + visiveis.size() + " estabelecimentos disponíveis.";
-        String msgFalada = resultado.mensagemTalkBack + " " + visiveis.size() + " locais encontrados.";
-        atualizarPainelEFalar(msgVisual, msgFalada);
+        String msgFalada = resultado.mensagemTalkBack + " " + visiveis.size() + " locais encontrados. Diga o nome do bar ou seu comando.";
+        lunaFalarEChamarReconhecimentoVoz(msgVisual, msgFalada, REQ_VOZ_ESCOLHER_ESTABELECIMENTO, "Luna ouvindo: escolha o bar ou diga seu comando...");
     }
 
     private void executarAdicaoItensPorVoz(ProcessadorComandosVoz.ResultadoComando resultado) {
@@ -4589,8 +5473,8 @@ public class MainActivity extends Activity {
                 "💰 Total Atual: " + formatarMoedaCentavos(ultimoTotalCentavos) + " (Senha: " + senhaEntregaAtual + ")";
         String msgFalada = "Adicionado à sua conta: " + nomes.toString() +
                 ". Total da comanda: " + formatarMoedaCentavos(ultimoTotalCentavos) +
-                ". Senha: " + senhaEntregaAtual + ".";
-        atualizarPainelEFalar(msgVisual, msgFalada);
+                ". Senha: " + senhaEntregaAtual + ". O que mais deseja pedir?";
+        lunaFalarEChamarReconhecimentoVoz(msgVisual, msgFalada, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu próximo pedido...");
     }
 
     private void executarRemocaoItensPorVoz(ProcessadorComandosVoz.ResultadoComando resultado) {
@@ -4663,19 +5547,22 @@ public class MainActivity extends Activity {
         }
 
         StringBuilder sbItens = new StringBuilder();
+        StringBuilder sbFalaItens = new StringBuilder();
         int totalItens = estabelecimentoSelecionado.cardapio.size();
         for (int i = 0; i < totalItens; i++) {
             ItemCardapio it = estabelecimentoSelecionado.cardapio.get(i);
             sbItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(" por ").append(it.formatarPreco());
             if (i < totalItens - 1) sbItens.append("; ");
+
+            sbFalaItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(", por ").append(formatarPrecoParaFala(it.precoCentavos)).append(". ");
         }
 
-        String fala = "Cardápio completo de " + estabelecimentoSelecionado.nome + " com todos os " + totalItens + " itens: " + sbItens.toString() +
-                ". O que você deseja pedir? Diga o número da opção ou o nome do prato.";
+        String fala = "Cardápio completo de " + estabelecimentoSelecionado.nome + " com todos os " + totalItens + " itens: " + sbFalaItens.toString() +
+                "O que você deseja pedir? Diga o número da opção ou o nome do prato.";
 
         String visual = "📖 Cardápio Completo de " + estabelecimentoSelecionado.nome + " (" + totalItens + " itens):\n" +
                 "• " + sbItens.toString().replace("; ", "\n• ") +
-                "\n\nOuvindo seu pedido no microfone da Luna (diga o número ou o prato)...";
+                "\n\nOuvindo seu pedido no microfone da Luna após a conclusão da leitura...";
 
         lunaFalarEChamarReconhecimentoVoz(visual, fala, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu pedido...");
     }
@@ -4719,16 +5606,16 @@ public class MainActivity extends Activity {
                 ? "💁 Taxa de 10% do Garçom ADICIONADA por voz (" + taxaFmt + ")!\nNovo Total da Conta: " + totalFmt
                 : "💁 Taxa de 10% do Garçom REMOVIDA por voz!\nNovo Total da Conta: " + totalFmt;
         String msgFalada = ativar
-                ? "Taxa de dez por cento de " + taxaFmt + " adicionada à sua conta. O novo total a pagar é " + totalFmt + "."
-                : "Taxa de dez por cento removida da conta. O novo total a pagar é " + totalFmt + ".";
+                ? "Taxa de dez por cento de " + taxaFmt + " adicionada à sua conta. O novo total a pagar é " + totalFmt + ". O que deseja pedir ou consultar?"
+                : "Taxa de dez por cento removida da conta. O novo total a pagar é " + totalFmt + ". O que deseja pedir ou consultar?";
 
-        atualizarPainelEFalar(msgVisual, msgFalada);
+        lunaFalarEChamarReconhecimentoVoz(msgVisual, msgFalada, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu próximo comando...");
     }
 
     private void executarAberturaBancoPorVoz(String nomeBanco) {
         if (ultimoSubtotalCentavos <= 0) {
             String msg = "Sua comanda ainda está vazia. Escolha itens no cardápio antes de abrir o aplicativo do " + nomeBanco + "!";
-            atualizarPainelEFalar(msg, msg);
+            lunaFalarEChamarReconhecimentoVoz(msg, msg, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu pedido...");
             return;
         }
 
@@ -4786,7 +5673,12 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Entendido", null)
                 .show();
 
-        atualizarPainelEFalar("🎙️ Comandos de voz disponíveis exibidos na tela.", textoAjuda);
+        lunaFalarEChamarReconhecimentoVoz(
+                "🎙️ Comandos de voz disponíveis exibidos na tela.",
+                textoAjuda + " O que você deseja pedir ou consultar?",
+                REQ_VOZ_UNIVERSAL,
+                "Luna ouvindo seu comando..."
+        );
     }
 
     private List<ItemCardapio> encontrarItensNaFrase(String fraseNormalizada, Estabelecimento est) {
@@ -4936,7 +5828,19 @@ public class MainActivity extends Activity {
         return String.format(Locale.US, "R$ %d,%02d", reais, cents);
     }
 
-    private static String normalizarTexto(String s) {
+    public static String formatarPrecoParaFala(int centavos) {
+        int reais = centavos / 100;
+        int cents = Math.abs(centavos % 100);
+        if (cents == 0) {
+            return reais + (reais == 1 ? " real" : " reais");
+        } else if (reais == 0) {
+            return cents + (cents == 1 ? " centavo" : " centavos");
+        } else {
+            return reais + (reais == 1 ? " real e " : " reais e ") + cents + (cents == 1 ? " centavo" : " centavos");
+        }
+    }
+
+    public static String normalizarTexto(String s) {
         if (s == null) return "";
         String norm = Normalizer.normalize(s, Normalizer.Form.NFD);
         norm = norm.replaceAll("[\\p{InCombiningDiacriticalMarks}]", "").toLowerCase(Locale.US);
@@ -5035,6 +5939,15 @@ public class MainActivity extends Activity {
             tvResultado.setContentDescription(textoParaFalar);
         }
 
+        // Salvaguarda Universal de Acessibilidade:
+        // Se a Luna NÃO foi chamada pelo usuário (sessão conversacional inativa),
+        // o usuário NÃO deve ser atrapalhado! A leitura deve ser feita exclusivamente pelo
+        // leitor de tela nativo do sistema (TalkBack) e o microfone JAMAIS deve abrir sozinho!
+        if (!sessaoConversacionalLunaAtiva) {
+            falar(textoParaFalar);
+            return;
+        }
+
         if (runnableTimeoutLuna != null) {
             handlerLuna.removeCallbacks(runnableTimeoutLuna);
             runnableTimeoutLuna = null;
@@ -5044,6 +5957,12 @@ public class MainActivity extends Activity {
         final Runnable acaoAbrirVoz = new Runnable() {
             @Override
             public void run() {
+                // Proteção fundamental: NUNCA abrir o microfone enquanto a Luna ainda estiver falando!
+                // Isso evita corte de áudio na leitura de cardápio e microfonia com alto-falante.
+                if (ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking()) {
+                    handlerLuna.postDelayed(this, 500L);
+                    return;
+                }
                 if (!jaDisparou[0]) {
                     jaDisparou[0] = true;
                     if (runnableTimeoutLuna != null) {
@@ -5070,25 +5989,56 @@ public class MainActivity extends Activity {
                 }
 
                 @Override
-                public void onDone(String id) {
+                public void onDone(final String id) {
                     if (utteranceId.equals(id)) {
-                        runOnUiThread(acaoAbrirVoz);
+                        // Aguarda 250ms após o término real do sintetizador para naturalidade
+                        handlerLuna.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                acaoAbrirVoz.run();
+                            }
+                        }, 250L);
                     }
                 }
 
                 @Override
-                public void onError(String id) {
-                    runOnUiThread(acaoAbrirVoz);
+                public void onError(final String id) {
+                    if (utteranceId.equals(id)) {
+                        handlerLuna.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                acaoAbrirVoz.run();
+                            }
+                        }, 500L);
+                    }
+                }
+
+                @Override
+                public void onError(String id, int errorCode) {
+                    onError(id);
                 }
             });
 
-            // Timeout de salvaguarda ultrarrápido (taxa de fala 1.20x com ~35ms por caractere + 800ms)
-            // Para comandos interativos da Luna (25 a 50 chars), o microfone abre entre 1.4s e 2.5s (nunca 14s!)
-            long delayEstimado = Math.max(1400L, (long) len * 35L + 800L);
-            delayEstimado = Math.min(25000L, delayEstimado);
+            // Timeout de salvaguarda inteligente:
+            // Para comandos conversacionais curtos (len <= 85), o microfone abre rapidamente (< 3.5s).
+            // Para leituras extensas (como o CARDÁPIO COMPLETO de 12 a 17 itens), o tempo necessário é de 40s a 90s;
+            // dessa forma, calculamos taxa realista de fala (~95ms/char) com margem segura de até 5 minutos,
+            // e caso o timeout chegue enquanto ela ainda estiver falando, a checagem 'isSpeaking()' impede qualquer corte.
+            long delayEstimado;
+            if (len <= 85) {
+                delayEstimado = Math.max(1400L, (long) len * 35L + 800L);
+            } else {
+                delayEstimado = Math.max(4500L, (long) len * 95L + 6000L);
+                delayEstimado = Math.min(300000L, delayEstimado);
+            }
+
             runnableTimeoutLuna = new Runnable() {
                 @Override
                 public void run() {
+                    if (ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking()) {
+                        handlerLuna.postDelayed(this, 1000L);
+                        return;
+                    }
                     acaoAbrirVoz.run();
                 }
             };
@@ -5098,12 +6048,17 @@ public class MainActivity extends Activity {
             params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
             ttsLuna.speak(textoParaFalar, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
         } else {
-            // Se o motor TTS não estiver pronto, utiliza anúncio nativo de acessibilidade com tempo ágil
+            // Se o motor TTS não estiver pronto, utiliza anúncio nativo de acessibilidade
             if (tvResultado != null) {
                 tvResultado.announceForAccessibility(textoParaFalar);
             }
-            long delayEstimado = Math.max(1200L, (long) len * 30L + 600L);
-            delayEstimado = Math.min(18000L, delayEstimado);
+            long delayEstimado;
+            if (len <= 85) {
+                delayEstimado = Math.max(1200L, (long) len * 30L + 600L);
+            } else {
+                delayEstimado = Math.max(4000L, (long) len * 90L + 5000L);
+                delayEstimado = Math.min(300000L, delayEstimado);
+            }
             runnableTimeoutLuna = new Runnable() {
                 @Override
                 public void run() {
