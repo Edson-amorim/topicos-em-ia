@@ -20,7 +20,7 @@ Este diretório contém a implementação demonstrável do **Comanda Falada · P
 
 ## Política de TDD Obrigatório, Qualidade Multi-Cidade, Google Drive e Handoff
 
-Antes de trabalhar neste projeto, visite e leia `AGENTS.md`, `HANDOFF.md` e este `tec/README.md`.
+Antes de trabalhar neste projeto, visite e leia `AGENTS.md`, `HANDOFF.md`, `va2/cmp.md` e este `tec/README.md`.
 
 Toda correção de bug ou nova funcionalidade no aplicativo Comanda Falada segue obrigatoriamente **TDD (Test-Driven Development)**:
 

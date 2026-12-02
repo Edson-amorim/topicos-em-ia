@@ -5,14 +5,14 @@
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v9.8 (Layout Competitivo Material Dark + Design System WCAG 2.1 AAA + Barra de Navegação Rápida + Barra Inferior Fixa da Comanda + Acessibilidade TalkBack Avançada + Estabilidade Anti-Crash/Anti-ANR + Pop-up Acessível Google Maps + Cardápios Únicos Multi-Cidade + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório) — Layout auditado contra concorrentes de mercado (iFood, Rappi, Goomer, Anota AI, Be My Eyes) e projetos universitários, evoluído sem quebrar nenhum dos 36 IDs originais: criado Design System unificado (`colors.xml`, `styles.xml` com `Theme.ComandaFalada` e 13 drawables com `RippleDrawable`, cantos arredondados e foco dourado), eliminadas 100% das cores antigas abaixo de WCAG AA (todos os 6 estilos de botão e selos acústicos agora atingem WCAG 2.1 AAA >= 7.0:1), adicionada barra de navegação rápida por seções (`Locais | Cardápio | Comanda | Pagar`), barra inferior fixa da comanda (`Sticky Bottom Dock`), filtros em grade 2x2, cartões dinâmicos arredondados com selo visual acústico, `accessibilityHeading="true"` nas 5 seções, `accessibilityLiveRegion="polite"` no status, `imeOptions="actionSearch"` na busca, `textAllCaps="false"` e `minHeight >= 48dp` em 100% dos botões, e `versionCode=11` (`versionName=9.8`). Bateria completa com 258/258 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 13 `EstabilidadeAntiCrashTddTest` e 21 `LayoutAcessibilidadeCompetitivoTddTest`). APK sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
+**Status Atual:** **APK Android v9.9 (Diferenciais Científicos e de Mercado do `va2/cmp.md` + Layout Competitivo Material Dark + Design System WCAG 2.1 AAA + Barra de Navegação Rápida + Barra Inferior Fixa da Comanda + Acessibilidade TalkBack Avançada + Estabilidade Anti-Crash/Anti-ANR + Pop-up Acessível Google Maps + Cardápios Únicos Multi-Cidade + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório) — Incorporadas diretamente na interface as 3 melhorias extraídas da pesquisa do aluno em `va2/cmp.md`: (1) subcabeçalhos acessíveis com contagem exata de itens por categoria no cardápio (`accessibilityHeading`, contra Bigham et al. 2017 e AccessMenu 2025); (2) controles rápidos de Modo Silencioso no Salão (privacidade sonora contra Abdolrahmani et al. 2018) e Velocidade da Voz da Luna (Normal/Rápida/Turbo contra Choi et al. 2020); (3) Cartão de Pedido Antecipado + Chegada GPS + Senha Curta na Mesa + Selo Explícito de Conforto Acústico em cada estabelecimento (contra Anota AI, Goomer, Allset, Guiaderodas e SoundPrint). `va2/cmp.md` incluído na lista de leitura obrigatória do `AGENTS.md`. `versionCode=12` (`versionName=9.9`). Bateria completa com 267/267 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 13 `EstabilidadeAntiCrashTddTest` e 30 `LayoutAcessibilidadeCompetitivoTddTest`). APK sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
 
 ---
 
 ## 0. Diretrizes Obrigatórias para Qualquer Trabalho no Projeto
 
-1. **Visita Obrigatória aos Arquivos:** Toda vez que for trabalhar neste projeto, visitar e ler primeiro `C:\topicos-em-ia\AGENTS.md`, `C:\topicos-em-ia\HANDOFF.md` e `C:\topicos-em-ia\tec\README.md`.
+1. **Visita Obrigatória aos Arquivos:** Toda vez que for trabalhar neste projeto, visitar e ler primeiro `C:\topicos-em-ia\AGENTS.md`, `C:\topicos-em-ia\HANDOFF.md`, `C:\topicos-em-ia\tec\README.md` e `C:\topicos-em-ia\va2\cmp.md`.
 2. **TDD Obrigatório (Red -> Green -> Refactor):** Toda correção de bug ou nova funcionalidade deve começar escrevendo testes automatizados que falham antes da implementação, depois aplicar a correção no componente, validar com `tec/executar_testes.ps1` (exit code 0) e recompilar o APK via `tec/compilar_apk.ps1` antes de commitar.
 3. **Auditoria Multi-Cidade no Componente:** Sempre verificar se um bug reportado em uma cidade também ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado, cobrindo o cenário em `CardapioEstabelecimentoTddTest.java`.
 4. **Handoff Obrigatório Quando a Janela Estiver Grande:** Sempre que a janela de conversa ficar extensa, atualizar obrigatoriamente este arquivo `C:\topicos-em-ia\HANDOFF.md` com o estado atual completo (alterações, testes, APK, commit e próximo passo) e avisar o usuário para compactar (`/compact`) ou abrir uma nova sessão.
@@ -20,7 +20,16 @@
 
 ---
 
-## 0.0 Versão 9.8 (01/12/2026): Layout Competitivo (Mercado + Universidades), Design System WCAG 2.1 AAA e Acessibilidade TalkBack Avançada
+## 0.0 Versão 9.9 (01/12/2026): Diferenciais Diretos da Pesquisa de Concorrentes (`va2/cmp.md`)
+
+- **Base Científica e de Mercado (`va2/cmp.md`):**
+  1. **Subcabeçalhos Acessíveis por Categoria no Cardápio (contra Bigham et al., ASSETS 2017 e AccessMenu, W4A 2025):** cada categoria dentro do cardápio (Entradas, Pratos Principais, Bebidas, Sobremesas) agora exibe contagem exata de itens (`formatarCabecalhoCategoriaCardapio`) e ativa `setAccessibilityHeading(true)` para salto rápido no TalkBack.
+  2. **Modo Silencioso no Salão e Velocidade da Voz da Luna (contra Abdolrahmani et al., ASSETS 2018 e Choi et al., CHI 2020):** botões rápidos `btnModoSilenciosoSalao` (silencia alto-falante mantendo leitura privada pelo leitor de tela) e `btnVelocidadeLuna` (cicla Normal 1.0x / Rápida 1.2x / Turbo 1.45x).
+  3. **Cartão de Pedido Antecipado + Chegada GPS + Senha Curta na Mesa + Selo de Conforto (contra Allset, Goomer, Anota AI, Guiaderodas e SoundPrint):** novo bloco `cardChegadaGpsSenha` + `btnLiberarPreparoGps` na Seção 3 e selo explícito de Conforto Acústico nos cartões de cada estabelecimento.
+  4. **Regra Permanente:** `va2/cmp.md` incluído na leitura obrigatória de `AGENTS.md`, `HANDOFF.md` e `tec/README.md`.
+- **Validação TDD e APK:** `LayoutAcessibilidadeCompetitivoTddTest` expandida para **30/30 testes aprovados** (total geral: **267/267 testes aprovados**, exit code 0). APK v9.9 (`versionCode=12`) compilado e sincronizado no Google Drive.
+
+## 0.0.0 Versão 9.8 (01/12/2026): Layout Competitivo (Mercado + Universidades), Design System WCAG 2.1 AAA e Acessibilidade TalkBack Avançada
 
 - **Objetivo:** Validar o layout contra concorrentes de mercado (iFood, Rappi, Goomer, Anota AI, Be My Eyes) e projetos de universidades, aplicando melhorias de alto impacto sem quebrar nenhuma funcionalidade nem nenhum dos 36 IDs originais.
 - **Melhorias Implementadas com TDD (`LayoutAcessibilidadeCompetitivoTddTest.java` — 21/21 aprovados):**
@@ -553,7 +562,7 @@
 Copie e cole o texto abaixo ao abrir uma nova sessão no Antigravity:
 
 ```text
-Visite e leia obrigatoriamente os arquivos C:\topicos-em-ia\AGENTS.md, C:\topicos-em-ia\HANDOFF.md e C:\topicos-em-ia\tec\README.md para carregar todas as diretrizes e o contexto do projeto Comanda Falada · Passo à Frente (C:\topicos-em-ia).
+Visite e leia obrigatoriamente os arquivos C:\topicos-em-ia\AGENTS.md, C:\topicos-em-ia\HANDOFF.md, C:\topicos-em-ia\tec\README.md e C:\topicos-em-ia\va2\cmp.md para carregar todas as diretrizes, a pesquisa de concorrentes e o contexto do projeto Comanda Falada · Passo à Frente (C:\topicos-em-ia).
 Lembre-se das regras obrigatórias:
 1. TDD obrigatório (Red -> Green -> Refactor) em toda correção de bug ou nova funcionalidade, validando com tec/executar_testes.ps1;
 2. Sempre auditar se um bug reportado em uma cidade ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado;

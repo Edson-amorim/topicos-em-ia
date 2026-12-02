@@ -10,8 +10,8 @@
 
 ## Diretrizes para o Assistente de IA
 1. **Leitura e Visita Obrigatória dos Arquivos do Projeto:**
-   - Toda vez que iniciar qualquer trabalho neste projeto, visitar e ler obrigatoriamente os arquivos `AGENTS.md`, `HANDOFF.md` e `tec/README.md` antes de propor ou executar alterações.
-   - Sempre considerar o contexto, as decisões arquiteturais e os testes já existentes registrados nesses arquivos.
+   - Toda vez que iniciar qualquer trabalho neste projeto, visitar e ler obrigatoriamente os arquivos `AGENTS.md`, `HANDOFF.md`, `tec/README.md` e `va2/cmp.md` antes de propor ou executar alterações.
+   - Sempre considerar o contexto, a pesquisa de concorrentes (`va2/cmp.md`), as decisões arquiteturais e os testes já existentes registrados nesses arquivos.
 2. **TDD Obrigatório (Test-Driven Development):**
    - Toda correção de bug ou nova funcionalidade no projeto Comanda Falada deve seguir rigorosamente o ciclo TDD:
      1. **Fase Vermelha (Red):** criar ou expandir primeiro os testes automatizados que reproduzem o bug ou especificam o comportamento desejado, executar `tec/executar_testes.ps1` e comprovar que os novos testes falham antes da alteração no código de produção.

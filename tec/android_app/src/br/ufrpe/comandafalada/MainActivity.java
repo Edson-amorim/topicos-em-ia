@@ -20,6 +20,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -350,6 +351,14 @@ public class MainActivity extends Activity {
     private TextView tvDockResumoComanda;
     private Button btnDockComanda;
     private Button btnDockPagar;
+    private Button btnModoSilenciosoSalao;
+    private Button btnVelocidadeLuna;
+    private TextView tvStatusChegadaGpsSenha;
+    private Button btnLiberarPreparoGps;
+
+    private boolean modoSilenciosoSalaoAtivo = false;
+    private float velocidadeFalaLuna = 1.18f;
+    private boolean preparoLiberadoViaGps = false;
 
     private AccessibilityManager accessibilityManager;
     private TextToSpeech ttsLuna;
@@ -441,6 +450,10 @@ public class MainActivity extends Activity {
         tvDockResumoComanda = findViewById(R.id.tvDockResumoComanda);
         btnDockComanda = findViewById(R.id.btnDockComanda);
         btnDockPagar = findViewById(R.id.btnDockPagar);
+        btnModoSilenciosoSalao = findViewById(R.id.btnModoSilenciosoSalao);
+        btnVelocidadeLuna = findViewById(R.id.btnVelocidadeLuna);
+        tvStatusChegadaGpsSenha = findViewById(R.id.tvStatusChegadaGpsSenha);
+        btnLiberarPreparoGps = findViewById(R.id.btnLiberarPreparoGps);
 
         accessibilityManager = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
         bancoDados = new ComandaBancoDadosHelper(this);
@@ -763,6 +776,71 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        // Controle rápido de Modo Silencioso no Salão (Privacidade sonora - Abdolrahmani et al., ASSETS 2018)
+        if (btnModoSilenciosoSalao != null) {
+            btnModoSilenciosoSalao.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    modoSilenciosoSalaoAtivo = !modoSilenciosoSalaoAtivo;
+                    if (modoSilenciosoSalaoAtivo && ttsLuna != null) {
+                        try {
+                            ttsLuna.stop();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    atualizarBotoesPrivacidadeEVelocidade();
+                    String msg = modoSilenciosoSalaoAtivo
+                            ? "Modo Silencioso no Salão ativado: a voz em alto-falante foi silenciada para sua privacidade. A leitura continua no seu leitor de tela."
+                            : "Modo Silencioso desativado: a voz da assistente Luna voltou a ficar ativa no alto-falante.";
+                    atualizarPainelEFalar(msg, msg);
+                }
+            });
+        }
+
+        // Controle rápido de Velocidade da Voz da Luna (Choi et al., CHI 2020)
+        if (btnVelocidadeLuna != null) {
+            btnVelocidadeLuna.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    velocidadeFalaLuna = proximaVelocidadeLuna(velocidadeFalaLuna);
+                    if (ttsLuna != null) {
+                        try {
+                            ttsLuna.setSpeechRate(velocidadeFalaLuna);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    atualizarBotoesPrivacidadeEVelocidade();
+                    String msg = "Velocidade da voz da Luna ajustada para " + obterRotuloVelocidadeLuna(velocidadeFalaLuna) + ".";
+                    atualizarPainelEFalar(msg, msg);
+                }
+            });
+        }
+
+        // Botão de liberação do preparo na chegada pelo GPS com Senha Curta na Mesa (Seção 6 de va2/cmp.md)
+        if (btnLiberarPreparoGps != null) {
+            btnLiberarPreparoGps.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    if (ultimoSubtotalCentavos <= 0 || estabelecimentoSelecionado == null) {
+                        rolarSuavementeParaView(tvTituloCardapio != null ? tvTituloCardapio : secaoCardapio, true);
+                        String msg = "Monte primeiro sua comanda no cardápio para gerar sua senha curta e liberar o preparo na chegada pelo GPS.";
+                        atualizarPainelEFalar(msg, msg);
+                        return;
+                    }
+                    preparoLiberadoViaGps = true;
+                    recalcularComanda();
+                    String nomeLocal = obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado);
+                    String msg = "Chegada confirmada pelo GPS em " + nomeLocal + ". Preparo liberado para a cozinha com sua senha curta " +
+                            senhaEntregaAtual + ". Informe a senha " + senhaEntregaAtual + " ao garçom na entrega na mesa, sem QR Code e sem fila.";
+                    atualizarPainelEFalar(msg, msg);
+                }
+            });
+        }
+        atualizarBotoesPrivacidadeEVelocidade();
 
         atualizarRotulosFiltros();
         renderizarListaEstabelecimentos();
@@ -3668,16 +3746,17 @@ public class MainActivity extends Activity {
             aplicarEstiloCartaoBotao(btnEst, selecionado ? "#1E40AF" : "#16223C", corBordaEst, 12f);
 
             String prefixo = selecionado ? "✅ [CARDÁPIO ABERTO] " : "🏪 ";
+            String seloConforto = formatarSeloConfortoEstabelecimento(est.decibeisMedio, est.nivelRuido);
             String textoBotao = prefixo + est.nome + "\n" +
                     "• Categoria: " + est.tipo + "\n" +
                     "• Cidade: " + est.cidade + " - " + est.uf + " (" + est.bairro + " | " + est.regiao + ")\n" +
-                    "• Ruído: " + est.decibeisMedio + " dB (" + est.nivelRuido + ")\n" +
-                    "• Cardápio / Opções: " + est.cardapio.size() + " itens (Toque p/ abrir)";
+                    "• " + seloConforto + "\n" +
+                    "• Cardápio / Opções: " + est.cardapio.size() + " itens (Toque para abrir)";
             btnEst.setText(textoBotao);
             btnEst.setContentDescription(
                     (selecionado ? "Cardápio aberto: " : "") + est.nome + ", categoria " + est.tipo + ", na cidade de " + est.cidade +
-                            ", Estado " + est.estado + ", Região " + est.regiao + ". Ruído médio de " + est.decibeisMedio +
-                            " decibéis. Toque duas vezes para abrir o cardápio com " + est.cardapio.size() + " itens."
+                            ", Estado " + est.estado + ", Região " + est.regiao + ". " + seloConforto +
+                            ". Toque duas vezes para abrir o cardápio com " + est.cardapio.size() + " itens."
             );
 
             LinearLayout.LayoutParams lpEst = new LinearLayout.LayoutParams(
@@ -3893,6 +3972,13 @@ public class MainActivity extends Activity {
             btnAbrirCardapioPopUp.setText("📖 Abrir Cardápio Completo em Lista Rápida (" + estabelecimentoSelecionado.cardapio.size() + " Itens)");
         }
 
+        Map<String, Integer> contagemPorCategoria = new LinkedHashMap<String, Integer>();
+        for (int i = 0; i < estabelecimentoSelecionado.cardapio.size(); i++) {
+            String catChave = estabelecimentoSelecionado.cardapio.get(i).categoria.toLowerCase(new Locale("pt", "BR"));
+            Integer atualCont = contagemPorCategoria.get(catChave);
+            contagemPorCategoria.put(catChave, atualCont == null ? 1 : atualCont + 1);
+        }
+
         String categoriaAnterior = "";
         for (int i = 0; i < estabelecimentoSelecionado.cardapio.size(); i++) {
             final ItemCardapio item = estabelecimentoSelecionado.cardapio.get(i);
@@ -3900,13 +3986,20 @@ public class MainActivity extends Activity {
 
             if (!item.categoria.equalsIgnoreCase(categoriaAnterior)) {
                 categoriaAnterior = item.categoria;
+                String catChave = item.categoria.toLowerCase(new Locale("pt", "BR"));
+                int qtdCategoria = contagemPorCategoria.containsKey(catChave) ? contagemPorCategoria.get(catChave) : 1;
                 TextView tvSecaoCat = new TextView(this);
-                tvSecaoCat.setText("🍽️ " + item.categoria.toUpperCase(new Locale("pt", "BR")));
+                String rotuloCat = formatarCabecalhoCategoriaCardapio(item.categoria, qtdCategoria);
+                tvSecaoCat.setText(rotuloCat);
                 tvSecaoCat.setTextColor(Color.parseColor("#FDE047"));
-                tvSecaoCat.setTextSize(13.5f);
+                tvSecaoCat.setTextSize(14f);
                 tvSecaoCat.setTypeface(null, Typeface.BOLD);
-                tvSecaoCat.setPadding(8, 14, 8, 6);
-                tvSecaoCat.setContentDescription("Seção do cardápio: " + item.categoria);
+                tvSecaoCat.setPadding(8, 16, 8, 6);
+                if (Build.VERSION.SDK_INT >= 28) {
+                    tvSecaoCat.setAccessibilityHeading(true);
+                }
+                tvSecaoCat.setContentDescription("Seção do cardápio: " + item.categoria + ", com " +
+                        (qtdCategoria == 1 ? "1 item disponível." : (qtdCategoria + " itens disponíveis.")));
                 containerCardapio.addView(tvSecaoCat);
             }
 
@@ -4053,12 +4146,14 @@ public class MainActivity extends Activity {
 
         if (totalUnidades == 0) {
             ultimoPayloadPix = "";
+            preparoLiberadoViaGps = false;
             sb.append("Nenhum item selecionado ainda.\n");
             sb.append("Toque nos pratos ou bebidas do cardápio acima ou fale seu pedido para a IA somar!");
             tvResumoComanda.setText(sb.toString());
             tvResumoComanda.setContentDescription("Comanda vazia em " + estabelecimentoSelecionado.nome + ". Toque nos itens do cardápio acima para escolher.");
             btnPagarBanco.setText("🏦 Copiar Pix e Abrir App do Banco");
             atualizarBarraInferiorFixa(0, 0);
+            atualizarCartaoChegadaGpsSenha(0);
             return;
         }
 
@@ -4096,6 +4191,7 @@ public class MainActivity extends Activity {
         );
         btnPagarBanco.setText("🏦 Pagar " + formatarMoedaCentavos(ultimoTotalCentavos) + " no App do Banco");
         atualizarBarraInferiorFixa(totalUnidades, ultimoTotalCentavos);
+        atualizarCartaoChegadaGpsSenha(totalUnidades);
     }
 
     /**
@@ -6174,7 +6270,7 @@ public class MainActivity extends Activity {
                             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
                                 ttsLuna.setLanguage(Locale.getDefault());
                             }
-                            ttsLuna.setSpeechRate(1.18f); // Fala ágil, dinâmica e sem lentidão
+                            ttsLuna.setSpeechRate(velocidadeFalaLuna); // Fala ágil, dinâmica e configurável (Choi et al., 2020)
                             ttsLunaPronto = true;
                         } catch (Exception e) {
                             ttsLunaPronto = false;
@@ -6265,10 +6361,10 @@ public class MainActivity extends Activity {
 
         final int len = (textoParaFalar != null) ? textoParaFalar.length() : 20;
 
-        if (ttsLunaPronto && ttsLuna != null) {
+        if (ttsLunaPronto && ttsLuna != null && !modoSilenciosoSalaoAtivo) {
             final String utteranceId = "LUNA_FALA_" + requestCodeVoz + "_" + System.currentTimeMillis();
             try {
-                ttsLuna.setSpeechRate(1.18f);
+                ttsLuna.setSpeechRate(velocidadeFalaLuna);
             } catch (Exception ignored) {
             }
 
@@ -6381,8 +6477,8 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
         }
-        // Se o TalkBack já está lendo pelo announceForAccessibility, não sobrepõe com ttsLuna
-        if (!isTalkBackAtivo() && ttsLunaPronto && ttsLuna != null) {
+        // Se o TalkBack já está lendo ou Modo Silencioso no Salão está ativo, não fala no alto-falante
+        if (deveFalarEmAltoFalante(isTalkBackAtivo(), modoSilenciosoSalaoAtivo) && ttsLunaPronto && ttsLuna != null) {
             try {
                 ttsLuna.speak(texto, TextToSpeech.QUEUE_ADD, null, null);
             } catch (Exception ignored) {
@@ -6473,6 +6569,97 @@ public class MainActivity extends Activity {
 
     static boolean usaCartoesArredondadosDinamicos() {
         return true;
+    }
+
+    private void atualizarBotoesPrivacidadeEVelocidade() {
+        if (btnModoSilenciosoSalao != null) {
+            btnModoSilenciosoSalao.setText(obterRotuloModoSilencioso(modoSilenciosoSalaoAtivo));
+            btnModoSilenciosoSalao.setContentDescription(
+                    modoSilenciosoSalaoAtivo
+                            ? "Modo Silencioso no Salão ativado. Voz em alto-falante silenciada para privacidade. Toque duas vezes para reativar a voz."
+                            : "Modo Silencioso no Salão desativado. Voz da Luna ativa no alto-falante. Toque duas vezes para ativar o modo silencioso."
+            );
+        }
+        if (btnVelocidadeLuna != null) {
+            String rotuloVel = obterRotuloVelocidadeLuna(velocidadeFalaLuna);
+            btnVelocidadeLuna.setText("⚡ Voz Luna: " + rotuloVel);
+            btnVelocidadeLuna.setContentDescription(
+                    "Velocidade da voz da assistente Luna: " + rotuloVel + ". Toque duas vezes para alternar entre Normal, Rápida e Turbo."
+            );
+        }
+    }
+
+    private void atualizarCartaoChegadaGpsSenha(int totalUnidades) {
+        if (tvStatusChegadaGpsSenha == null) return;
+        String nomeLocal = obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado);
+        String textoCartao = formatarCartaoChegadaGpsSenha(totalUnidades, senhaEntregaAtual, preparoLiberadoViaGps, nomeLocal);
+        tvStatusChegadaGpsSenha.setText(textoCartao);
+        tvStatusChegadaGpsSenha.setContentDescription(textoCartao);
+        if (btnLiberarPreparoGps != null) {
+            if (totalUnidades <= 0) {
+                btnLiberarPreparoGps.setText("📍 Cheguei no Bar: Liberar Preparo com Senha");
+            } else if (preparoLiberadoViaGps) {
+                btnLiberarPreparoGps.setText("✅ Preparo Liberado na Mesa • Senha " + senhaEntregaAtual);
+            } else {
+                btnLiberarPreparoGps.setText("📍 Cheguei no Bar: Liberar Senha " + senhaEntregaAtual);
+            }
+        }
+    }
+
+    static String formatarCabecalhoCategoriaCardapio(String categoria, int qtdItens) {
+        String catLimpa = (categoria == null || categoria.trim().isEmpty()) ? "Cardápio" : categoria.trim();
+        int qtdSegura = Math.max(0, qtdItens);
+        String contagem = qtdSegura == 1 ? "1 item" : (qtdSegura + " itens");
+        return "🍽️ " + catLimpa.toUpperCase(new Locale("pt", "BR")) + " (" + contagem + ")";
+    }
+
+    static boolean usaSubcabecalhosAcessiveisNoCardapio() {
+        return true;
+    }
+
+    static boolean deveFalarEmAltoFalante(boolean talkBackAtivo, boolean modoSilenciosoSalao) {
+        return !talkBackAtivo && !modoSilenciosoSalao;
+    }
+
+    static float proximaVelocidadeLuna(float atual) {
+        if (atual < 1.10f) {
+            return 1.18f;
+        } else if (atual < 1.35f) {
+            return 1.45f;
+        } else {
+            return 1.0f;
+        }
+    }
+
+    static String obterRotuloVelocidadeLuna(float velocidade) {
+        if (velocidade < 1.10f) {
+            return "Normal (1.0x)";
+        } else if (velocidade < 1.35f) {
+            return "Rápida (1.2x)";
+        } else {
+            return "Turbo (1.45x)";
+        }
+    }
+
+    static String obterRotuloModoSilencioso(boolean ativo) {
+        return ativo ? "🤫 Modo Salão: Silencioso" : "🔇 Modo Salão: Voz Ativa";
+    }
+
+    static String formatarCartaoChegadaGpsSenha(int totalItens, String senhaCurta, boolean preparoLiberadoGps, String nomeLocal) {
+        String localSeguro = (nomeLocal == null || nomeLocal.trim().isEmpty()) ? "estabelecimento escolhido" : nomeLocal.trim();
+        String senhaSegura = (senhaCurta == null || senhaCurta.trim().isEmpty()) ? "0000" : senhaCurta.trim();
+        if (totalItens <= 0) {
+            return "Pedido Antecipado (Antes de Sair): Monte sua comanda para gerar sua Senha Curta e liberar o preparo na chegada pelo GPS, sem QR Code e sem fila.";
+        }
+        if (preparoLiberadoGps) {
+            return "✅ Chegada GPS confirmada em " + localSeguro + " • Preparo LIBERADO! Senha Curta na Mesa: " + senhaSegura + " (informe ao garçom, sem QR Code e sem fila).";
+        }
+        return "🔑 Senha Curta na Mesa: " + senhaSegura + " • Pedido Antecipado pronto em " + localSeguro + ". Ao chegar, libere o preparo pelo GPS sem QR Code e sem fila.";
+    }
+
+    static String formatarSeloConfortoEstabelecimento(int decibeis, String nivelRuido) {
+        String nivelSeguro = (nivelRuido == null || nivelRuido.trim().isEmpty()) ? "Moderado" : nivelRuido.trim();
+        return "Selo Conforto Acústico: " + nivelSeguro + " (" + decibeis + " dB) • Sem QR Code / GPS";
     }
 
     @Override

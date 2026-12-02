@@ -179,7 +179,49 @@
                 android:paddingTop="12dp"
                 android:paddingBottom="12dp"
                 android:contentDescription="Botão Solicitar Ajuda da Luna. Toque duas vezes para a assistente listar os estabelecimentos disponíveis, perguntar em qual bar você está e confirmar seu atendimento antes de abrir o cardápio."
-                android:layout_marginBottom="14dp" />
+                android:layout_marginBottom="8dp" />
+
+            <!-- Controles de Privacidade Sonora no Salão (Abdolrahmani 2018) e Velocidade da Luna (Choi 2020) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="14dp">
+
+                <Button
+                    android:id="@+id/btnModoSilenciosoSalao"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="🔇 Modo Salão: Voz Ativa"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:contentDescription="Alternar Modo Silencioso no Salão para privacidade sonora em bares barulhentos, mantendo a leitura privada pelo leitor de tela."
+                    android:layout_marginEnd="6dp" />
+
+                <Button
+                    android:id="@+id/btnVelocidadeLuna"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="⚡ Voz Luna: Rápida (1.2x)"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:contentDescription="Alternar velocidade da voz da assistente Luna entre Normal, Rápida e Turbo."
+                    android:layout_marginStart="2dp" />
+            </LinearLayout>
 
             <!-- ====================================================================== -->
             <!-- SEÇÃO 1: LOCALIZAÇÃO, BUSCA, FILTROS E ESTABELECIMENTOS                -->
@@ -590,6 +632,43 @@
                     android:lineSpacingExtra="2dp"
                     android:textColor="@color/cf_text_primary"
                     android:layout_marginBottom="10dp" />
+
+                <!-- Cartão de Pedido Antecipado, Chegada GPS e Senha Curta na Mesa (Diferencial cmp.md) -->
+                <LinearLayout
+                    android:id="@+id/cardChegadaGpsSenha"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card_status"
+                    android:padding="12dp"
+                    android:layout_marginBottom="10dp">
+
+                    <TextView
+                        android:id="@+id/tvStatusChegadaGpsSenha"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Pedido Antecipado (Antes de Sair): Monte sua comanda para gerar sua Senha Curta e liberar o preparo na chegada pelo GPS, sem QR Code e sem fila."
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="@color/cf_text_status"
+                        android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/btnLiberarPreparoGps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:textAllCaps="false"
+                        android:text="📍 Cheguei no Bar: Liberar Preparo com Senha"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_sucesso"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:contentDescription="Confirmar chegada no bar pelo GPS e liberar o preparo do pedido antecipado com sua senha curta de entrega na mesa." />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/btnTaxaServico"

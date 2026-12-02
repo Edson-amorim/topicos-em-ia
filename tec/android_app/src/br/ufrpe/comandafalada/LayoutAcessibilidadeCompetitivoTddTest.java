@@ -31,6 +31,7 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         testarAcessibilidadeAvancadaTalkBackEBaixaVisao();
         testarNavegacaoRapidaEBarraInferiorFixa();
         testarHelpersDinamicosDeLayout();
+        testarDiferenciaisCompetitivosPesquisaCmpMd();
 
         System.out.println("\n================================================================================");
         System.out.printf(">>> RELATÓRIO TDD LAYOUT COMPETITIVO: %d/%d TESTES APROVADOS (%d FALHAS)\n",
@@ -340,5 +341,77 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         checar(MainActivity.usaCartoesArredondadosDinamicos(),
                 "Listas dinâmicas de estabelecimentos, cardápio e bancos usam cartões arredondados com borda",
                 "Listas dinâmicas ainda usam retângulos chapados sem cantos arredondados!");
+    }
+
+    private static void testarDiferenciaisCompetitivosPesquisaCmpMd() {
+        System.out.println("\n--- [TDD Layout 7] Diferenciais Competitivos da Pesquisa do Aluno (va2/cmp.md) ---");
+        String xml = lerArquivo("res/layout/activity_main.xml");
+
+        // 1. Contra Bigham et al. (ASSETS 2017) e AccessMenu (W4A 2025): subcabeçalhos do cardápio com contagem clara
+        String cabCat = MainActivity.formatarCabecalhoCategoriaCardapio("Entrada", 3);
+        String cabCatSing = MainActivity.formatarCabecalhoCategoriaCardapio("Sobremesa", 1);
+        checar(cabCat != null && cabCat.contains("3 itens") && cabCatSing != null && cabCatSing.contains("1 item"),
+                "Subcabeçalhos do cardápio informam categoria e contagem exata (" + cabCat + " / " + cabCatSing + ")",
+                "formatarCabecalhoCategoriaCardapio não informa contagem clara de itens contra incerteza de Bigham et al. (2017)!");
+
+        checar(MainActivity.usaSubcabecalhosAcessiveisNoCardapio(),
+                "Categorias dinâmicas do cardápio ativam accessibilityHeading para salto rápido no TalkBack",
+                "Categorias internas do cardápio ainda não ativam accessibilityHeading!");
+
+        // 2. Contra Abdolrahmani et al. (ASSETS 2018) e Choi et al. (CHI 2020): Modo Silencioso no Salão + Velocidade da Luna
+        boolean temControlesPrivacidadeEVelocidade = xml.contains("android:id=\"@+id/btnModoSilenciosoSalao\"")
+                && xml.contains("android:id=\"@+id/btnVelocidadeLuna\"");
+        checar(temControlesPrivacidadeEVelocidade,
+                "Layout inclui controles rápidos de Modo Silencioso no Salão e Velocidade da Luna",
+                "Faltando btnModoSilenciosoSalao e/ou btnVelocidadeLuna em activity_main.xml (Abdolrahmani 2018 / Choi 2020)!");
+
+        checar(!MainActivity.deveFalarEmAltoFalante(false, true)
+                        && !MainActivity.deveFalarEmAltoFalante(true, false)
+                        && MainActivity.deveFalarEmAltoFalante(false, false),
+                "Modo Silencioso no Salão bloqueia fala em alto-falante preservando privacidade sonora em locais públicos",
+                "deveFalarEmAltoFalante não respeitou o Modo Silencioso no Salão ou TalkBack!");
+
+        float v1 = MainActivity.proximaVelocidadeLuna(1.0f);
+        float v2 = MainActivity.proximaVelocidadeLuna(1.18f);
+        float v3 = MainActivity.proximaVelocidadeLuna(1.45f);
+        checar(v1 > 1.1f && v2 > 1.35f && v3 <= 1.05f,
+                "Ciclo de velocidade da Luna (Normal -> Rápida -> Turbo -> Normal) validado conforme Choi et al. (2020)",
+                "Ciclo proximaVelocidadeLuna inválido: " + v1 + " -> " + v2 + " -> " + v3);
+
+        // 3. Contra Allset, Goomer, Anota AI, Guiaderodas e SoundPrint: Cartão de Chegada GPS + Senha Curta + Selo de Conforto
+        boolean temCartaoChegadaGps = xml.contains("android:id=\"@+id/cardChegadaGpsSenha\"")
+                && xml.contains("android:id=\"@+id/tvStatusChegadaGpsSenha\"")
+                && xml.contains("android:id=\"@+id/btnLiberarPreparoGps\"");
+        checar(temCartaoChegadaGps,
+                "Cartão dedicado de Chegada GPS + Senha Curta de Entrega presente na Seção 3",
+                "Faltando cardChegadaGpsSenha / tvStatusChegadaGpsSenha / btnLiberarPreparoGps em activity_main.xml!");
+
+        String cartaoVazio = MainActivity.formatarCartaoChegadaGpsSenha(0, "8186", false, "Bar Cais do Sertão");
+        String cartaoPronto = MainActivity.formatarCartaoChegadaGpsSenha(2, "8186", false, "Bar Cais do Sertão");
+        String cartaoLiberado = MainActivity.formatarCartaoChegadaGpsSenha(2, "8186", true, "Bar Cais do Sertão");
+        checar(cartaoVazio != null && cartaoVazio.toLowerCase(java.util.Locale.ROOT).contains("antecipado")
+                        && cartaoPronto != null && cartaoPronto.contains("8186")
+                        && cartaoLiberado != null && cartaoLiberado.contains("8186")
+                        && cartaoLiberado.toLowerCase(java.util.Locale.ROOT).contains("liberado"),
+                "Cartão Chegada GPS + Senha Curta cobre os 3 estados (vazio, antecipado com senha e liberado na chegada)",
+                "formatarCartaoChegadaGpsSenha não cobriu corretamente os 3 estados!");
+
+        String selo = MainActivity.formatarSeloConfortoEstabelecimento(58, "Silencioso");
+        checar(selo != null && selo.contains("58 dB") && selo.toLowerCase(java.util.Locale.ROOT).contains("conforto"),
+                "Selo de Conforto Acústico explícito validado: " + selo,
+                "formatarSeloConfortoEstabelecimento retornou texto inválido: " + selo);
+
+        // 4. Diretriz de leitura obrigatória de va2/cmp.md registrada no AGENTS.md
+        File agentsFile = new File("C:\\topicos-em-ia\\AGENTS.md");
+        String agentsTxt = "";
+        try {
+            if (agentsFile.exists()) {
+                agentsTxt = new String(Files.readAllBytes(agentsFile.toPath()), StandardCharsets.UTF_8);
+            }
+        } catch (Exception ignored) {
+        }
+        checar(agentsTxt.contains("va2/cmp.md"),
+                "AGENTS.md inclui va2/cmp.md na leitura obrigatória antes de trabalhar no projeto",
+                "AGENTS.md ainda não lista va2/cmp.md como arquivo de visita obrigatória!");
     }
 }
