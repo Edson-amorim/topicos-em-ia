@@ -9,8 +9,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Suíte TDD para validação de Layout Profissional, Acessibilidade (TalkBack / WCAG 2.1 AAA)
- * e Arquitetura Competitiva (Mercado + Universidades) sem quebrar o app.
+ * Suíte TDD para validação de Layout Profissional, Acessibilidade Nativa Android (TalkBack / WCAG 2.1 AAA)
+ * e Arquitetura Competitiva sem reinventar o leitor de tela do sistema.
  */
 public class LayoutAcessibilidadeCompetitivoTddTest {
 
@@ -22,30 +22,31 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
 
     public static void main(String[] args) throws Exception {
         System.out.println("================================================================================");
-        System.out.println(">>> INICIANDO SUÍTE TDD: LAYOUT COMPETITIVO, WCAG 2.1 AAA E INTEGRIDADE DE VIEWS");
+        System.out.println(">>> INICIANDO SUÍTE TDD: LAYOUT COMPETITIVO, WCAG 2.1 AAA E ACESSIBILIDADE NATIVA");
         System.out.println("================================================================================");
 
-        testarPreservacaoTodosIdsOriginais();
+        testarPreservacaoIdsEssenciais();
         testarDesignSystemDrawablesETema();
         testarContrasteWcagPaletaELayout();
         testarAcessibilidadeAvancadaTalkBackEBaixaVisao();
         testarNavegacaoRapidaEBarraInferiorFixa();
         testarHelpersDinamicosDeLayout();
         testarDiferenciaisCompetitivosPesquisaCmpMd();
+        testarAcessibilidadeNativaSemReinventarLeitorDeTela();
 
         System.out.println("\n================================================================================");
-        System.out.printf(">>> RELATÓRIO TDD LAYOUT COMPETITIVO: %d/%d TESTES APROVADOS (%d FALHAS)\n",
+        System.out.printf(">>> RELATÓRIO TDD LAYOUT E ACESSIBILIDADE NATIVA: %d/%d TESTES APROVADOS (%d FALHAS)\n",
                 sucessos, totalTestes, falhas.size());
         System.out.println("================================================================================");
 
         if (!falhas.isEmpty()) {
-            System.err.println("\n[RED - PONTOS DE MELHORIA / FALHAS DE LAYOUT DETECTADAS]:");
+            System.err.println("\n[RED - PONTOS DE MELHORIA / FALHAS DE ACESSIBILIDADE DETECTADAS]:");
             for (int i = 0; i < falhas.size(); i++) {
                 System.err.println("  " + (i + 1) + ". " + falhas.get(i));
             }
             System.exit(1);
         } else {
-            System.out.println("\n>>> [GREEN] TODOS OS TESTES TDD DE LAYOUT, WCAG E COMPETITIVIDADE APROVADOS!");
+            System.out.println("\n>>> [GREEN] TODOS OS TESTES TDD DE LAYOUT, WCAG E ACESSIBILIDADE NATIVA APROVADOS!");
         }
     }
 
@@ -108,8 +109,22 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         return c <= 0.03928 ? (c / 12.92) : Math.pow((c + 0.055) / 1.055, 2.4);
     }
 
-    private static void testarPreservacaoTodosIdsOriginais() {
-        System.out.println("\n--- [TDD Layout 1] Preservação de 100% dos IDs Originais (Zero Regressão) ---");
+    private static boolean contemEmoji(String texto) {
+        if (texto == null || texto.isEmpty()) return false;
+        for (int i = 0; i < texto.length(); ) {
+            int cp = texto.codePointAt(i);
+            i += Character.charCount(cp);
+            if ((cp >= 0x1F300 && cp <= 0x1FAFF)
+                    || (cp >= 0x2600 && cp <= 0x27BF)
+                    || cp == 0xFE0F) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void testarPreservacaoIdsEssenciais() {
+        System.out.println("\n--- [TDD Layout 1] Preservação dos IDs Essenciais (Zero Regressão Funcional) ---");
         String xml = lerArquivo("res/layout/activity_main.xml");
         String[] idsObrigatorios = new String[]{
                 "scrollPrincipal", "ivIconeApp", "tvTitulo", "tvSubtitulo", "tvResultado",
@@ -119,7 +134,7 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
                 "btnFiltroCidade", "btnFiltroCategoria", "btnGoogleMapsRota", "btnGoogleMapsExplorar",
                 "btnImportarBarDoMaps", "btnLocalizarBarTexto", "btnFiltroAcustico", "btnFiltroTodos",
                 "btnBuscarVozLocal", "btnAbrirCardapioPopUp", "btnPedirPorVoz", "btnCadastrarItemBanco",
-                "btnTaxaServico", "btnOuvirComanda", "btnAlterarTeto", "btnLimparComanda",
+                "btnTaxaServico", "btnAlterarTeto", "btnLimparComanda",
                 "btnHistoricoBanco", "btnPagarBanco", "btnCaso1", "btnCaso2", "btnCaso3"
         };
 
@@ -131,7 +146,7 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
             }
         }
         checar(ausentes.isEmpty(),
-                "Todos os " + idsObrigatorios.length + " IDs originais preservados integralmente em activity_main.xml",
+                "Todos os " + idsObrigatorios.length + " IDs essenciais preservados integralmente em activity_main.xml",
                 "IDs obrigatórios ausentes em activity_main.xml: " + ausentes);
     }
 
@@ -143,7 +158,7 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
 
         checar(!colorsXml.isEmpty() && colorsXml.contains("cf_bg_canvas") && colorsXml.contains("cf_btn_luna"),
                 "res/values/colors.xml define a paleta unificada do Design System Comanda Falada",
-                "res/values/colors.xml ausente ou incompleto (paleta ainda dispersa em cores hardcoded)!");
+                "res/values/colors.xml ausente ou incompleto!");
 
         checar(!stylesXml.isEmpty() && stylesXml.contains("Theme.ComandaFalada") && stylesXml.contains("statusBarColor"),
                 "res/values/styles.xml define Theme.ComandaFalada com statusBarColor coordenada",
@@ -188,12 +203,10 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         System.out.println("\n--- [TDD Layout 3] Auditoria Matemática de Contraste WCAG 2.1 (AA >= 4.5 / AAA >= 7.0) ---");
         String xml = lerArquivo("res/layout/activity_main.xml");
 
-        // Cores antigas que reprovavam WCAG AA com texto branco (#FFFFFF):
-        // #059669 = 3.77:1, #D97706 = 3.19:1, #0284C7 = 4.09:1
         boolean semCoresReprovadasWcag = !xml.contains("#059669") && !xml.contains("#D97706") && !xml.contains("#0284C7");
         checar(semCoresReprovadasWcag,
                 "activity_main.xml eliminou 100% das cores antigas que reprovavam WCAG AA (#059669, #D97706, #0284C7)",
-                "activity_main.xml ainda contém cores de botão que reprovam WCAG AA com texto branco (#059669, #D97706 ou #0284C7)!");
+                "activity_main.xml ainda contém cores de botão que reprovam WCAG AA com texto branco!");
 
         String colorsXml = lerArquivo("res/values/colors.xml");
         String[] botoesObrigatoriosAaa = new String[]{
@@ -229,7 +242,6 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         System.out.println("\n--- [TDD Layout 4] Acessibilidade TalkBack + Baixa Visão (Headings, LiveRegion, MinHeight, NoAllCaps) ---");
         String xml = lerArquivo("res/layout/activity_main.xml");
 
-        // 1. Verificar se TODOS os <Button> possuem android:textAllCaps="false"
         Pattern pButton = Pattern.compile("<Button\\b[^>]*>", Pattern.DOTALL);
         Matcher mBtn = pButton.matcher(xml);
         int totalBotoes = 0;
@@ -247,26 +259,23 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
             }
         }
 
-        checar(totalBotoes >= 25 && botoesSemAllCapsFalse == 0,
+        checar(totalBotoes >= 20 && botoesSemAllCapsFalse == 0,
                 "Todos os " + totalBotoes + " botões possuem android:textAllCaps=\"false\" (melhor legibilidade para baixa visão)",
                 botoesSemAllCapsFalse + " de " + totalBotoes + " botões não definem android:textAllCaps=\"false\"!");
 
-        checar(totalBotoes >= 25 && botoesAbaixo48dp == 0,
+        checar(totalBotoes >= 20 && botoesAbaixo48dp == 0,
                 "Todos os " + totalBotoes + " botões atendem alvo mínimo de toque >= 48dp (WCAG / Material Design)",
                 botoesAbaixo48dp + " botões estão sem minHeight >= 48dp!");
 
-        // 2. Cabeçalhos semânticos para navegação por títulos no TalkBack
         int headings = contarOcorrencias(xml, "android:accessibilityHeading=\"true\"");
         checar(headings >= 5,
                 headings + " títulos de seção marcados com android:accessibilityHeading=\"true\" para salto rápido no TalkBack",
                 "Encontrados apenas " + headings + " accessibilityHeading (esperado >= 5 para as 5 seções do app)!");
 
-        // 3. Live region no painel de status
         checar(xml.contains("android:accessibilityLiveRegion=\"polite\""),
                 "Painel de status tvResultado configurado com android:accessibilityLiveRegion=\"polite\"",
                 "Painel de status sem android:accessibilityLiveRegion=\"polite\"!");
 
-        // 4. Campo de busca com ação Search no teclado
         checar(xml.contains("android:imeOptions=\"actionSearch\""),
                 "Campo de busca configurado com android:imeOptions=\"actionSearch\"",
                 "Campo de busca sem android:imeOptions=\"actionSearch\"!");
@@ -292,7 +301,7 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
                 && xml.contains("android:id=\"@+id/btnNavPagar\"");
         checar(temBarraNav,
                 "Barra de atalhos rápidos presente (Locais | Cardápio | Comanda | Pagar)",
-                "Faltando barra de navegação rápida por seções (btnNavLocais, btnNavCardapio, btnNavComanda, btnNavPagar)!");
+                "Faltando barra de navegação rápida por seções!");
 
         boolean temBarraInferior = xml.contains("android:id=\"@+id/dockComandaFixa\"")
                 && xml.contains("android:id=\"@+id/tvDockResumoComanda\"")
@@ -300,13 +309,13 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
                 && xml.contains("android:id=\"@+id/btnDockPagar\"");
         checar(temBarraInferior,
                 "Barra inferior fixa de comanda (Sticky Dock) presente fora do ScrollView",
-                "Faltando barra inferior fixa da comanda (dockComandaFixa, tvDockResumoComanda, btnDockComanda, btnDockPagar)!");
+                "Faltando barra inferior fixa da comanda!");
 
         int posFimScroll = xml.lastIndexOf("</ScrollView>");
         int posDock = xml.indexOf("android:id=\"@+id/dockComandaFixa\"");
         checar(posFimScroll > 0 && posDock > posFimScroll,
                 "Barra inferior fixa posicionada fora do ScrollView para ficar sempre acessível na base da tela",
-                "dockComandaFixa deve ficar após </ScrollView> para permanecer fixa na tela!");
+                "dockComandaFixa deve ficar após </ScrollView>!");
     }
 
     private static void testarHelpersDinamicosDeLayout() {
@@ -347,38 +356,17 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         System.out.println("\n--- [TDD Layout 7] Diferenciais Competitivos da Pesquisa do Aluno (va2/cmp.md) ---");
         String xml = lerArquivo("res/layout/activity_main.xml");
 
-        // 1. Contra Bigham et al. (ASSETS 2017) e AccessMenu (W4A 2025): subcabeçalhos do cardápio com contagem clara
         String cabCat = MainActivity.formatarCabecalhoCategoriaCardapio("Entrada", 3);
         String cabCatSing = MainActivity.formatarCabecalhoCategoriaCardapio("Sobremesa", 1);
-        checar(cabCat != null && cabCat.contains("3 itens") && cabCatSing != null && cabCatSing.contains("1 item"),
-                "Subcabeçalhos do cardápio informam categoria e contagem exata (" + cabCat + " / " + cabCatSing + ")",
-                "formatarCabecalhoCategoriaCardapio não informa contagem clara de itens contra incerteza de Bigham et al. (2017)!");
+        checar(cabCat != null && cabCat.contains("3 itens") && cabCatSing != null && cabCatSing.contains("1 item")
+                        && !contemEmoji(cabCat) && !contemEmoji(cabCatSing),
+                "Subcabeçalhos do cardápio informam categoria e contagem exata sem emojis (" + cabCat + " / " + cabCatSing + ")",
+                "formatarCabecalhoCategoriaCardapio sem contagem clara ou contendo emoji: " + cabCat);
 
         checar(MainActivity.usaSubcabecalhosAcessiveisNoCardapio(),
                 "Categorias dinâmicas do cardápio ativam accessibilityHeading para salto rápido no TalkBack",
                 "Categorias internas do cardápio ainda não ativam accessibilityHeading!");
 
-        // 2. Contra Abdolrahmani et al. (ASSETS 2018) e Choi et al. (CHI 2020): Modo Silencioso no Salão + Velocidade da Luna
-        boolean temControlesPrivacidadeEVelocidade = xml.contains("android:id=\"@+id/btnModoSilenciosoSalao\"")
-                && xml.contains("android:id=\"@+id/btnVelocidadeLuna\"");
-        checar(temControlesPrivacidadeEVelocidade,
-                "Layout inclui controles rápidos de Modo Silencioso no Salão e Velocidade da Luna",
-                "Faltando btnModoSilenciosoSalao e/ou btnVelocidadeLuna em activity_main.xml (Abdolrahmani 2018 / Choi 2020)!");
-
-        checar(!MainActivity.deveFalarEmAltoFalante(false, true)
-                        && !MainActivity.deveFalarEmAltoFalante(true, false)
-                        && MainActivity.deveFalarEmAltoFalante(false, false),
-                "Modo Silencioso no Salão bloqueia fala em alto-falante preservando privacidade sonora em locais públicos",
-                "deveFalarEmAltoFalante não respeitou o Modo Silencioso no Salão ou TalkBack!");
-
-        float v1 = MainActivity.proximaVelocidadeLuna(1.0f);
-        float v2 = MainActivity.proximaVelocidadeLuna(1.18f);
-        float v3 = MainActivity.proximaVelocidadeLuna(1.45f);
-        checar(v1 > 1.1f && v2 > 1.35f && v3 <= 1.05f,
-                "Ciclo de velocidade da Luna (Normal -> Rápida -> Turbo -> Normal) validado conforme Choi et al. (2020)",
-                "Ciclo proximaVelocidadeLuna inválido: " + v1 + " -> " + v2 + " -> " + v3);
-
-        // 3. Contra Allset, Goomer, Anota AI, Guiaderodas e SoundPrint: Cartão de Chegada GPS + Senha Curta + Selo de Conforto
         boolean temCartaoChegadaGps = xml.contains("android:id=\"@+id/cardChegadaGpsSenha\"")
                 && xml.contains("android:id=\"@+id/tvStatusChegadaGpsSenha\"")
                 && xml.contains("android:id=\"@+id/btnLiberarPreparoGps\"");
@@ -390,18 +378,17 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         String cartaoPronto = MainActivity.formatarCartaoChegadaGpsSenha(2, "8186", false, "Bar Cais do Sertão");
         String cartaoLiberado = MainActivity.formatarCartaoChegadaGpsSenha(2, "8186", true, "Bar Cais do Sertão");
         checar(cartaoVazio != null && cartaoVazio.toLowerCase(java.util.Locale.ROOT).contains("antecipado")
-                        && cartaoPronto != null && cartaoPronto.contains("8186")
-                        && cartaoLiberado != null && cartaoLiberado.contains("8186")
+                        && cartaoPronto != null && cartaoPronto.contains("8186") && !contemEmoji(cartaoPronto)
+                        && cartaoLiberado != null && cartaoLiberado.contains("8186") && !contemEmoji(cartaoLiberado)
                         && cartaoLiberado.toLowerCase(java.util.Locale.ROOT).contains("liberado"),
-                "Cartão Chegada GPS + Senha Curta cobre os 3 estados (vazio, antecipado com senha e liberado na chegada)",
-                "formatarCartaoChegadaGpsSenha não cobriu corretamente os 3 estados!");
+                "Cartão Chegada GPS + Senha Curta cobre os 3 estados com texto limpo (sem emojis)",
+                "formatarCartaoChegadaGpsSenha incompleto ou com emoji!");
 
         String selo = MainActivity.formatarSeloConfortoEstabelecimento(58, "Silencioso");
-        checar(selo != null && selo.contains("58 dB") && selo.toLowerCase(java.util.Locale.ROOT).contains("conforto"),
-                "Selo de Conforto Acústico explícito validado: " + selo,
-                "formatarSeloConfortoEstabelecimento retornou texto inválido: " + selo);
+        checar(selo != null && selo.contains("58 dB") && selo.toLowerCase(java.util.Locale.ROOT).contains("conforto") && !contemEmoji(selo),
+                "Selo de Conforto Acústico explícito e limpo validado: " + selo,
+                "formatarSeloConfortoEstabelecimento inválido ou com emoji: " + selo);
 
-        // 4. Diretriz de leitura obrigatória de va2/cmp.md registrada no AGENTS.md
         File agentsFile = new File("C:\\topicos-em-ia\\AGENTS.md");
         String agentsTxt = "";
         try {
@@ -413,5 +400,93 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
         checar(agentsTxt.contains("va2/cmp.md"),
                 "AGENTS.md inclui va2/cmp.md na leitura obrigatória antes de trabalhar no projeto",
                 "AGENTS.md ainda não lista va2/cmp.md como arquivo de visita obrigatória!");
+    }
+
+    private static void testarAcessibilidadeNativaSemReinventarLeitorDeTela() {
+        System.out.println("\n--- [TDD Layout 8] Acessibilidade Nativa Android (100% Leitor de Tela do Sistema, Zero Anti-Patterns) ---");
+        String xml = lerArquivo("res/layout/activity_main.xml");
+        String javaMain = lerArquivo("src/br/ufrpe/comandafalada/MainActivity.java");
+
+        // 1. Remover componentes rejeitados pela comunidade cega que reinventam o leitor de tela
+        boolean semBotoesRejeitadosXml = !xml.contains("btnOuvirComanda")
+                && !xml.contains("btnModoSilenciosoSalao")
+                && !xml.contains("btnVelocidadeLuna");
+        checar(semBotoesRejeitadosXml,
+                "activity_main.xml removeu botões rejeitados que duplicam o leitor de tela (btnOuvirComanda, btnModoSilenciosoSalao, btnVelocidadeLuna)",
+                "activity_main.xml ainda contém botões rejeitados de TTS/leitura paralela!");
+
+        boolean semTtsProprioJava = !javaMain.contains("TextToSpeech")
+                && !javaMain.contains("ttsLuna")
+                && !javaMain.contains("btnOuvirComanda")
+                && !javaMain.contains("btnModoSilenciosoSalao")
+                && !javaMain.contains("btnVelocidadeLuna");
+        checar(semTtsProprioJava,
+                "MainActivity.java delega 100% da leitura de tela ao leitor do sistema (zero TextToSpeech interno)",
+                "MainActivity.java ainda mantém sintetizador TextToSpeech interno ou controles paralelos de voz!");
+
+        // 2. Remover APIs depreciadas (announceForAccessibility / TYPE_ANNOUNCEMENT) que causam leitura duplicada com LiveRegion
+        boolean semAnnounceDepreciado = !javaMain.contains("announceForAccessibility")
+                && !javaMain.contains("TYPE_ANNOUNCEMENT");
+        checar(semAnnounceDepreciado,
+                "MainActivity.java não usa announceForAccessibility nem TYPE_ANNOUNCEMENT (evita leitura duplicada com accessibilityLiveRegion)",
+                "MainActivity.java ainda chama announceForAccessibility ou TYPE_ANNOUNCEMENT (depreciados pelo Android)!");
+
+        // 3. EditText sem contentDescription e associado via labelFor
+        Pattern pEdit = Pattern.compile("<EditText\\b[^>]*>", Pattern.DOTALL);
+        Matcher mEdit = pEdit.matcher(xml);
+        boolean editTextSemContentDesc = true;
+        if (mEdit.find()) {
+            editTextSemContentDesc = !mEdit.group().contains("android:contentDescription");
+        }
+        checar(editTextSemContentDesc && xml.contains("android:labelFor=\"@+id/etBuscaQualquerBar\""),
+                "EditText de busca não usa contentDescription e possui TextView associado via android:labelFor",
+                "Anti-pattern Android: EditText ainda usa contentDescription ou falta android:labelFor!");
+
+        // 4. Switch nativo para a taxa de 10% do garçom
+        Pattern pSwitchTaxa = Pattern.compile("<Switch\\b[^>]*android:id=\"@\\+id/btnTaxaServico\"[^>]*>", Pattern.DOTALL);
+        checar(pSwitchTaxa.matcher(xml).find(),
+                "Taxa de 10% do garçom utiliza componente nativo <Switch> (anúncio automático de estado pelo TalkBack)",
+                "Taxa de 10% ainda usa <Button> improvisado em vez de <Switch> nativo do Android!");
+
+        // 5. Ícone decorativo do cabeçalho oculto da árvore de acessibilidade
+        Pattern pIcone = Pattern.compile("<ImageView\\b[^>]*android:id=\"@\\+id/ivIconeApp\"[^>]*>", Pattern.DOTALL);
+        Matcher mIcone = pIcone.matcher(xml);
+        boolean iconeDecorativoOculto = mIcone.find()
+                && mIcone.group().contains("android:importantForAccessibility=\"no\"")
+                && !mIcone.group().contains("android:contentDescription");
+        checar(iconeDecorativoOculto,
+                "Ícone decorativo ivIconeApp marcado com importantForAccessibility=\"no\" (evita ruído no topo da tela)",
+                "ivIconeApp ainda força leitura de descrição longa em vez de importantForAccessibility=\"no\"!");
+
+        // 6. Zero frases redundantes ("Toque duas vezes" / "Botão ...") em XML e Java
+        String xmlLower = xml.toLowerCase(java.util.Locale.ROOT);
+        String javaLower = javaMain.toLowerCase(java.util.Locale.ROOT);
+        boolean semRedundanciaGestos = !xmlLower.contains("toque duas vezes")
+                && !javaLower.contains("toque duas vezes")
+                && !xml.contains("android:contentDescription=\"Botão ");
+        checar(semRedundanciaGestos,
+                "XML e Java eliminaram frases redundantes ('Toque duas vezes', 'Botão ...') que o TalkBack já anuncia nativamente",
+                "Ainda existem frases redundantes ('Toque duas vezes' ou 'Botão ...') em contentDescription!");
+
+        // 7. Zero emojis nos textos visíveis de XML e nos rótulos de filtro acústico
+        boolean semEmojisXml = !contemEmoji(xml);
+        checar(semEmojisXml,
+                "activity_main.xml possui 0 emojis em botões e textos (evita leitura de nomes de emojis no TalkBack)",
+                "activity_main.xml ainda contém emojis que geram ruído no leitor de tela!");
+
+        boolean semEmojisFiltroAcustico = true;
+        for (MainActivity.ModoFiltroAcustico modo : MainActivity.ModoFiltroAcustico.values()) {
+            if (contemEmoji(modo.rotuloBotao) || contemEmoji(modo.descricaoTalkBack)) {
+                semEmojisFiltroAcustico = false;
+            }
+        }
+        checar(semEmojisFiltroAcustico,
+                "ModoFiltroAcustico possui rótulos 100% limpos sem emojis",
+                "ModoFiltroAcustico ainda contém emojis nos rótulos!");
+
+        // 8. Ações personalizadas nativas de acessibilidade nos cartões dinâmicos
+        checar(javaMain.contains("AccessibilityDelegate") && javaMain.contains("AccessibilityAction"),
+                "Cartões dinâmicos usam AccessibilityDelegate com AccessibilityAction nativa do Android para reduzir gestos no TalkBack",
+                "Falta configurar AccessibilityDelegate / AccessibilityAction nativa nos cartões dinâmicos!");
     }
 }

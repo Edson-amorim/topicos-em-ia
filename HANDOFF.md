@@ -5,7 +5,7 @@
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v9.9 (Diferenciais Científicos e de Mercado do `va2/cmp.md` + Layout Competitivo Material Dark + Design System WCAG 2.1 AAA + Barra de Navegação Rápida + Barra Inferior Fixa da Comanda + Acessibilidade TalkBack Avançada + Estabilidade Anti-Crash/Anti-ANR + Pop-up Acessível Google Maps + Cardápios Únicos Multi-Cidade + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório) — Incorporadas diretamente na interface as 3 melhorias extraídas da pesquisa do aluno em `va2/cmp.md`: (1) subcabeçalhos acessíveis com contagem exata de itens por categoria no cardápio (`accessibilityHeading`, contra Bigham et al. 2017 e AccessMenu 2025); (2) controles rápidos de Modo Silencioso no Salão (privacidade sonora contra Abdolrahmani et al. 2018) e Velocidade da Voz da Luna (Normal/Rápida/Turbo contra Choi et al. 2020); (3) Cartão de Pedido Antecipado + Chegada GPS + Senha Curta na Mesa + Selo Explícito de Conforto Acústico em cada estabelecimento (contra Anota AI, Goomer, Allset, Guiaderodas e SoundPrint). `va2/cmp.md` incluído na lista de leitura obrigatória do `AGENTS.md`. `versionCode=12` (`versionName=9.9`). Bateria completa com 267/267 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 13 `EstabilidadeAntiCrashTddTest` e 30 `LayoutAcessibilidadeCompetitivoTddTest`). APK sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
+**Status Atual:** **APK Android v10.0 (Acessibilidade Nativa Android 100% Delegada ao Leitor de Tela do Sistema + Remoção de Componentes Rejeitados pela Comunidade Cega + Zero TTS Interno + Zero `announceForAccessibility` + `<Switch>` Nativo + `labelFor` + `AccessibilityAction` + Zero Emojis em Rótulos e Diálogos + Layout Competitivo Material Dark WCAG 2.1 AAA + Estabilidade Anti-Crash/Anti-ANR + Cardápios Únicos Multi-Cidade + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório). `versionCode=13` (`versionName=10.0`). Bateria completa com 274/274 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 13 `EstabilidadeAntiCrashTddTest` e 37 `LayoutAcessibilidadeCompetitivoTddTest`). APK sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
 
 ---
@@ -19,6 +19,20 @@
 5. **Publicação Obrigatória do APK no Google Drive:** Toda compilação do APK via `tec/compilar_apk.ps1` copia automaticamente `comanda-falada.apk` para `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk` para compartilhamento e instalação no celular.
 
 ---
+
+## 0.0.0 Versão 10.0 (01/12/2026): Acessibilidade Nativa Android (100% Leitor de Tela do Sistema, Sem Reinventar a Roda)
+
+- **Objetivo:** Alinhar o aplicativo às diretrizes oficiais do Google Android Accessibility e ao consenso da comunidade de usuários cegos de leitor de tela (TalkBack), removendo componentes rejeitados e delegando 100% da leitura de tela ao leitor de tela do sistema.
+- **Melhorias Implementadas com TDD (`LayoutAcessibilidadeCompetitivoTddTest.java` — 37/37 aprovados):**
+  1. **Remoção do TTS próprio e de botões que reinventam o leitor de tela:** removidos `TextToSpeech ttsLuna`, `btnOuvirComanda` ("Ouvir Soma"), `btnModoSilenciosoSalao` e `btnVelocidadeLuna` de `activity_main.xml`, `MainActivity.java` e `AndroidManifest.xml`. A voz permanece exclusivamente na entrada por microfone (`RecognizerIntent`), enquanto toda saída falada é feita pelo leitor de tela nativo do sistema.
+  2. **Eliminação de API depreciada e leitura duplicada:** removidas todas as chamadas a `announceForAccessibility` e `TYPE_ANNOUNCEMENT`; avisos dinâmicos usam exclusivamente `android:accessibilityLiveRegion="polite"` em `tvResultado`.
+  3. **Semântica nativa do Android sem improvisos:**
+     - `btnTaxaServico` convertido para componente nativo `<Switch>` (anúncio automático de papel e estado "Ativado/Desativado").
+     - `etBuscaQualquerBar` livre de `contentDescription` e associado a `<TextView android:id="@+id/tvLabelBusca" android:labelFor="@+id/etBuscaQualquerBar">`.
+     - `ivIconeApp` marcado com `android:importantForAccessibility="no"` (ícone decorativo ignorado no topo da tela).
+     - `AccessibilityDelegate` com `AccessibilityAction` nativa nos cartões de estabelecimentos ("Abrir rota no Google Maps") e itens do cardápio ("Remover 1 unidade"), reduzindo gestos de navegação no TalkBack.
+  4. **Rótulos limpos para leitor de tela:** eliminados emojis dos botões, cabeçalhos, helpers dinâmicos e títulos de diálogos (`AlertDialog`), além de removidas frases redundantes como `"Botão ..."` e `"Toque duas vezes para..."` que o TalkBack já anuncia nativamente.
+- **Validação TDD e APK:** Ciclo Red (12 falhas iniciais comprovadas) -> Green (**37/37** em `LayoutAcessibilidadeCompetitivoTddTest`, total geral **274/274 testes aprovados**, exit code 0). APK v10.0 (`versionCode=13`, `210.780` bytes) compilado, assinado e sincronizado em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.
 
 ## 0.0 Versão 9.9 (01/12/2026): Diferenciais Diretos da Pesquisa de Concorrentes (`va2/cmp.md`)
 

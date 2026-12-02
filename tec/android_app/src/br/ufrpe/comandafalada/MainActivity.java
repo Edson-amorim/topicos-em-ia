@@ -25,18 +25,19 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognizerIntent;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -160,9 +161,9 @@ public class MainActivity extends Activity {
     }
 
     public enum ModoFiltroAcustico {
-        TODOS("🔊 Som: Todos os Ambientes", "Todos os ambientes sonoros sem restrição de som"),
-        COM_CONFORTO("🔉 Som: Com Conforto Acústico (≤ 65 dB)", "Apenas locais com conforto acústico e pouco ruído, até sessenta e cinco decibéis"),
-        COM_SOM_ANIMADO("🎉 Som: Animados / Com Som (> 65 dB)", "Apenas locais animados e com som, música ao vivo e agito, acima de sessenta e cinco decibéis");
+        TODOS("Som: Todos os Ambientes", "Todos os ambientes sonoros sem restrição de som"),
+        COM_CONFORTO("Som: Com Conforto Acústico (até 65 dB)", "Apenas locais com conforto acústico e pouco ruído, até sessenta e cinco decibéis"),
+        COM_SOM_ANIMADO("Som: Animados / Com Som (> 65 dB)", "Apenas locais animados e com som, música ao vivo e agito, acima de sessenta e cinco decibéis");
 
         public final String rotuloBotao;
         public final String descricaoTalkBack;
@@ -331,8 +332,7 @@ public class MainActivity extends Activity {
     private Button btnAbrirCardapioPopUp;
     private Button btnPedirPorVoz;
     private Button btnCadastrarItemBanco;
-    private Button btnTaxaServico;
-    private Button btnOuvirComanda;
+    private Switch btnTaxaServico;
     private Button btnAlterarTeto;
     private Button btnLimparComanda;
     private Button btnHistoricoBanco;
@@ -351,18 +351,13 @@ public class MainActivity extends Activity {
     private TextView tvDockResumoComanda;
     private Button btnDockComanda;
     private Button btnDockPagar;
-    private Button btnModoSilenciosoSalao;
-    private Button btnVelocidadeLuna;
     private TextView tvStatusChegadaGpsSenha;
     private Button btnLiberarPreparoGps;
 
-    private boolean modoSilenciosoSalaoAtivo = false;
-    private float velocidadeFalaLuna = 1.18f;
+    private boolean atualizandoSwitchTaxaInternamente = false;
     private boolean preparoLiberadoViaGps = false;
 
     private AccessibilityManager accessibilityManager;
-    private TextToSpeech ttsLuna;
-    private boolean ttsLunaPronto = false;
     private boolean avisoGoogleMapsExibidoNaSessao = false;
     private AlertDialog dialogoAvisoGoogleMaps = null;
     private boolean exibirTodosEstabelecimentosExpandido = false;
@@ -431,7 +426,6 @@ public class MainActivity extends Activity {
         btnPedirPorVoz = findViewById(R.id.btnPedirPorVoz);
         btnCadastrarItemBanco = findViewById(R.id.btnCadastrarItemBanco);
         btnTaxaServico = findViewById(R.id.btnTaxaServico);
-        btnOuvirComanda = findViewById(R.id.btnOuvirComanda);
         btnAlterarTeto = findViewById(R.id.btnAlterarTeto);
         btnLimparComanda = findViewById(R.id.btnLimparComanda);
         btnHistoricoBanco = findViewById(R.id.btnHistoricoBanco);
@@ -450,14 +444,11 @@ public class MainActivity extends Activity {
         tvDockResumoComanda = findViewById(R.id.tvDockResumoComanda);
         btnDockComanda = findViewById(R.id.btnDockComanda);
         btnDockPagar = findViewById(R.id.btnDockPagar);
-        btnModoSilenciosoSalao = findViewById(R.id.btnModoSilenciosoSalao);
-        btnVelocidadeLuna = findViewById(R.id.btnVelocidadeLuna);
         tvStatusChegadaGpsSenha = findViewById(R.id.tvStatusChegadaGpsSenha);
         btnLiberarPreparoGps = findViewById(R.id.btnLiberarPreparoGps);
 
         accessibilityManager = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
         bancoDados = new ComandaBancoDadosHelper(this);
-        inicializarSintetizadorVozLuna();
 
         inicializarCatalogoESessaoComBancoSQLite();
 
@@ -613,19 +604,12 @@ public class MainActivity extends Activity {
             }
         });
 
-        btnTaxaServico.setOnClickListener(new View.OnClickListener() {
+        btnTaxaServico.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
-            public void onClick(View v) {
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (atualizandoSwitchTaxaInternamente) return;
                 sessaoConversacionalLunaAtiva = false;
-                alternarTaxaDezPorCento(false, null);
-            }
-        });
-
-        btnOuvirComanda.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                sessaoConversacionalLunaAtiva = false;
-                ouvirResumoFaladoDaComanda();
+                definirTaxaDezPorCento(isChecked, false, null);
             }
         });
 
@@ -777,48 +761,6 @@ public class MainActivity extends Activity {
             });
         }
 
-        // Controle rápido de Modo Silencioso no Salão (Privacidade sonora - Abdolrahmani et al., ASSETS 2018)
-        if (btnModoSilenciosoSalao != null) {
-            btnModoSilenciosoSalao.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    sessaoConversacionalLunaAtiva = false;
-                    modoSilenciosoSalaoAtivo = !modoSilenciosoSalaoAtivo;
-                    if (modoSilenciosoSalaoAtivo && ttsLuna != null) {
-                        try {
-                            ttsLuna.stop();
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    atualizarBotoesPrivacidadeEVelocidade();
-                    String msg = modoSilenciosoSalaoAtivo
-                            ? "Modo Silencioso no Salão ativado: a voz em alto-falante foi silenciada para sua privacidade. A leitura continua no seu leitor de tela."
-                            : "Modo Silencioso desativado: a voz da assistente Luna voltou a ficar ativa no alto-falante.";
-                    atualizarPainelEFalar(msg, msg);
-                }
-            });
-        }
-
-        // Controle rápido de Velocidade da Voz da Luna (Choi et al., CHI 2020)
-        if (btnVelocidadeLuna != null) {
-            btnVelocidadeLuna.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    sessaoConversacionalLunaAtiva = false;
-                    velocidadeFalaLuna = proximaVelocidadeLuna(velocidadeFalaLuna);
-                    if (ttsLuna != null) {
-                        try {
-                            ttsLuna.setSpeechRate(velocidadeFalaLuna);
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    atualizarBotoesPrivacidadeEVelocidade();
-                    String msg = "Velocidade da voz da Luna ajustada para " + obterRotuloVelocidadeLuna(velocidadeFalaLuna) + ".";
-                    atualizarPainelEFalar(msg, msg);
-                }
-            });
-        }
-
         // Botão de liberação do preparo na chegada pelo GPS com Senha Curta na Mesa (Seção 6 de va2/cmp.md)
         if (btnLiberarPreparoGps != null) {
             btnLiberarPreparoGps.setOnClickListener(new View.OnClickListener() {
@@ -840,7 +782,6 @@ public class MainActivity extends Activity {
                 }
             });
         }
-        atualizarBotoesPrivacidadeEVelocidade();
 
         atualizarRotulosFiltros();
         renderizarListaEstabelecimentos();
@@ -979,7 +920,7 @@ public class MainActivity extends Activity {
 
     private void abrirDialogoFiltroRegiao() {
         new AlertDialog.Builder(this)
-                .setTitle("🗺️ Filtrar por Região do Brasil:")
+                .setTitle("Filtrar por Região do Brasil")
                 .setItems(REGIOES_BRASIL, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1022,7 +963,7 @@ public class MainActivity extends Activity {
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("🏳️ Filtrar por Estado (UF):")
+                .setTitle("Filtrar por Estado (UF)")
                 .setItems(opcoes, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1321,7 +1262,7 @@ public class MainActivity extends Activity {
         input.setSingleLine(true);
 
         new AlertDialog.Builder(this)
-                .setTitle("🔎 Digite Qualquer Cidade do Brasil:")
+                .setTitle("Digite qualquer cidade do Brasil")
                 .setView(input)
                 .setPositiveButton("Filtrar Cidade", new DialogInterface.OnClickListener() {
                     @Override
@@ -1402,7 +1343,7 @@ public class MainActivity extends Activity {
 
     private void abrirDialogoFiltroCategoria() {
         new AlertDialog.Builder(this)
-                .setTitle("🍽️ Filtrar por Categoria (Só Locais p/ Comer):")
+                .setTitle("Filtrar por Categoria")
                 .setItems(CATEGORIAS_ESTABELECIMENTO, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1442,7 +1383,7 @@ public class MainActivity extends Activity {
         };
 
         new AlertDialog.Builder(this)
-                .setTitle("🔊 Perfil de Som / Conforto Acústico:")
+                .setTitle("Perfil de Som e Conforto Acústico")
                 .setItems(opcoesSom, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1918,7 +1859,7 @@ public class MainActivity extends Activity {
         opcoes.add("🍽️ Simular Bar Compartilhado do Maps: Bar & Bistrô Esquina Paulista (São Paulo - SP)");
 
         new AlertDialog.Builder(this)
-                .setTitle("📲 Cardápio pelo Google Maps")
+                .setTitle("Cardápio pelo Google Maps")
                 .setItems(opcoes.toArray(new String[0]), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1957,7 +1898,7 @@ public class MainActivity extends Activity {
                 "Bodega & Bar Mestre Vitalino (Caruaru - PE)"
         };
         new AlertDialog.Builder(this)
-                .setTitle("🔎 Localizar Qualquer Local p/ Comer ou Visitar:")
+                .setTitle("Localizar estabelecimento")
                 .setItems(exemplos, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1970,8 +1911,8 @@ public class MainActivity extends Activity {
     }
 
     private void atualizarRotulosFiltros() {
-        btnFiltroRegiao.setText("🗺️ Região: " + regiaoFiltroAtual + " (Toque p/ mudar)");
-        btnFiltroRegiao.setContentDescription("Filtrar por Região do Brasil. Região atual: " + regiaoFiltroAtual + ". Toque duas vezes para escolher a região.");
+        btnFiltroRegiao.setText("Região: " + regiaoFiltroAtual);
+        btnFiltroRegiao.setContentDescription("Filtrar por Região do Brasil. Atual: " + regiaoFiltroAtual);
 
         String textoEstado = "Todos os Estados";
         if (!ufFiltroAtual.equals("TODOS")) {
@@ -1982,27 +1923,26 @@ public class MainActivity extends Activity {
                 textoEstado = ufFiltroAtual;
             }
         }
-        btnFiltroEstado.setText("🏳️ Estado (UF): " + textoEstado + " (Toque p/ mudar)");
-        btnFiltroEstado.setContentDescription("Filtrar por Estado. Estado atual: " + textoEstado + ". Toque duas vezes para escolher qualquer estado do Brasil.");
+        btnFiltroEstado.setText("Estado: " + textoEstado);
+        btnFiltroEstado.setContentDescription("Filtrar por Estado. Atual: " + textoEstado);
 
         String textoCidade = cidadeFiltroAtual.equals("TODAS") ? "Todas as Cidades" : cidadeFiltroAtual;
-        btnFiltroCidade.setText("🏙️ Cidade: " + textoCidade + " (Toque p/ escolher)");
-        btnFiltroCidade.setContentDescription("Filtrar por Cidade. Cidade atual: " + textoCidade + ". Toque duas vezes para escolher a cidade.");
+        btnFiltroCidade.setText("Cidade: " + textoCidade);
+        btnFiltroCidade.setContentDescription("Filtrar por Cidade. Atual: " + textoCidade);
 
-        btnFiltroCategoria.setText("🍽️ Categoria: " + categoriaFiltroAtual + " (Toque p/ mudar)");
-        btnFiltroCategoria.setContentDescription("Filtrar por Categoria de estabelecimento para comer ou visitar. Categoria atual: " + categoriaFiltroAtual + ". Toque duas vezes para escolher.");
+        btnFiltroCategoria.setText("Categoria: " + categoriaFiltroAtual);
+        btnFiltroCategoria.setContentDescription("Filtrar por Categoria. Atual: " + categoriaFiltroAtual);
 
         if (btnFiltroAcustico != null) {
             btnFiltroAcustico.setText(filtroAcusticoAtual.rotuloBotao);
             btnFiltroAcustico.setContentDescription(
-                    "Filtro de Som e Conforto Acústico. Situação atual: " +
-                    filtroAcusticoAtual.descricaoTalkBack + ". Toque duas vezes para escolher entre todos os ambientes, com conforto acústico ou animados com som."
+                    "Filtro de Conforto Acústico. Atual: " + filtroAcusticoAtual.descricaoTalkBack
             );
         }
 
         if (estabelecimentoSelecionado != null) {
-            btnGoogleMapsRota.setText("📍 Rota no Maps: " + estabelecimentoSelecionado.nome);
-            btnGoogleMapsRota.setContentDescription("Abrir localização e rota no Google Maps para " + estabelecimentoSelecionado.nome + " em " + estabelecimentoSelecionado.cidade);
+            btnGoogleMapsRota.setText("Rota no Maps: " + estabelecimentoSelecionado.nome);
+            btnGoogleMapsRota.setContentDescription("Abrir rota no Google Maps para " + estabelecimentoSelecionado.nome + " em " + estabelecimentoSelecionado.cidade);
         }
     }
 
@@ -3546,7 +3486,7 @@ public class MainActivity extends Activity {
                 tetoGastosCentavos = sessao.tetoGastosCentavos;
                 adicionarTaxaDezPorCento = sessao.adicionarTaxaDezPorCento;
                 if (btnAlterarTeto != null) {
-                    btnAlterarTeto.setText("🎯 Teto: R$ " + (tetoGastosCentavos / 100));
+                    btnAlterarTeto.setText("Teto: R$ " + (tetoGastosCentavos / 100));
                 }
             }
 
@@ -3745,19 +3685,40 @@ public class MainActivity extends Activity {
             String corBordaEst = selecionado ? "#FACC15" : obterCorHexConfortoAcustico(est.decibeisMedio);
             aplicarEstiloCartaoBotao(btnEst, selecionado ? "#1E40AF" : "#16223C", corBordaEst, 12f);
 
-            String prefixo = selecionado ? "✅ [CARDÁPIO ABERTO] " : "🏪 ";
+            String prefixo = selecionado ? "[Cardápio aberto] " : "";
             String seloConforto = formatarSeloConfortoEstabelecimento(est.decibeisMedio, est.nivelRuido);
             String textoBotao = prefixo + est.nome + "\n" +
                     "• Categoria: " + est.tipo + "\n" +
                     "• Cidade: " + est.cidade + " - " + est.uf + " (" + est.bairro + " | " + est.regiao + ")\n" +
                     "• " + seloConforto + "\n" +
-                    "• Cardápio / Opções: " + est.cardapio.size() + " itens (Toque para abrir)";
+                    "• Cardápio: " + est.cardapio.size() + " itens";
             btnEst.setText(textoBotao);
             btnEst.setContentDescription(
-                    (selecionado ? "Cardápio aberto: " : "") + est.nome + ", categoria " + est.tipo + ", na cidade de " + est.cidade +
-                            ", Estado " + est.estado + ", Região " + est.regiao + ". " + seloConforto +
-                            ". Toque duas vezes para abrir o cardápio com " + est.cardapio.size() + " itens."
+                    (selecionado ? "Cardápio aberto: " : "") + est.nome + ", " + est.tipo + ", em " + est.cidade +
+                            ", " + est.estado + ". " + seloConforto +
+                            ". " + est.cardapio.size() + " itens no cardápio."
             );
+            final int idAcaoMaps = 0x7F0A0001;
+            btnEst.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                            idAcaoMaps,
+                            "Abrir rota no Google Maps para " + est.nome
+                    ));
+                }
+
+                @Override
+                public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                    if (action == idAcaoMaps) {
+                        sessaoConversacionalLunaAtiva = false;
+                        abrirBarNoGoogleMaps(est, true);
+                        return true;
+                    }
+                    return super.performAccessibilityAction(host, action, args);
+                }
+            });
 
             LinearLayout.LayoutParams lpEst = new LinearLayout.LayoutParams(
                     0,
@@ -3777,7 +3738,7 @@ public class MainActivity extends Activity {
             // Botão lateral direto para abrir este bar no Google Maps
             Button btnMaps = new Button(this);
             btnMaps.setAllCaps(false);
-            btnMaps.setText("📍\nMaps");
+            btnMaps.setText("Maps");
             btnMaps.setTextSize(12f);
             btnMaps.setTextColor(Color.WHITE);
             btnMaps.setPadding(20, 16, 20, 16);
@@ -3805,12 +3766,12 @@ public class MainActivity extends Activity {
         if (limiteRender < visiveis.size()) {
             Button btnMostrarTodos = new Button(this);
             btnMostrarTodos.setAllCaps(false);
-            btnMostrarTodos.setText("Mostrar todos os " + visiveis.size() + " estabelecimentos (ou use o filtro de cidade)");
+            btnMostrarTodos.setText("Mostrar todos os " + visiveis.size() + " estabelecimentos");
             btnMostrarTodos.setTextColor(Color.WHITE);
             btnMostrarTodos.setMinHeight(dpParaPx(50));
             aplicarEstiloCartaoBotao(btnMostrarTodos, "#1E293B", "#475569", 12f);
             btnMostrarTodos.setPadding(24, 20, 24, 20);
-            btnMostrarTodos.setContentDescription("Mostrar todos os " + visiveis.size() + " estabelecimentos na lista. Toque duas vezes para expandir.");
+            btnMostrarTodos.setContentDescription("Mostrar todos os " + visiveis.size() + " estabelecimentos na lista");
             btnMostrarTodos.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -3850,10 +3811,10 @@ public class MainActivity extends Activity {
         recalcularComanda();
 
         if (btnAbrirCardapioPopUp != null) {
-            btnAbrirCardapioPopUp.setText("📖 Abrir Cardápio Completo em Lista Rápida (" + novoEst.cardapio.size() + " Itens)");
+            btnAbrirCardapioPopUp.setText("Abrir Cardápio em Lista Rápida (" + novoEst.cardapio.size() + " itens)");
             btnAbrirCardapioPopUp.setContentDescription(
-                    "Abrir janela com o cardápio completo de " + novoEst.nome + " contendo todos os " +
-                            novoEst.cardapio.size() + " itens de entradas, pratos, lanches, bebidas e sobremesas."
+                    "Abrir lista rápida do cardápio de " + novoEst.nome + " com " +
+                            novoEst.cardapio.size() + " itens"
             );
         }
 
@@ -3888,11 +3849,11 @@ public class MainActivity extends Activity {
         for (int i = 0; i < itens.size(); i++) {
             ItemCardapio it = itens.get(i);
             int qtd = quantidadesComanda.containsKey(it.id) ? quantidadesComanda.get(it.id) : 0;
-            String marcador = qtd > 0 ? (" ✅ [" + qtd + "x na comanda]") : "";
+            String marcador = qtd > 0 ? (" [" + qtd + "x na comanda]") : "";
             opcoes[i] = (i + 1) + ". [" + it.categoria + "] " + it.nome + " — " + it.formatarPreco() + marcador;
         }
 
-        String titulo = "📖 Cardápio Completo: " + estabelecimentoSelecionado.nome + " (" + itens.size() + " itens)";
+        String titulo = "Cardápio Completo: " + estabelecimentoSelecionado.nome + " (" + itens.size() + " itens)";
 
         new AlertDialog.Builder(this)
                 .setTitle(titulo)
@@ -3904,13 +3865,13 @@ public class MainActivity extends Activity {
                         mostrarConfirmacaoItemNoCardapioCompleto(escolhido);
                     }
                 })
-                .setPositiveButton("💰 Alternar 10% (" + formatarMoedaCentavos(ultimoTotalCentavos) + ")", new DialogInterface.OnClickListener() {
+                .setPositiveButton("Alternar 10% (" + formatarMoedaCentavos(ultimoTotalCentavos) + ")", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         alternarTaxaDezPorCento(false, null);
                     }
                 })
-                .setNeutralButton("🎙️ Pedir por Voz", new DialogInterface.OnClickListener() {
+                .setNeutralButton("Pedir por Voz", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         iniciarReconhecimentoVoz(
@@ -3927,14 +3888,14 @@ public class MainActivity extends Activity {
         int qtdAtual = quantidadesComanda.containsKey(recemAdicionado.id) ? quantidadesComanda.get(recemAdicionado.id) : 0;
 
         final String[] acoes = new String[]{
-                "➕ Continuar escolhendo no Cardápio Completo (" + estabelecimentoSelecionado.cardapio.size() + " itens)",
-                "💁 Alternar Taxa de 10% do Garçom (" + (adicionarTaxaDezPorCento ? "Ativa" : "Desativada") + ")",
-                "🏦 Ir para Pagamento Pix no App do Banco (" + formatarMoedaCentavos(ultimoTotalCentavos) + ")",
-                "➖ Remover 1x " + recemAdicionado.nome + " da comanda"
+                "Continuar escolhendo no Cardápio (" + estabelecimentoSelecionado.cardapio.size() + " itens)",
+                "Alternar Taxa de 10% do Garçom (" + (adicionarTaxaDezPorCento ? "Ativa" : "Desativada") + ")",
+                "Ir para Pagamento Pix (" + formatarMoedaCentavos(ultimoTotalCentavos) + ")",
+                "Remover 1x " + recemAdicionado.nome + " da comanda"
         };
 
         new AlertDialog.Builder(this)
-                .setTitle("✅ " + recemAdicionado.nome + " adicionado!")
+                .setTitle(recemAdicionado.nome + " adicionado")
                 .setItems(acoes, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -3961,15 +3922,15 @@ public class MainActivity extends Activity {
             completarCardapioDoEstabelecimento(estabelecimentoSelecionado);
         }
 
-        tvTituloCardapio.setText("2. CARDÁPIO COMPLETO (" + estabelecimentoSelecionado.cardapio.size() + " ITENS): " +
-                estabelecimentoSelecionado.nome.toUpperCase(new Locale("pt", "BR")) +
+        tvTituloCardapio.setText("2. Cardápio Completo (" + estabelecimentoSelecionado.cardapio.size() + " itens): " +
+                estabelecimentoSelecionado.nome +
                 " (" + estabelecimentoSelecionado.cidade + "/" + estabelecimentoSelecionado.uf + ")");
         tvTituloCardapio.setContentDescription(
                 "Seção 2: Cardápio completo de " + estabelecimentoSelecionado.nome + " em " +
-                        estabelecimentoSelecionado.cidade + ", contendo " + estabelecimentoSelecionado.cardapio.size() + " itens."
+                        estabelecimentoSelecionado.cidade + ", com " + estabelecimentoSelecionado.cardapio.size() + " itens."
         );
         if (btnAbrirCardapioPopUp != null) {
-            btnAbrirCardapioPopUp.setText("📖 Abrir Cardápio Completo em Lista Rápida (" + estabelecimentoSelecionado.cardapio.size() + " Itens)");
+            btnAbrirCardapioPopUp.setText("Abrir Cardápio em Lista Rápida (" + estabelecimentoSelecionado.cardapio.size() + " itens)");
         }
 
         Map<String, Integer> contagemPorCategoria = new LinkedHashMap<String, Integer>();
@@ -4028,12 +3989,34 @@ public class MainActivity extends Activity {
             );
 
             String badgeQtd = qtdAtual > 0 ? (" [" + qtdAtual + "x na comanda]") : "";
-            btnAdd.setText("➕ Item " + (i + 1) + ": " + item.nome + " — " + item.formatarPreco() + "\n   Seção: " + item.categoria + badgeQtd);
+            btnAdd.setText("Item " + (i + 1) + ": " + item.nome + " — " + item.formatarPreco() + "\nCategoria: " + item.categoria + badgeQtd);
             btnAdd.setContentDescription(
                     "Item " + (i + 1) + " de " + estabelecimentoSelecionado.cardapio.size() + ": Adicionar " + item.nome +
-                            ", seção " + item.categoria + ", preço " + item.formatarPreco() +
-                            ". Quantidade atual na comanda: " + qtdAtual + ". Toque duas vezes para escolher e somar."
+                            ", categoria " + item.categoria + ", preço " + item.formatarPreco() +
+                            (qtdAtual > 0 ? (". " + qtdAtual + " na comanda.") : ".")
             );
+            if (qtdAtual > 0) {
+                final int idAcaoRemover = 0x7F0A0002;
+                btnAdd.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                    @Override
+                    public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                        super.onInitializeAccessibilityNodeInfo(host, info);
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                                idAcaoRemover,
+                                "Remover 1 unidade de " + item.nome
+                        ));
+                    }
+
+                    @Override
+                    public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                        if (action == idAcaoRemover) {
+                            alterarQuantidadeItem(item, -1);
+                            return true;
+                        }
+                        return super.performAccessibilityAction(host, action, args);
+                    }
+                });
+            }
 
             LinearLayout.LayoutParams lpAdd = new LinearLayout.LayoutParams(
                     0,
@@ -4052,7 +4035,7 @@ public class MainActivity extends Activity {
             if (qtdAtual > 0) {
                 Button btnRem = new Button(this);
                 btnRem.setAllCaps(false);
-                btnRem.setText("➖ 1");
+                btnRem.setText("-1");
                 btnRem.setTextSize(14f);
                 btnRem.setTextColor(Color.WHITE);
                 btnRem.setPadding(20, 16, 20, 16);
@@ -4109,7 +4092,7 @@ public class MainActivity extends Activity {
         int somaCentavos = 0;
         int totalUnidades = 0;
         StringBuilder sb = new StringBuilder();
-        sb.append("📍 Local: ").append(estabelecimentoSelecionado.nome)
+        sb.append("Local: ").append(estabelecimentoSelecionado.nome)
                 .append(" (").append(estabelecimentoSelecionado.cidade).append("/").append(estabelecimentoSelecionado.uf).append(")\n");
         sb.append("----------------------------------------\n");
 
@@ -4133,25 +4116,20 @@ public class MainActivity extends Activity {
         if (btnTaxaServico != null) {
             int valorDezExemplo = (int) Math.round(somaCentavos * 0.10);
             String sufixoValor = somaCentavos > 0 ? (" (" + formatarMoedaCentavos(valorDezExemplo) + ")") : "";
-            String textoBtnTaxa = adicionarTaxaDezPorCento
-                    ? "✅ 10% do Garçom: Ativado" + sufixoValor + " (Toque p/ alternar)"
-                    : "💁 10% do Garçom: Desativado" + sufixoValor + " (Toque p/ alternar)";
-            btnTaxaServico.setText(textoBtnTaxa);
-            btnTaxaServico.setContentDescription(
-                    "Taxa de serviço de dez por cento do garçom. Situação: " +
-                            (adicionarTaxaDezPorCento ? "Ativada, valor de " + formatarMoedaCentavos(valorDezExemplo) + " incluído" : "Desativada") +
-                            ". Toque para alternar ou use comando de voz."
-            );
+            atualizandoSwitchTaxaInternamente = true;
+            btnTaxaServico.setChecked(adicionarTaxaDezPorCento);
+            btnTaxaServico.setText("Incluir taxa de 10% do garçom" + sufixoValor);
+            atualizandoSwitchTaxaInternamente = false;
         }
 
         if (totalUnidades == 0) {
             ultimoPayloadPix = "";
             preparoLiberadoViaGps = false;
             sb.append("Nenhum item selecionado ainda.\n");
-            sb.append("Toque nos pratos ou bebidas do cardápio acima ou fale seu pedido para a IA somar!");
+            sb.append("Escolha pratos ou bebidas no cardápio acima ou fale seu pedido por voz.");
             tvResumoComanda.setText(sb.toString());
-            tvResumoComanda.setContentDescription("Comanda vazia em " + estabelecimentoSelecionado.nome + ". Toque nos itens do cardápio acima para escolher.");
-            btnPagarBanco.setText("🏦 Copiar Pix e Abrir App do Banco");
+            tvResumoComanda.setContentDescription("Comanda vazia em " + estabelecimentoSelecionado.nome + ". Escolha itens no cardápio acima.");
+            btnPagarBanco.setText("Copiar Pix e Abrir App do Banco");
             atualizarBarraInferiorFixa(0, 0);
             atualizarCartaoChegadaGpsSenha(0);
             return;
@@ -4168,28 +4146,28 @@ public class MainActivity extends Activity {
         );
 
         sb.append("----------------------------------------\n");
-        sb.append("🧾 Subtotal dos Itens: ").append(formatarMoedaCentavos(ultimoSubtotalCentavos)).append("\n");
-        sb.append("💁 Taxa de Serviço (10%): ").append(
+        sb.append("Subtotal dos Itens: ").append(formatarMoedaCentavos(ultimoSubtotalCentavos)).append("\n");
+        sb.append("Taxa de Serviço (10%): ").append(
                 adicionarTaxaDezPorCento
                         ? ("+ " + formatarMoedaCentavos(ultimaTaxaServicoCentavos) + " (Incluída)")
                         : "R$ 0,00 (Não incluída)"
         ).append("\n");
-        sb.append("💰 SOMA TOTAL DA COMANDA: ").append(formatarMoedaCentavos(ultimoTotalCentavos)).append("\n");
-        sb.append("🎯 Teto de Gastos (").append(formatarMoedaCentavos(tetoGastosCentavos)).append("): ")
-                .append(dentroDoTeto ? "✅ Dentro do limite" : "⚠️ ULTRAPASSOU O TETO!").append("\n");
-        sb.append("🔑 Senha Falada de Entrega: ").append(senhaEntregaAtual).append("\n");
-        sb.append("🗄️ Banco SQLite: Comanda salva automaticamente no celular\n");
-        sb.append("📋 Pix Copia e Cola (BR Code):\n").append(ultimoPayloadPix);
+        sb.append("SOMA TOTAL DA COMANDA: ").append(formatarMoedaCentavos(ultimoTotalCentavos)).append("\n");
+        sb.append("Teto de Gastos (").append(formatarMoedaCentavos(tetoGastosCentavos)).append("): ")
+                .append(dentroDoTeto ? "Dentro do limite" : "ATENÇÃO: ULTRAPASSOU O TETO!").append("\n");
+        sb.append("Senha Curta de Entrega: ").append(senhaEntregaAtual).append("\n");
+        sb.append("Banco SQLite: Comanda salva automaticamente no celular\n");
+        sb.append("Pix Copia e Cola (BR Code):\n").append(ultimoPayloadPix);
 
         tvResumoComanda.setText(sb.toString());
         tvResumoComanda.setContentDescription(
                 "Resumo da comanda em " + estabelecimentoSelecionado.nome +
                         ". Subtotal dos itens: " + formatarMoedaCentavos(ultimoSubtotalCentavos) +
                         ". Taxa de dez por cento: " + (adicionarTaxaDezPorCento ? formatarMoedaCentavos(ultimaTaxaServicoCentavos) : "não incluída") +
-                        ". Soma total pela IA: " + formatarMoedaCentavos(ultimoTotalCentavos) +
+                        ". Soma total: " + formatarMoedaCentavos(ultimoTotalCentavos) +
                         ". Senha de entrega: " + senhaEntregaAtual + "."
         );
-        btnPagarBanco.setText("🏦 Pagar " + formatarMoedaCentavos(ultimoTotalCentavos) + " no App do Banco");
+        btnPagarBanco.setText("Pagar " + formatarMoedaCentavos(ultimoTotalCentavos) + " no App do Banco");
         atualizarBarraInferiorFixa(totalUnidades, ultimoTotalCentavos);
         atualizarCartaoChegadaGpsSenha(totalUnidades);
     }
@@ -4232,41 +4210,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void ouvirResumoFaladoDaComanda() {
-        if (ultimoTotalCentavos <= 0) {
-            String msg = "Sua comanda em " + estabelecimentoSelecionado.nome + " ainda está vazia. Escolha itens no cardápio acima.";
-            atualizarPainelEFalar(msg, msg);
-            return;
-        }
-
-        StringBuilder fala = new StringBuilder();
-        fala.append("Resumo da sua comanda em ").append(estabelecimentoSelecionado.nome)
-                .append(" (").append(estabelecimentoSelecionado.cidade).append("): ");
-        for (int i = 0; i < estabelecimentoSelecionado.cardapio.size(); i++) {
-            ItemCardapio item = estabelecimentoSelecionado.cardapio.get(i);
-            Integer qtd = quantidadesComanda.get(item.id);
-            if (qtd != null && qtd > 0) {
-                fala.append(qtd).append(" ").append(item.nome)
-                        .append(" custando ").append(formatarMoedaCentavos(qtd * item.precoCentavos)).append("; ");
-            }
-        }
-        fala.append("Subtotal dos itens: ").append(formatarMoedaCentavos(ultimoSubtotalCentavos)).append(". ");
-        if (adicionarTaxaDezPorCento) {
-            fala.append("Taxa de dez por cento incluída: ").append(formatarMoedaCentavos(ultimaTaxaServicoCentavos)).append(". ");
-        } else {
-            fala.append("Sem taxa de dez por cento. ");
-        }
-        fala.append("Soma total da comanda: ").append(formatarMoedaCentavos(ultimoTotalCentavos)).append(". ");
-        if (ultimoTotalCentavos > tetoGastosCentavos) {
-            fala.append("Atenção: o valor passou do seu teto de ").append(formatarMoedaCentavos(tetoGastosCentavos)).append(". ");
-        } else {
-            fala.append("Valor dentro do seu teto de gastos. ");
-        }
-        fala.append("Para alternar a taxa de serviço, basta dizer 'com 10%' ou 'sem 10%'. O que você deseja pedir ou fazer agora?");
-
-        lunaFalarEChamarReconhecimentoVoz(fala.toString(), fala.toString(), REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu próximo comando...");
-    }
-
     private void alternarTetoDeGastos() {
         if (tetoGastosCentavos == 5000) {
             tetoGastosCentavos = 10000;
@@ -4277,7 +4220,7 @@ public class MainActivity extends Activity {
         } else {
             tetoGastosCentavos = 5000;
         }
-        btnAlterarTeto.setText("🎯 Teto: R$ " + (tetoGastosCentavos / 100));
+        btnAlterarTeto.setText("Teto: R$ " + (tetoGastosCentavos / 100));
         recalcularComanda();
         if (bancoDados != null && estabelecimentoSelecionado != null) {
             bancoDados.salvarConfiguracaoSessao(estabelecimentoSelecionado.id, tetoGastosCentavos, adicionarTaxaDezPorCento);
@@ -4311,7 +4254,7 @@ public class MainActivity extends Activity {
         layout.addView(etPrecoReais);
 
         new AlertDialog.Builder(this)
-                .setTitle("➕ Cadastrar no SQLite: " + estabelecimentoSelecionado.nome)
+                .setTitle("Cadastrar item em " + estabelecimentoSelecionado.nome)
                 .setView(layout)
                 .setPositiveButton("💾 Salvar no Banco e Somar", new DialogInterface.OnClickListener() {
                     @Override
@@ -4415,7 +4358,7 @@ public class MainActivity extends Activity {
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("🗄️ Banco de Dados SQLite (comanda_falada.db)")
+                .setTitle("Histórico de Comandas (SQLite)")
                 .setItems(opcoes.toArray(new String[0]), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -5153,7 +5096,7 @@ public class MainActivity extends Activity {
         etNome.setPadding(32, 24, 32, 24);
 
         new AlertDialog.Builder(this)
-                .setTitle("⌨️ Digitar Estabelecimento para a Luna")
+                .setTitle("Digitar estabelecimento")
                 .setMessage("Digite o nome ou o número do estabelecimento em que você está:")
                 .setView(etNome)
                 .setPositiveButton("Confirmar Bar", new DialogInterface.OnClickListener() {
@@ -5472,12 +5415,6 @@ public class MainActivity extends Activity {
             handlerLuna.removeCallbacks(runnableTimeoutLuna);
             runnableTimeoutLuna = null;
         }
-        if (ttsLuna != null) {
-            try {
-                ttsLuna.stop();
-            } catch (Exception ignored) {
-            }
-        }
         try {
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -5497,7 +5434,7 @@ public class MainActivity extends Activity {
                     "🔄 Escolher outro bar da lista"
             };
             new AlertDialog.Builder(this)
-                    .setTitle("🌙 Luna: Continuar no Último Estabelecimento?")
+                    .setTitle("Continuar no último estabelecimento?")
                     .setItems(opcoes, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -5517,7 +5454,7 @@ public class MainActivity extends Activity {
             }
 
             new AlertDialog.Builder(this)
-                    .setTitle("🌙 Luna: Escolha o Estabelecimento para Atendimento:")
+                    .setTitle("Escolha o estabelecimento")
                     .setItems(nomes, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -5528,7 +5465,7 @@ public class MainActivity extends Activity {
         } else if (requestCode == REQ_VOZ_PERGUNTAR_SABER_VALOR) {
             final String[] opcoes = new String[]{"👍 Sim, quero saber o valor da conta", "👎 Não, continuar pedindo"};
             new AlertDialog.Builder(this)
-                    .setTitle("💰 Saber o Valor da Comanda?")
+                    .setTitle("Saber o valor da comanda?")
                     .setItems(opcoes, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -5541,7 +5478,7 @@ public class MainActivity extends Activity {
         } else if (requestCode == REQ_VOZ_PERGUNTAR_QUER_PAGAR) {
             final String[] opcoes = new String[]{"💳 Sim, pagar agora nos bancos com Pix", "⏳ Não, pagar depois"};
             new AlertDialog.Builder(this)
-                    .setTitle("💳 Efetuar Pagamento Agora?")
+                    .setTitle("Efetuar pagamento agora?")
                     .setItems(opcoes, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -5563,7 +5500,7 @@ public class MainActivity extends Activity {
                     "⏳ Cancelar e pagar depois"
             };
             new AlertDialog.Builder(this)
-                    .setTitle("🏦 Luna: Escolha ou Simule o Banco para Pix:")
+                    .setTitle("Escolha o banco para Pix")
                     .setItems(opcoesBanco, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -5592,7 +5529,7 @@ public class MainActivity extends Activity {
                     "Localizar restaurante na Estação das Docas em Belém do Pará"
             };
             new AlertDialog.Builder(this)
-                    .setTitle("🎤 Luna: Escolha ou Simule a Busca por Voz:")
+                    .setTitle("Escolha a busca por voz")
                     .setItems(frasesBusca, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -5609,7 +5546,7 @@ public class MainActivity extends Activity {
                     "Quero uma porção de entrada e dois chopes gelados"
             };
             new AlertDialog.Builder(this)
-                    .setTitle("🎙️ Luna: Escolha ou Simule o Pedido Falado:")
+                    .setTitle("Escolha o pedido falado")
                     .setItems(frasesPedido, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -5637,7 +5574,7 @@ public class MainActivity extends Activity {
                     "Ajuda com comandos de voz"
             };
             new AlertDialog.Builder(this)
-                    .setTitle("🌙 Luna: Escolha um Comando Rápido:")
+                    .setTitle("Escolha um comando rápido")
                     .setItems(frasesUniversal, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
@@ -6047,7 +5984,7 @@ public class MainActivity extends Activity {
         };
 
         new AlertDialog.Builder(this)
-                .setTitle("🎙️ Comandos de Voz Suportados pela IA:")
+                .setTitle("Comandos de voz disponíveis")
                 .setItems(comandosExemplos, null)
                 .setPositiveButton("Entendido", null)
                 .show();
@@ -6247,84 +6184,58 @@ public class MainActivity extends Activity {
         return sb.toString().trim();
     }
 
+    private static String limparTextoAcessivel(String texto) {
+        if (texto == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < texto.length(); ) {
+            int cp = texto.codePointAt(i);
+            i += Character.charCount(cp);
+            if ((cp >= 0x1F300 && cp <= 0x1FAFF)
+                    || (cp >= 0x2600 && cp <= 0x27BF)
+                    || cp == 0xFE0F) {
+                continue;
+            }
+            sb.appendCodePoint(cp);
+        }
+        return sb.toString().replaceAll(" {2,}", " ").trim();
+    }
+
+    /**
+     * Atualiza o painel de status (configurado com android:accessibilityLiveRegion="polite").
+     * Toda leitura de tela é delegada exclusivamente ao leitor de tela nativo do sistema (TalkBack),
+     * sem TTS próprio e sem anúncios imperativos depreciados (evitando leitura duplicada).
+     */
     private void atualizarPainelEFalar(final String textoVisual, final String textoFalado) {
         if (tvResultado == null) return;
-        tvResultado.setText("🔊 " + textoVisual);
-        tvResultado.setContentDescription(textoFalado);
-        tvResultado.post(new Runnable() {
-            @Override
-            public void run() {
-                falar(textoFalado);
-            }
-        });
-    }
-
-    private void inicializarSintetizadorVozLuna() {
-        try {
-            ttsLuna = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
-                @Override
-                public void onInit(int status) {
-                    if (status == TextToSpeech.SUCCESS) {
-                        try {
-                            int r = ttsLuna.setLanguage(new Locale("pt", "BR"));
-                            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-                                ttsLuna.setLanguage(Locale.getDefault());
-                            }
-                            ttsLuna.setSpeechRate(velocidadeFalaLuna); // Fala ágil, dinâmica e configurável (Choi et al., 2020)
-                            ttsLunaPronto = true;
-                        } catch (Exception e) {
-                            ttsLunaPronto = false;
-                        }
-                    }
-                }
-            });
-        } catch (Exception e) {
-            ttsLunaPronto = false;
+        String textoExibir = (textoVisual != null && !textoVisual.trim().isEmpty())
+                ? limparTextoAcessivel(textoVisual)
+                : limparTextoAcessivel(textoFalado);
+        tvResultado.setText(textoExibir);
+        if (textoFalado != null && !textoFalado.trim().isEmpty()) {
+            tvResultado.setContentDescription(limparTextoAcessivel(textoFalado));
+        } else {
+            tvResultado.setContentDescription(null);
         }
     }
 
     /**
-     * Verifica se o leitor de tela nativo do sistema (TalkBack) está ativado.
-     */
-    private boolean isTalkBackAtivo() {
-        if (accessibilityManager == null || !accessibilityManager.isEnabled()) return false;
-        if (accessibilityManager.isTouchExplorationEnabled()) return true;
-        try {
-            List<AccessibilityServiceInfo> services =
-                    accessibilityManager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_SPOKEN);
-            return services != null && !services.isEmpty();
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /**
-     * Faz a Luna falar e aciona o microfone para ouvir a resposta do usuário.
+     * Atualiza o painel de status para o leitor de tela do sistema e, caso o usuário tenha
+     * acionado explicitamente um comando de voz, abre o microfone para escutar o pedido.
      */
     private void lunaFalarEChamarReconhecimentoVoz(final String textoParaFalar, final int requestCodeVoz, final String promptMicrofone) {
         lunaFalarEChamarReconhecimentoVoz(null, textoParaFalar, requestCodeVoz, promptMicrofone);
     }
 
-    /**
-     * Faz a Luna falar (ou anunciar via leitor nativo TalkBack) e, ao concluir a leitura completa,
-     * abre o microfone para ouvir o usuário, SEM corte prematuro de áudio nem conflito de AudioFocus.
-     */
     private void lunaFalarEChamarReconhecimentoVoz(final String textoVisual, final String textoParaFalar, final int requestCodeVoz, final String promptMicrofone) {
-        if (tvResultado != null) {
-            if (textoVisual != null && !textoVisual.trim().isEmpty()) {
-                tvResultado.setText(textoVisual.startsWith("🔊") || textoVisual.startsWith("🌙") || textoVisual.startsWith("📖") || textoVisual.startsWith("💳") || textoVisual.startsWith("🗑️") || textoVisual.startsWith("➖") ? textoVisual : "🔊 " + textoVisual);
-            } else {
-                tvResultado.setText("🔊 " + textoParaFalar);
-            }
-            tvResultado.setContentDescription(textoParaFalar);
-        }
+        atualizarPainelEFalar(
+                (textoVisual != null && !textoVisual.trim().isEmpty()) ? textoVisual : textoParaFalar,
+                textoParaFalar
+        );
 
         // Salvaguarda Universal de Acessibilidade:
-        // Se a Luna NÃO foi chamada pelo usuário (sessão conversacional inativa),
-        // o usuário NÃO deve ser atrapalhado! A leitura deve ser feita exclusivamente pelo
-        // leitor de tela nativo do sistema (TalkBack) e o microfone JAMAIS deve abrir sozinho!
+        // Se o usuário NÃO acionou o microfone explicitamente, o microfone JAMAIS abre sozinho
+        // e toda a leitura permanece 100% sob controle do leitor de tela do sistema.
         if (!sessaoConversacionalLunaAtiva) {
-            falar(textoParaFalar);
             return;
         }
 
@@ -6333,157 +6244,28 @@ public class MainActivity extends Activity {
             runnableTimeoutLuna = null;
         }
 
-        final boolean[] jaDisparou = new boolean[]{false};
-        final Runnable acaoAbrirVoz = new Runnable() {
+        final int len = (textoParaFalar != null) ? textoParaFalar.length() : 20;
+        long delayEstimado;
+        if (len <= 85) {
+            delayEstimado = Math.max(1200L, (long) len * 30L + 600L);
+        } else {
+            delayEstimado = Math.max(4000L, (long) len * 90L + 5000L);
+            delayEstimado = Math.min(300000L, delayEstimado);
+        }
+
+        runnableTimeoutLuna = new Runnable() {
             @Override
             public void run() {
-                // Proteção fundamental: NUNCA abrir o microfone enquanto a Luna ainda estiver falando!
-                // Isso evita corte de áudio na leitura de cardápio e microfonia com alto-falante.
-                boolean falandoAgora = false;
-                try {
-                    falandoAgora = ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking();
-                } catch (Exception ignored) {
-                }
-                if (falandoAgora) {
-                    handlerLuna.postDelayed(this, 500L);
-                    return;
-                }
-                if (!jaDisparou[0]) {
-                    jaDisparou[0] = true;
-                    if (runnableTimeoutLuna != null) {
-                        handlerLuna.removeCallbacks(runnableTimeoutLuna);
-                        runnableTimeoutLuna = null;
-                    }
-                    iniciarReconhecimentoVoz(requestCodeVoz, promptMicrofone);
-                }
+                runnableTimeoutLuna = null;
+                iniciarReconhecimentoVoz(requestCodeVoz, promptMicrofone);
             }
         };
-
-        final int len = (textoParaFalar != null) ? textoParaFalar.length() : 20;
-
-        if (ttsLunaPronto && ttsLuna != null && !modoSilenciosoSalaoAtivo) {
-            final String utteranceId = "LUNA_FALA_" + requestCodeVoz + "_" + System.currentTimeMillis();
-            try {
-                ttsLuna.setSpeechRate(velocidadeFalaLuna);
-            } catch (Exception ignored) {
-            }
-
-            ttsLuna.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                @Override
-                public void onStart(String id) {
-                }
-
-                @Override
-                public void onDone(final String id) {
-                    if (utteranceId.equals(id)) {
-                        // Aguarda 250ms após o término real do sintetizador para naturalidade
-                        handlerLuna.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                acaoAbrirVoz.run();
-                            }
-                        }, 250L);
-                    }
-                }
-
-                @Override
-                public void onError(final String id) {
-                    if (utteranceId.equals(id)) {
-                        handlerLuna.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                acaoAbrirVoz.run();
-                            }
-                        }, 500L);
-                    }
-                }
-
-                @Override
-                public void onError(String id, int errorCode) {
-                    onError(id);
-                }
-            });
-
-            // Timeout de salvaguarda inteligente:
-            // Para comandos conversacionais curtos (len <= 85), o microfone abre rapidamente (< 3.5s).
-            // Para leituras extensas (como o CARDÁPIO COMPLETO de 12 a 17 itens), o tempo necessário é de 40s a 90s;
-            // dessa forma, calculamos taxa realista de fala (~95ms/char) com margem segura de até 5 minutos,
-            // e caso o timeout chegue enquanto ela ainda estiver falando, a checagem 'isSpeaking()' impede qualquer corte.
-            long delayEstimado;
-            if (len <= 85) {
-                delayEstimado = Math.max(1400L, (long) len * 35L + 800L);
-            } else {
-                delayEstimado = Math.max(4500L, (long) len * 95L + 6000L);
-                delayEstimado = Math.min(300000L, delayEstimado);
-            }
-
-            runnableTimeoutLuna = new Runnable() {
-                @Override
-                public void run() {
-                    boolean falando = false;
-                    try {
-                        falando = ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking();
-                    } catch (Exception ignored) {
-                    }
-                    if (falando) {
-                        handlerLuna.postDelayed(this, 1000L);
-                        return;
-                    }
-                    acaoAbrirVoz.run();
-                }
-            };
-            handlerLuna.postDelayed(runnableTimeoutLuna, delayEstimado);
-
-            try {
-                Bundle params = new Bundle();
-                params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
-                ttsLuna.speak(textoParaFalar, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
-            } catch (Exception ignored) {
-            }
-        } else {
-            // Se o motor TTS não estiver pronto, utiliza anúncio nativo de acessibilidade
-            if (tvResultado != null) {
-                tvResultado.announceForAccessibility(textoParaFalar);
-            }
-            long delayEstimado;
-            if (len <= 85) {
-                delayEstimado = Math.max(1200L, (long) len * 30L + 600L);
-            } else {
-                delayEstimado = Math.max(4000L, (long) len * 90L + 5000L);
-                delayEstimado = Math.min(300000L, delayEstimado);
-            }
-            runnableTimeoutLuna = new Runnable() {
-                @Override
-                public void run() {
-                    acaoAbrirVoz.run();
-                }
-            };
-            handlerLuna.postDelayed(runnableTimeoutLuna, delayEstimado);
-        }
+        handlerLuna.postDelayed(runnableTimeoutLuna, delayEstimado);
     }
 
     private void falar(String texto) {
         if (texto == null || texto.trim().isEmpty()) return;
-        if (tvResultado != null) {
-            tvResultado.setContentDescription(texto);
-            tvResultado.announceForAccessibility(texto);
-        } else if (accessibilityManager != null && accessibilityManager.isEnabled()) {
-            try {
-                AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_ANNOUNCEMENT);
-                event.setClassName(getClass().getName());
-                event.setPackageName(getPackageName());
-                event.getText().add(texto);
-                accessibilityManager.sendAccessibilityEvent(event);
-            } catch (Exception ignored) {
-            }
-        }
-        // Se o TalkBack já está lendo ou Modo Silencioso no Salão está ativo, não fala no alto-falante
-        if (deveFalarEmAltoFalante(isTalkBackAtivo(), modoSilenciosoSalaoAtivo) && ttsLunaPronto && ttsLuna != null) {
-            try {
-                ttsLuna.speak(texto, TextToSpeech.QUEUE_ADD, null, null);
-            } catch (Exception ignored) {
-            }
-        }
+        atualizarPainelEFalar(texto, texto);
     }
 
     private int dpParaPx(float dp) {
@@ -6523,7 +6305,6 @@ public class MainActivity extends Activity {
                 }
                 scrollPrincipal.smoothScrollTo(0, Math.max(0, y - dpParaPx(8)));
                 if (focarNoAlvo) {
-                    alvo.requestFocus();
                     alvo.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
                 }
             }
@@ -6571,24 +6352,6 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    private void atualizarBotoesPrivacidadeEVelocidade() {
-        if (btnModoSilenciosoSalao != null) {
-            btnModoSilenciosoSalao.setText(obterRotuloModoSilencioso(modoSilenciosoSalaoAtivo));
-            btnModoSilenciosoSalao.setContentDescription(
-                    modoSilenciosoSalaoAtivo
-                            ? "Modo Silencioso no Salão ativado. Voz em alto-falante silenciada para privacidade. Toque duas vezes para reativar a voz."
-                            : "Modo Silencioso no Salão desativado. Voz da Luna ativa no alto-falante. Toque duas vezes para ativar o modo silencioso."
-            );
-        }
-        if (btnVelocidadeLuna != null) {
-            String rotuloVel = obterRotuloVelocidadeLuna(velocidadeFalaLuna);
-            btnVelocidadeLuna.setText("⚡ Voz Luna: " + rotuloVel);
-            btnVelocidadeLuna.setContentDescription(
-                    "Velocidade da voz da assistente Luna: " + rotuloVel + ". Toque duas vezes para alternar entre Normal, Rápida e Turbo."
-            );
-        }
-    }
-
     private void atualizarCartaoChegadaGpsSenha(int totalUnidades) {
         if (tvStatusChegadaGpsSenha == null) return;
         String nomeLocal = obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado);
@@ -6597,11 +6360,11 @@ public class MainActivity extends Activity {
         tvStatusChegadaGpsSenha.setContentDescription(textoCartao);
         if (btnLiberarPreparoGps != null) {
             if (totalUnidades <= 0) {
-                btnLiberarPreparoGps.setText("📍 Cheguei no Bar: Liberar Preparo com Senha");
+                btnLiberarPreparoGps.setText("Cheguei no Bar: Liberar Preparo com Senha");
             } else if (preparoLiberadoViaGps) {
-                btnLiberarPreparoGps.setText("✅ Preparo Liberado na Mesa • Senha " + senhaEntregaAtual);
+                btnLiberarPreparoGps.setText("Preparo Liberado na Mesa • Senha " + senhaEntregaAtual);
             } else {
-                btnLiberarPreparoGps.setText("📍 Cheguei no Bar: Liberar Senha " + senhaEntregaAtual);
+                btnLiberarPreparoGps.setText("Cheguei no Bar: Liberar Senha " + senhaEntregaAtual);
             }
         }
     }
@@ -6610,39 +6373,11 @@ public class MainActivity extends Activity {
         String catLimpa = (categoria == null || categoria.trim().isEmpty()) ? "Cardápio" : categoria.trim();
         int qtdSegura = Math.max(0, qtdItens);
         String contagem = qtdSegura == 1 ? "1 item" : (qtdSegura + " itens");
-        return "🍽️ " + catLimpa.toUpperCase(new Locale("pt", "BR")) + " (" + contagem + ")";
+        return catLimpa.toUpperCase(new Locale("pt", "BR")) + " (" + contagem + ")";
     }
 
     static boolean usaSubcabecalhosAcessiveisNoCardapio() {
         return true;
-    }
-
-    static boolean deveFalarEmAltoFalante(boolean talkBackAtivo, boolean modoSilenciosoSalao) {
-        return !talkBackAtivo && !modoSilenciosoSalao;
-    }
-
-    static float proximaVelocidadeLuna(float atual) {
-        if (atual < 1.10f) {
-            return 1.18f;
-        } else if (atual < 1.35f) {
-            return 1.45f;
-        } else {
-            return 1.0f;
-        }
-    }
-
-    static String obterRotuloVelocidadeLuna(float velocidade) {
-        if (velocidade < 1.10f) {
-            return "Normal (1.0x)";
-        } else if (velocidade < 1.35f) {
-            return "Rápida (1.2x)";
-        } else {
-            return "Turbo (1.45x)";
-        }
-    }
-
-    static String obterRotuloModoSilencioso(boolean ativo) {
-        return ativo ? "🤫 Modo Salão: Silencioso" : "🔇 Modo Salão: Voz Ativa";
     }
 
     static String formatarCartaoChegadaGpsSenha(int totalItens, String senhaCurta, boolean preparoLiberadoGps, String nomeLocal) {
@@ -6652,9 +6387,9 @@ public class MainActivity extends Activity {
             return "Pedido Antecipado (Antes de Sair): Monte sua comanda para gerar sua Senha Curta e liberar o preparo na chegada pelo GPS, sem QR Code e sem fila.";
         }
         if (preparoLiberadoGps) {
-            return "✅ Chegada GPS confirmada em " + localSeguro + " • Preparo LIBERADO! Senha Curta na Mesa: " + senhaSegura + " (informe ao garçom, sem QR Code e sem fila).";
+            return "Chegada GPS confirmada em " + localSeguro + " • Preparo liberado. Senha Curta na Mesa: " + senhaSegura + " (informe ao garçom, sem QR Code e sem fila).";
         }
-        return "🔑 Senha Curta na Mesa: " + senhaSegura + " • Pedido Antecipado pronto em " + localSeguro + ". Ao chegar, libere o preparo pelo GPS sem QR Code e sem fila.";
+        return "Senha Curta na Mesa: " + senhaSegura + " • Pedido Antecipado pronto em " + localSeguro + ". Ao chegar, libere o preparo pelo GPS sem QR Code e sem fila.";
     }
 
     static String formatarSeloConfortoEstabelecimento(int decibeis, String nivelRuido) {
@@ -6668,13 +6403,6 @@ public class MainActivity extends Activity {
         if (runnableTimeoutLuna != null) {
             handlerLuna.removeCallbacks(runnableTimeoutLuna);
             runnableTimeoutLuna = null;
-        }
-        if (ttsLuna != null) {
-            try {
-                ttsLuna.stop();
-                ttsLuna.shutdown();
-            } catch (Exception ignored) {
-            }
         }
     }
 }
