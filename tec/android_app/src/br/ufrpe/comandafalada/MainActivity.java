@@ -11,8 +11,11 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -23,9 +26,12 @@ import android.os.Looper;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -333,6 +339,17 @@ public class MainActivity extends Activity {
     private Button btnCaso1;
     private Button btnCaso2;
     private Button btnCaso3;
+    private View secaoLocais;
+    private View secaoCardapio;
+    private View secaoComanda;
+    private View secaoPagamento;
+    private Button btnNavLocais;
+    private Button btnNavCardapio;
+    private Button btnNavComanda;
+    private Button btnNavPagar;
+    private TextView tvDockResumoComanda;
+    private Button btnDockComanda;
+    private Button btnDockPagar;
 
     private AccessibilityManager accessibilityManager;
     private TextToSpeech ttsLuna;
@@ -413,6 +430,17 @@ public class MainActivity extends Activity {
         btnCaso1 = findViewById(R.id.btnCaso1);
         btnCaso2 = findViewById(R.id.btnCaso2);
         btnCaso3 = findViewById(R.id.btnCaso3);
+        secaoLocais = findViewById(R.id.secaoLocais);
+        secaoCardapio = findViewById(R.id.secaoCardapio);
+        secaoComanda = findViewById(R.id.secaoComanda);
+        secaoPagamento = findViewById(R.id.secaoPagamento);
+        btnNavLocais = findViewById(R.id.btnNavLocais);
+        btnNavCardapio = findViewById(R.id.btnNavCardapio);
+        btnNavComanda = findViewById(R.id.btnNavComanda);
+        btnNavPagar = findViewById(R.id.btnNavPagar);
+        tvDockResumoComanda = findViewById(R.id.tvDockResumoComanda);
+        btnDockComanda = findViewById(R.id.btnDockComanda);
+        btnDockPagar = findViewById(R.id.btnDockPagar);
 
         accessibilityManager = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
         bancoDados = new ComandaBancoDadosHelper(this);
@@ -645,6 +673,96 @@ public class MainActivity extends Activity {
                 executarCaso3();
             }
         });
+
+        // Atalhos da barra de navegação rápida por seções (1 toque para TalkBack e uso visual)
+        if (btnNavLocais != null) {
+            btnNavLocais.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    rolarSuavementeParaView(secaoLocais != null ? secaoLocais : containerEstabelecimentos, false);
+                }
+            });
+        }
+        if (btnNavCardapio != null) {
+            btnNavCardapio.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    rolarSuavementeParaView(tvTituloCardapio != null ? tvTituloCardapio : secaoCardapio, true);
+                }
+            });
+        }
+        if (btnNavComanda != null) {
+            btnNavComanda.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    rolarSuavementeParaView(secaoComanda != null ? secaoComanda : tvResumoComanda, false);
+                    if (tvResumoComanda != null) {
+                        tvResumoComanda.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                    }
+                }
+            });
+        }
+        if (btnNavPagar != null) {
+            btnNavPagar.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    rolarSuavementeParaView(secaoPagamento != null ? secaoPagamento : btnPagarBanco, false);
+                    if (btnPagarBanco != null) {
+                        btnPagarBanco.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                    }
+                }
+            });
+        }
+
+        // Atalhos da barra inferior fixa da comanda (Sticky Bottom Dock)
+        if (btnDockComanda != null) {
+            btnDockComanda.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    rolarSuavementeParaView(secaoComanda != null ? secaoComanda : tvResumoComanda, false);
+                }
+            });
+        }
+        if (btnDockPagar != null) {
+            btnDockPagar.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sessaoConversacionalLunaAtiva = false;
+                    if (ultimoSubtotalCentavos > 0) {
+                        acaoPagarComandaNosBancos();
+                    } else {
+                        rolarSuavementeParaView(tvTituloCardapio != null ? tvTituloCardapio : secaoCardapio, true);
+                        String msg = "Sua comanda está vazia. Escolha um item do cardápio para somar e pagar com Pix.";
+                        atualizarPainelEFalar(msg, msg);
+                    }
+                }
+            });
+        }
+
+        // Ação de pesquisa direta pelo teclado virtual (imeOptions="actionSearch")
+        if (etBuscaQualquerBar != null) {
+            etBuscaQualquerBar.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+                @Override
+                public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                    if (actionId == EditorInfo.IME_ACTION_SEARCH
+                            || actionId == EditorInfo.IME_ACTION_DONE
+                            || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
+                        sessaoConversacionalLunaAtiva = false;
+                        String consulta = etBuscaQualquerBar.getText().toString().trim();
+                        if (!consulta.isEmpty()) {
+                            localizarQualquerBarComCardapio(consulta);
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+            });
+        }
 
         atualizarRotulosFiltros();
         renderizarListaEstabelecimentos();
@@ -3545,7 +3663,9 @@ public class MainActivity extends Activity {
             btnEst.setTextSize(13.5f);
             btnEst.setTypeface(null, selecionado ? Typeface.BOLD : Typeface.NORMAL);
             btnEst.setTextColor(Color.WHITE);
-            btnEst.setBackgroundColor(selecionado ? Color.parseColor("#1D4ED8") : Color.parseColor("#1E293B"));
+            btnEst.setMinHeight(dpParaPx(54));
+            String corBordaEst = selecionado ? "#FACC15" : obterCorHexConfortoAcustico(est.decibeisMedio);
+            aplicarEstiloCartaoBotao(btnEst, selecionado ? "#1E40AF" : "#16223C", corBordaEst, 12f);
 
             String prefixo = selecionado ? "✅ [CARDÁPIO ABERTO] " : "🏪 ";
             String textoBotao = prefixo + est.nome + "\n" +
@@ -3581,7 +3701,9 @@ public class MainActivity extends Activity {
             btnMaps.setText("📍\nMaps");
             btnMaps.setTextSize(12f);
             btnMaps.setTextColor(Color.WHITE);
-            btnMaps.setBackgroundColor(Color.parseColor("#B45309"));
+            btnMaps.setPadding(20, 16, 20, 16);
+            btnMaps.setMinHeight(dpParaPx(54));
+            aplicarEstiloCartaoBotao(btnMaps, "#92400E", "#FBBF24", 12f);
             btnMaps.setContentDescription("Abrir " + est.nome + " de " + est.cidade + " no Google Maps");
             LinearLayout.LayoutParams lpMaps = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -3606,7 +3728,8 @@ public class MainActivity extends Activity {
             btnMostrarTodos.setAllCaps(false);
             btnMostrarTodos.setText("Mostrar todos os " + visiveis.size() + " estabelecimentos (ou use o filtro de cidade)");
             btnMostrarTodos.setTextColor(Color.WHITE);
-            btnMostrarTodos.setBackgroundColor(Color.parseColor("#334155"));
+            btnMostrarTodos.setMinHeight(dpParaPx(50));
+            aplicarEstiloCartaoBotao(btnMostrarTodos, "#1E293B", "#475569", 12f);
             btnMostrarTodos.setPadding(24, 20, 24, 20);
             btnMostrarTodos.setContentDescription("Mostrar todos os " + visiveis.size() + " estabelecimentos na lista. Toque duas vezes para expandir.");
             btnMostrarTodos.setOnClickListener(new View.OnClickListener() {
@@ -3665,16 +3788,7 @@ public class MainActivity extends Activity {
     }
 
     private void rolarParaCardapioEAbrirJanelaCompleta() {
-        if (scrollPrincipal != null && tvTituloCardapio != null) {
-            scrollPrincipal.post(new Runnable() {
-                @Override
-                public void run() {
-                    scrollPrincipal.smoothScrollTo(0, tvTituloCardapio.getTop());
-                    tvTituloCardapio.requestFocus();
-                    tvTituloCardapio.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
-                }
-            });
-        }
+        rolarSuavementeParaView(tvTituloCardapio, true);
         abrirDialogoCardapioCompletoInterativo();
     }
 
@@ -3812,7 +3926,13 @@ public class MainActivity extends Activity {
             btnAdd.setTextSize(14f);
             btnAdd.setTextColor(Color.WHITE);
             btnAdd.setTypeface(null, qtdAtual > 0 ? Typeface.BOLD : Typeface.NORMAL);
-            btnAdd.setBackgroundColor(qtdAtual > 0 ? Color.parseColor("#047857") : Color.parseColor("#334155"));
+            btnAdd.setMinHeight(dpParaPx(54));
+            aplicarEstiloCartaoBotao(
+                    btnAdd,
+                    qtdAtual > 0 ? "#166534" : "#16223C",
+                    qtdAtual > 0 ? "#4ADE80" : "#38507A",
+                    12f
+            );
 
             String badgeQtd = qtdAtual > 0 ? (" [" + qtdAtual + "x na comanda]") : "";
             btnAdd.setText("➕ Item " + (i + 1) + ": " + item.nome + " — " + item.formatarPreco() + "\n   Seção: " + item.categoria + badgeQtd);
@@ -3842,7 +3962,9 @@ public class MainActivity extends Activity {
                 btnRem.setText("➖ 1");
                 btnRem.setTextSize(14f);
                 btnRem.setTextColor(Color.WHITE);
-                btnRem.setBackgroundColor(Color.parseColor("#991B1B"));
+                btnRem.setPadding(20, 16, 20, 16);
+                btnRem.setMinHeight(dpParaPx(54));
+                aplicarEstiloCartaoBotao(btnRem, "#991B1B", "#F87171", 12f);
                 btnRem.setContentDescription("Remover uma unidade de " + item.nome + " da comanda");
                 LinearLayout.LayoutParams lpRem = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -3935,7 +4057,8 @@ public class MainActivity extends Activity {
             sb.append("Toque nos pratos ou bebidas do cardápio acima ou fale seu pedido para a IA somar!");
             tvResumoComanda.setText(sb.toString());
             tvResumoComanda.setContentDescription("Comanda vazia em " + estabelecimentoSelecionado.nome + ". Toque nos itens do cardápio acima para escolher.");
-            btnPagarBanco.setText("🏦 COPIAR PIX E ABRIR APP DO BANCO NO CELULAR");
+            btnPagarBanco.setText("🏦 Copiar Pix e Abrir App do Banco");
+            atualizarBarraInferiorFixa(0, 0);
             return;
         }
 
@@ -3971,7 +4094,8 @@ public class MainActivity extends Activity {
                         ". Soma total pela IA: " + formatarMoedaCentavos(ultimoTotalCentavos) +
                         ". Senha de entrega: " + senhaEntregaAtual + "."
         );
-        btnPagarBanco.setText("🏦 PAGAR " + formatarMoedaCentavos(ultimoTotalCentavos) + " NO APP DO SEU BANCO");
+        btnPagarBanco.setText("🏦 Pagar " + formatarMoedaCentavos(ultimoTotalCentavos) + " no App do Banco");
+        atualizarBarraInferiorFixa(totalUnidades, ultimoTotalCentavos);
     }
 
     /**
@@ -4294,7 +4418,9 @@ public class MainActivity extends Activity {
             btnBanco.setText("📲 Pagar com " + banco.nomeBanco + " (Copiar Pix e Abrir)");
             btnBanco.setTextSize(14f);
             btnBanco.setTextColor(Color.WHITE);
-            btnBanco.setBackgroundColor(Color.parseColor("#0F766E"));
+            btnBanco.setPadding(24, 18, 24, 18);
+            btnBanco.setMinHeight(dpParaPx(52));
+            aplicarEstiloCartaoBotao(btnBanco, "#166534", "#4ADE80", 12f);
             btnBanco.setContentDescription(
                     "Pagar com o aplicativo " + banco.nomeBanco + " instalado no seu celular. Copia o código Pix automaticamente e abre o banco."
             );
@@ -4509,14 +4635,7 @@ public class MainActivity extends Activity {
                 "\n\nOuvindo sua escolha no microfone da Luna (diga o número ou o nome)...";
 
         // Rola suavemente até a lista de estabelecimentos sem abrir janelas modais bloqueantes
-        if (scrollPrincipal != null && containerEstabelecimentos != null) {
-            scrollPrincipal.post(new Runnable() {
-                @Override
-                public void run() {
-                    scrollPrincipal.smoothScrollTo(0, containerEstabelecimentos.getTop());
-                }
-            });
-        }
+        rolarSuavementeParaView(containerEstabelecimentos, false);
 
         // Faz a Luna falar os bares e, ao terminar a fala completa, abre o microfone para o usuário responder:
         lunaFalarEChamarReconhecimentoVoz(
@@ -4564,16 +4683,7 @@ public class MainActivity extends Activity {
                 "\n\nOuvindo o seu pedido no microfone da Luna após a conclusão da leitura...";
 
         // Rola a tela até o cardápio e move o foco de acessibilidade para anunciar o novo estabelecimento
-        if (scrollPrincipal != null && tvTituloCardapio != null) {
-            scrollPrincipal.post(new Runnable() {
-                @Override
-                public void run() {
-                    scrollPrincipal.smoothScrollTo(0, tvTituloCardapio.getTop());
-                    tvTituloCardapio.requestFocus();
-                    tvTituloCardapio.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
-                }
-            });
-        }
+        rolarSuavementeParaView(tvTituloCardapio, true);
 
         // Faz a Luna falar o cardápio completo e abrir o microfone após a leitura:
         lunaFalarEChamarReconhecimentoVoz(visual, fala, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu pedido (número ou prato)...");
@@ -5122,14 +5232,7 @@ public class MainActivity extends Activity {
             opcoes[i + 2] = (i + 1) + ". " + e.nome + " (" + e.cidade + "/" + e.uf + ") — " + e.tipo;
         }
 
-        if (scrollPrincipal != null && containerEstabelecimentos != null) {
-            scrollPrincipal.post(new Runnable() {
-                @Override
-                public void run() {
-                    scrollPrincipal.smoothScrollTo(0, containerEstabelecimentos.getTop());
-                }
-            });
-        }
+        rolarSuavementeParaView(containerEstabelecimentos, false);
 
         lunaFalarEChamarReconhecimentoVoz(
                 resumoVisual,
@@ -5724,14 +5827,7 @@ public class MainActivity extends Activity {
         }
 
         // Rola suavemente até o cardápio na tela principal sem abrir diálogo modal bloqueante
-        if (scrollPrincipal != null && tvTituloCardapio != null) {
-            scrollPrincipal.post(new Runnable() {
-                @Override
-                public void run() {
-                    scrollPrincipal.smoothScrollTo(0, tvTituloCardapio.getTop());
-                }
-            });
-        }
+        rolarSuavementeParaView(tvTituloCardapio, false);
 
         StringBuilder sbItens = new StringBuilder();
         StringBuilder sbFalaItens = new StringBuilder();
@@ -6292,6 +6388,91 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    private int dpParaPx(float dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    private void aplicarEstiloCartaoBotao(Button btn, String hexFundo, String hexBorda, float raioDp) {
+        if (btn == null) return;
+        GradientDrawable forma = new GradientDrawable();
+        forma.setShape(GradientDrawable.RECTANGLE);
+        forma.setColor(Color.parseColor(hexFundo));
+        forma.setCornerRadius(dpParaPx(raioDp));
+        forma.setStroke(dpParaPx(1.5f), Color.parseColor(hexBorda));
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(Color.parseColor("#40FFFFFF")),
+                forma,
+                null
+        );
+        btn.setBackground(ripple);
+    }
+
+    private void rolarSuavementeParaView(final View alvo, final boolean focarNoAlvo) {
+        if (scrollPrincipal == null || alvo == null) return;
+        scrollPrincipal.post(new Runnable() {
+            @Override
+            public void run() {
+                int y = 0;
+                View atual = alvo;
+                while (atual != null && atual != scrollPrincipal) {
+                    y += atual.getTop();
+                    ViewParent pai = atual.getParent();
+                    if (pai instanceof View && pai != scrollPrincipal) {
+                        atual = (View) pai;
+                    } else {
+                        break;
+                    }
+                }
+                scrollPrincipal.smoothScrollTo(0, Math.max(0, y - dpParaPx(8)));
+                if (focarNoAlvo) {
+                    alvo.requestFocus();
+                    alvo.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                }
+            }
+        });
+    }
+
+    private void atualizarBarraInferiorFixa(int totalUnidades, int totalCentavos) {
+        if (tvDockResumoComanda == null) return;
+        String textoResumo = formatarResumoBarraInferior(totalUnidades, totalCentavos, tetoGastosCentavos);
+        tvDockResumoComanda.setText(textoResumo);
+        boolean acimaTeto = totalUnidades > 0 && totalCentavos > tetoGastosCentavos;
+        tvDockResumoComanda.setTextColor(Color.parseColor(acimaTeto ? "#FCA5A5" : "#FACC15"));
+        String descItens = totalUnidades == 1 ? "1 item" : (totalUnidades + " itens");
+        tvDockResumoComanda.setContentDescription(
+                "Resumo fixo da comanda: " + descItens + ", total " + formatarMoedaCentavos(totalCentavos) +
+                        (acimaTeto ? ". Atenção: ultrapassou o teto de gastos." : ".")
+        );
+        if (btnDockPagar != null) {
+            btnDockPagar.setText(totalUnidades > 0 ? "Pagar " + formatarMoedaCentavos(totalCentavos) : "Pagar Pix");
+        }
+    }
+
+    static String formatarResumoBarraInferior(int totalItens, int totalCentavos, int tetoCentavos) {
+        int qtdSegura = Math.max(0, totalItens);
+        int centavosSeguro = Math.max(0, totalCentavos);
+        String rotuloItens = qtdSegura == 1 ? "1 item" : (qtdSegura + " itens");
+        String valorFmt = formatarMoedaCentavos(centavosSeguro);
+        if (qtdSegura > 0 && tetoCentavos > 0 && centavosSeguro > tetoCentavos) {
+            return "Comanda: " + rotuloItens + " • " + valorFmt + " (Acima do teto)";
+        }
+        return "Comanda: " + rotuloItens + " • " + valorFmt;
+    }
+
+    static String obterCorHexConfortoAcustico(int decibeis) {
+        if (decibeis <= 62) {
+            return "#166534"; // Verde AAA (7.13:1) - Conforto acústico silencioso
+        } else if (decibeis <= 74) {
+            return "#92400E"; // Âmbar escuro AAA (7.08:1) - Som moderado
+        } else {
+            return "#991B1B"; // Vermelho escuro AAA (8.09:1) - Ambiente agitado
+        }
+    }
+
+    static boolean usaCartoesArredondadosDinamicos() {
+        return true;
     }
 
     @Override

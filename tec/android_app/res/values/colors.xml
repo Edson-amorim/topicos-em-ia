@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Superfícies Dark High-Contrast (Material 3 + WCAG 2.1 AAA) -->
+    <color name="cf_bg_canvas">#0B1120</color>
+    <color name="cf_bg_header_top">#172554</color>
+    <color name="cf_bg_header_bottom">#0F172A</color>
+    <color name="cf_bg_card">#111C33</color>
+    <color name="cf_bg_card_elevated">#16223C</color>
+    <color name="cf_bg_status">#132347</color>
+    <color name="cf_bg_dock">#0F172A</color>
+
+    <!-- Bordas e Divisores -->
+    <color name="cf_border_subtle">#263B5E</color>
+    <color name="cf_border_strong">#475569</color>
+    <color name="cf_border_focus">#FACC15</color>
+
+    <!-- Tipografia de Alto Contraste -->
+    <color name="cf_text_primary">#F8FAFC</color>
+    <color name="cf_text_secondary">#CBD5E1</color>
+    <color name="cf_text_accent_gold">#FACC15</color>
+    <color name="cf_text_accent_sky">#38BDF8</color>
+    <color name="cf_text_accent_green">#4ADE80</color>
+    <color name="cf_text_status">#FEF08A</color>
+
+    <!-- Botões Semânticos (Todos >= 7.0:1 WCAG 2.1 AAA com texto #FFFFFF) -->
+    <color name="cf_btn_luna">#5B21B6</color>
+    <color name="cf_btn_luna_border">#A78BFA</color>
+    <color name="cf_btn_sucesso">#166534</color>
+    <color name="cf_btn_sucesso_border">#4ADE80</color>
+    <color name="cf_btn_primario">#1E40AF</color>
+    <color name="cf_btn_primario_border">#60A5FA</color>
+    <color name="cf_btn_maps">#92400E</color>
+    <color name="cf_btn_maps_border">#FBBF24</color>
+    <color name="cf_btn_secundario">#1E293B</color>
+    <color name="cf_btn_secundario_border">#475569</color>
+    <color name="cf_btn_perigo">#991B1B</color>
+    <color name="cf_btn_perigo_border">#F87171</color>
+    <color name="cf_btn_tab">#16223C</color>
+    <color name="cf_btn_tab_border">#3B82F6</color>
+
+    <!-- Ripple feedback -->
+    <color name="cf_ripple_light">#40FFFFFF</color>
+</resources>

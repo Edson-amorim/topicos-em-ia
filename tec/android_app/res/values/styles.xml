@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ComandaFalada" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/cf_bg_canvas</item>
+        <item name="android:statusBarColor">@color/cf_bg_header_top</item>
+        <item name="android:navigationBarColor">@color/cf_bg_dock</item>
+        <item name="android:colorPrimary">@color/cf_btn_luna</item>
+        <item name="android:colorPrimaryDark">@color/cf_bg_canvas</item>
+        <item name="android:colorAccent">@color/cf_text_accent_gold</item>
+        <item name="android:textColorPrimary">@color/cf_text_primary</item>
+        <item name="android:textColorSecondary">@color/cf_text_secondary</item>
+    </style>
+</resources>

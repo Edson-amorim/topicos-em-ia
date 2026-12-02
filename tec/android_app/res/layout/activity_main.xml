@@ -1,520 +1,854 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/scrollPrincipal"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="14dp"
-    android:background="#0F172A">
+    android:orientation="vertical"
+    android:background="@color/cf_bg_canvas"
+    android:fitsSystemWindows="true">
 
+    <ScrollView
+        android:id="@+id/scrollPrincipal"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Cabeçalho Principal Hero com Identidade Visual Acessível -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_header_hero"
+                android:padding="14dp"
+                android:layout_marginBottom="10dp">
+
+                <ImageView
+                    android:id="@+id/ivIconeApp"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:src="@mipmap/ic_launcher"
+                    android:contentDescription="Ícone do Comanda Falada: símbolo universal da acessibilidade no topo e pessoas com e sem deficiência segurando juntas um cardápio aberto."
+                    android:layout_marginEnd="12dp" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvTitulo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Comanda Falada · Passo à Frente"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_accent_gold"
+                        android:contentDescription="Aplicativo Comanda Falada, Passo à Frente. Estabelecimentos para comer e consumir com filtro por Região, Estado, Cidade e Categoria, integração com Google Maps, soma pela IA e pagamento Pix nos bancos." />
+
+                    <TextView
+                        android:id="@+id/tvSubtitulo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Cardápios acessíveis por voz, Google Maps e Pix"
+                        android:textSize="13sp"
+                        android:textColor="@color/cf_text_secondary"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Barra de Navegação Rápida por Seções (Salto em 1 toque para TalkBack e toque) -->
+            <LinearLayout
+                android:id="@+id/barraNavegacaoRapida"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="10dp">
+
+                <Button
+                    android:id="@+id/btnNavLocais"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Locais"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_tab"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:contentDescription="Ir para a seção 1: Localização, filtros e lista de estabelecimentos"
+                    android:layout_marginEnd="4dp" />
+
+                <Button
+                    android:id="@+id/btnNavCardapio"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Cardápio"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_tab"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:contentDescription="Ir para a seção 2: Cardápio completo do estabelecimento selecionado"
+                    android:layout_marginEnd="4dp" />
+
+                <Button
+                    android:id="@+id/btnNavComanda"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Comanda"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_tab"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:contentDescription="Ir para a seção 3: Resumo da comanda e soma automática da IA"
+                    android:layout_marginEnd="4dp" />
+
+                <Button
+                    android:id="@+id/btnNavPagar"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Pagar"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_tab"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:contentDescription="Ir para a seção 4: Pagamento Pix nos bancos do celular" />
+            </LinearLayout>
+
+            <!-- Painel de Status em Tempo Real (Live Region para TalkBack) -->
+            <TextView
+                android:id="@+id/tvResultado"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_status"
+                android:padding="14dp"
+                android:text="Filtre por cidade, use sua localização atual ou fale com a Luna para escolher um estabelecimento."
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="2dp"
+                android:textColor="@color/cf_text_status"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:accessibilityLiveRegion="polite"
+                android:contentDescription="Painel de status do Comanda Falada. Filtre por Região, Estado e Cidade, abra no Google Maps ou escolha um estabelecimento abaixo."
+                android:layout_marginBottom="10dp" />
+
+            <!-- Ação Principal de Destaque: Assistente de Voz Luna -->
+            <Button
+                android:id="@+id/btnComandoVozGeral"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="62dp"
+                android:textAllCaps="false"
+                android:text="🎙️ Solicitar Ajuda da Luna (Escolher Meu Bar)"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/cf_text_primary"
+                android:background="@drawable/bg_btn_luna"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:contentDescription="Botão Solicitar Ajuda da Luna. Toque duas vezes para a assistente listar os estabelecimentos disponíveis, perguntar em qual bar você está e confirmar seu atendimento antes de abrir o cardápio."
+                android:layout_marginBottom="14dp" />
+
+            <!-- ====================================================================== -->
+            <!-- SEÇÃO 1: LOCALIZAÇÃO, BUSCA, FILTROS E ESTABELECIMENTOS                -->
+            <!-- ====================================================================== -->
+            <LinearLayout
+                android:id="@+id/secaoLocais"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_secao"
+                android:padding="14dp"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:id="@+id/tvTituloLocais"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="1. Localização, Busca e Filtros"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_accent_sky"
+                    android:accessibilityHeading="true"
+                    android:layout_marginBottom="10dp" />
+
+                <!-- Botão GPS / IA em destaque -->
+                <Button
+                    android:id="@+id/btnLocalizacaoAtual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="54dp"
+                    android:textAllCaps="false"
+                    android:text="📍 Minha Localização Atual (GPS / IA)"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_sucesso"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:contentDescription="Botão Minha Localização Atual. Toque duas vezes para obter sua localização via GPS e IA, filtrando automaticamente os estabelecimentos da sua cidade."
+                    android:layout_marginBottom="10dp" />
+
+                <!-- Campo de Busca com ação Search no teclado -->
+                <EditText
+                    android:id="@+id/etBuscaQualquerBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:hint="Buscar restaurante, bar, pizzaria, padaria ou cidade..."
+                    android:textColor="@color/cf_text_primary"
+                    android:textColorHint="@color/cf_text_secondary"
+                    android:textSize="15sp"
+                    android:background="@drawable/bg_input_busca"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
+                    android:singleLine="true"
+                    android:inputType="text"
+                    android:imeOptions="actionSearch"
+                    android:contentDescription="Caixa de texto para localizar qualquer estabelecimento para comer ou visitar com cardápio disponível"
+                    android:layout_marginBottom="8dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="10dp">
+
+                    <Button
+                        android:id="@+id/btnLocalizarBarTexto"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🔎 Localizar Cardápio"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_primario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/btnBuscarVozLocal"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🎤 Localizar por Voz"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_luna"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:layout_marginStart="2dp" />
+                </LinearLayout>
+
+                <!-- Grade 2x2 de Filtros (reduz rolagem vertical e melhora organização) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
+
+                    <Button
+                        android:id="@+id/btnFiltroRegiao"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🗺️ Região: Todas"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/btnFiltroEstado"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🏳️ Estado: Todos"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:layout_marginStart="2dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
+
+                    <Button
+                        android:id="@+id/btnFiltroCidade"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🏙️ Cidade: Todas"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/btnFiltroCategoria"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🍽️ Categoria: Todas"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:layout_marginStart="2dp" />
+                </LinearLayout>
+
+                <!-- Filtro Acústico e Limpar Filtros -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="10dp">
+
+                    <Button
+                        android:id="@+id/btnFiltroAcustico"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="50dp"
+                        android:textAllCaps="false"
+                        android:text="🔉 Conforto Acústico"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_primario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/btnFiltroTodos"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="50dp"
+                        android:textAllCaps="false"
+                        android:text="🔄 Limpar Filtros"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:layout_marginStart="2dp" />
+                </LinearLayout>
+
+                <!-- Integração Google Maps -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
+
+                    <Button
+                        android:id="@+id/btnGoogleMapsRota"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="📍 Rota no Maps"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_maps"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:contentDescription="Abrir rota no Google Maps para o estabelecimento selecionado"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/btnGoogleMapsExplorar"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🗺️ Explorar no Maps"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_maps"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:contentDescription="Ver bares e restaurantes da cidade no Google Maps"
+                        android:layout_marginStart="2dp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnImportarBarDoMaps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:textAllCaps="false"
+                    android:text="📲 Abrir Cardápio de Local do Google Maps"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_maps"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Abrir cardápio de qualquer estabelecimento aberto ou compartilhado pelo Google Maps"
+                    android:layout_marginBottom="12dp" />
+
+                <!-- Lista dinâmica de Estabelecimentos -->
+                <LinearLayout
+                    android:id="@+id/containerEstabelecimentos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- ====================================================================== -->
+            <!-- SEÇÃO 2: CARDÁPIO COMPLETO E INTERATIVO                                -->
+            <!-- ====================================================================== -->
+            <LinearLayout
+                android:id="@+id/secaoCardapio"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_secao"
+                android:padding="14dp"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:id="@+id/tvTituloCardapio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="2. Cardápio Completo do Estabelecimento"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_accent_gold"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:accessibilityHeading="true"
+                    android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/btnAbrirCardapioPopUp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="54dp"
+                    android:textAllCaps="false"
+                    android:text="📖 Abrir Cardápio em Lista Rápida (100% dos Itens)"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_primario"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Abrir janela com todos os itens do cardápio completo deste estabelecimento para escolher rapidamente com o TalkBack"
+                    android:layout_marginBottom="8dp" />
+
+                <Button
+                    android:id="@+id/btnPedirPorVoz"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="54dp"
+                    android:textAllCaps="false"
+                    android:text="🎙️ Falar Pedido para a IA Somar na Comanda"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_luna"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:layout_marginBottom="8dp" />
+
+                <Button
+                    android:id="@+id/btnCadastrarItemBanco"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="50dp"
+                    android:textAllCaps="false"
+                    android:text="➕ Cadastrar Novo Prato ou Bebida (SQLite)"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Cadastrar um novo prato, lanche ou bebida com preço no banco de dados SQLite deste estabelecimento"
+                    android:layout_marginBottom="12dp" />
+
+                <!-- Lista dinâmica de Itens do Cardápio -->
+                <LinearLayout
+                    android:id="@+id/containerCardapio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- ====================================================================== -->
+            <!-- SEÇÃO 3: SUA COMANDA E SOMA AUTOMÁTICA DA IA                           -->
+            <!-- ====================================================================== -->
+            <LinearLayout
+                android:id="@+id/secaoComanda"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_secao"
+                android:padding="14dp"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:id="@+id/tvTituloComanda"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="3. Sua Comanda e Soma da IA"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_accent_green"
+                    android:accessibilityHeading="true"
+                    android:layout_marginBottom="10dp" />
+
+                <TextView
+                    android:id="@+id/tvResumoComanda"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card_resumo"
+                    android:padding="14dp"
+                    android:text="Sua comanda está vazia. Toque nos itens do cardápio acima para adicionar."
+                    android:textSize="15sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/cf_text_primary"
+                    android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/btnTaxaServico"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="54dp"
+                    android:textAllCaps="false"
+                    android:text="💁 10% do Garçom: Desativado (Toque para alternar)"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Pergunta: Deseja adicionar os dez por cento de taxa de serviço na soma da comanda? Toque duas vezes para escolher Sim ou Não."
+                    android:layout_marginBottom="8dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
+
+                    <Button
+                        android:id="@+id/btnOuvirComanda"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🔊 Ouvir Soma"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_primario"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:layout_marginEnd="4dp" />
+
+                    <Button
+                        android:id="@+id/btnAlterarTeto"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🎯 Teto: R$ 100"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="2dp" />
+
+                    <Button
+                        android:id="@+id/btnLimparComanda"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="🗑️ Limpar"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_perigo"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:layout_marginStart="4dp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnHistoricoBanco"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:textAllCaps="false"
+                    android:text="🗄️ Histórico de Comandas (SQLite)"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Abrir o Banco de Dados SQLite para salvar a comanda atual no histórico ou ouvir o histórico de todas as comandas salvas no celular" />
+            </LinearLayout>
+
+            <!-- ====================================================================== -->
+            <!-- SEÇÃO 4: PAGAMENTO PIX NOS BANCOS DO CELULAR                           -->
+            <!-- ====================================================================== -->
+            <LinearLayout
+                android:id="@+id/secaoPagamento"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_secao"
+                android:padding="14dp"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:id="@+id/tvTituloPagamento"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="4. Pagamento Pix nos Bancos do Celular"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_accent_gold"
+                    android:accessibilityHeading="true"
+                    android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/btnPagarBanco"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="62dp"
+                    android:textAllCaps="false"
+                    android:text="🏦 Copiar Pix e Abrir App do Banco"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_sucesso"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:layout_marginBottom="10dp" />
+
+                <LinearLayout
+                    android:id="@+id/containerBancosInstalados"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- ====================================================================== -->
+            <!-- SEÇÃO 5: CASOS DE DEMONSTRAÇÃO ACADÊMICA (AI4GOOD · UFRPE)             -->
+            <!-- ====================================================================== -->
+            <LinearLayout
+                android:id="@+id/secaoCasosTeste"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_secao"
+                android:padding="14dp"
+                android:layout_marginBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tvTituloCasosTeste"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="5. Demonstração Acadêmica (AI4Good · UFRPE)"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_secondary"
+                    android:accessibilityHeading="true"
+                    android:layout_marginBottom="8dp" />
+
+                <Button
+                    android:id="@+id/btnCaso1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Caso 1: Buscar Bar com Conforto Acústico"
+                    android:textSize="14sp"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:layout_marginBottom="6dp" />
+
+                <Button
+                    android:id="@+id/btnCaso2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Caso 2: Pedido Caldinho + Suco (R$ 22,00) e Pix"
+                    android:textSize="14sp"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:layout_marginBottom="6dp" />
+
+                <Button
+                    android:id="@+id/btnCaso3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Caso 3: Testar Ruído de Bar (Onde a IA Erra)"
+                    android:textSize="14sp"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ====================================================================== -->
+    <!-- BARRA INFERIOR FIXA DA COMANDA (STICKY BOTTOM DOCK · PADRÃO MERCADO)   -->
+    <!-- ====================================================================== -->
     <LinearLayout
+        android:id="@+id/dockComandaFixa"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_dock_inferior"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
 
-        <!-- Cabeçalho Principal com Ícone de Acessibilidade e Inclusão -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="#1E293B"
-            android:padding="14dp"
-            android:layout_marginBottom="12dp">
-
-            <ImageView
-                android:id="@+id/ivIconeApp"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:src="@mipmap/ic_launcher"
-                android:contentDescription="Ícone do Comanda Falada: símbolo universal da acessibilidade no topo e pessoas com e sem deficiência segurando juntas um cardápio aberto."
-                android:layout_marginEnd="12dp" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvTitulo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="🍽️ Comanda Falada · Passo à Frente"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:textColor="#FACC15"
-                    android:contentDescription="Aplicativo Comanda Falada, Passo à Frente. Estabelecimentos para comer e consumir com filtro por Região, Estado, Cidade e Categoria, integração com Google Maps, soma pela IA e pagamento nos bancos." />
-
-                <TextView
-                    android:id="@+id/tvSubtitulo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Locais p/ Comer + Filtros + Maps + Soma IA + Bancos"
-                    android:textSize="13sp"
-                    android:textColor="#E2E8F0"
-                    android:layout_marginTop="4dp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Painel de Voz / Status em Tempo Real (Leitura Nativa Imediata) -->
         <TextView
-            android:id="@+id/tvResultado"
-            android:layout_width="match_parent"
+            android:id="@+id/tvDockResumoComanda"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="#172554"
-            android:padding="12dp"
-            android:text="🔊 Filtre por Região, Estado e Cidade, abra no Google Maps ou escolha um Bar abaixo."
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="#FEF08A"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:contentDescription="Comanda Falada. Filtre por Região, Estado e Cidade, abra no Google Maps ou escolha um estabelecimento abaixo."
-            android:layout_marginBottom="10dp" />
-
-        <!-- BOTÃO MESTRE DE CONTROLE TOTAL POR VOZ (MODELO 3 - INTENT PARSER ON-DEVICE) -->
-        <Button
-            android:id="@+id/btnComandoVozGeral"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="60dp"
-            android:text="🎙️ Solicitar Ajuda da Luna (Escolher Meu Bar)"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#7C3AED"
-            android:contentDescription="Botão Solicitar Ajuda da Luna. Toque duas vezes para a assistente listar os estabelecimentos disponíveis, perguntar em qual bar você está e confirmar seu atendimento antes de abrir o cardápio."
-            android:layout_marginBottom="14dp" />
-
-        <!-- SEÇÃO 1: FILTROS POR REGIÃO, ESTADO, CIDADE E GOOGLE MAPS -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="1. LOCALIZAÇÃO ATUAL (GPS / IA) E FILTROS DE CIDADE:"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#38BDF8"
-            android:layout_marginBottom="8dp" />
-
-        <!-- BOTÃO DE LOCALIZAÇÃO ATUAL POR GPS / IA -->
-        <Button
-            android:id="@+id/btnLocalizacaoAtual"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="54dp"
-            android:text="📍 Minha Localização Atual (GPS / IA)"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#059669"
-            android:contentDescription="Botão Minha Localização Atual. Toque duas vezes para obter sua localização via GPS e IA, filtrando automaticamente os estabelecimentos da sua cidade."
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnFiltroRegiao"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:text="🗺️ Filtrar por Região: Todas as Regiões"
+            android:layout_weight="1"
+            android:text="Comanda: 0 itens • R$ 0,00"
             android:textSize="14sp"
             android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#1E3A8A"
-            android:layout_marginBottom="6dp" />
+            android:textColor="@color/cf_text_accent_gold"
+            android:contentDescription="Resumo fixo da comanda: zero itens, total zero reais."
+            android:layout_marginEnd="8dp" />
 
         <Button
-            android:id="@+id/btnFiltroEstado"
-            android:layout_width="match_parent"
+            android:id="@+id/btnDockComanda"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:text="🏳️ Filtrar por Estado (UF): Todos os Estados"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#0F766E"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnFiltroCidade"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:text="🏙️ Filtrar por Cidade: Todas as Cidades"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#047857"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnFiltroCategoria"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:text="🍽️ Filtrar por Categoria: Todas as Categorias"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#7E22CE"
-            android:layout_marginBottom="8dp" />
-
-        <!-- Botões de Integração Direta com o Google Maps -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="8dp">
-
-            <Button
-                android:id="@+id/btnGoogleMapsRota"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="54dp"
-                android:text="📍 Rota no Google Maps p/ Este Bar"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#B45309"
-                android:layout_marginEnd="4dp" />
-
-            <Button
-                android:id="@+id/btnGoogleMapsExplorar"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="54dp"
-                android:text="🗺️ Ver Bares da Cidade no Maps"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#D97706"
-                android:layout_marginStart="4dp" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnImportarBarDoMaps"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:text="📲 Abrir Cardápio de Bar Vindo do Google Maps"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#7C2D12"
-            android:contentDescription="Abrir cardápio de qualquer bar aberto ou compartilhado pelo Google Maps"
-            android:layout_marginBottom="8dp" />
-
-        <!-- Caixa de Busca para Localizar Qualquer Estabelecimento / Cidade -->
-        <EditText
-            android:id="@+id/etBuscaQualquerBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:hint="Digite qualquer restaurante, padaria, pizzaria, café, museu ou cidade..."
-            android:textColor="#FFFFFF"
-            android:textColorHint="#94A3B8"
-            android:background="#1E293B"
-            android:padding="12dp"
-            android:singleLine="true"
-            android:inputType="text"
-            android:contentDescription="Caixa de texto para localizar qualquer estabelecimento para comer ou visitar com cardápio disponível"
-            android:layout_marginBottom="6dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="8dp">
-
-            <Button
-                android:id="@+id/btnLocalizarBarTexto"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="54dp"
-                android:text="🔎 Localizar Local / Cardápio"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#0284C7"
-                android:layout_marginEnd="4dp" />
-
-            <Button
-                android:id="@+id/btnBuscarVozLocal"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="54dp"
-                android:text="🎤 Localizar por Voz"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#6D28D9"
-                android:layout_marginStart="4dp" />
-        </LinearLayout>
-
-        <!-- Filtros Acústicos e Mostrar Todos -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="10dp">
-
-            <Button
-                android:id="@+id/btnFiltroAcustico"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="50dp"
-                android:text="🔉 Só Conforto Acústico"
-                android:textSize="13sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#0369A1"
-                android:layout_marginEnd="4dp" />
-
-            <Button
-                android:id="@+id/btnFiltroTodos"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="50dp"
-                android:text="🔄 Limpar Filtros"
-                android:textSize="13sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#334155"
-                android:layout_marginStart="4dp" />
-        </LinearLayout>
-
-        <!-- Lista dinâmica de Bares e Restaurantes -->
-        <LinearLayout
-            android:id="@+id/containerEstabelecimentos"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="16dp" />
-
-        <!-- SEÇÃO 2: CARDÁPIO COMPLETO E INTERATIVO DO LOCAL SELECIONADO -->
-        <TextView
-            android:id="@+id/tvTituloCardapio"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="2. CARDÁPIO COMPLETO DO ESTABELECIMENTO:"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            android:textColor="#FACC15"
-            android:focusable="true"
-            android:focusableInTouchMode="true"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnAbrirCardapioPopUp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="54dp"
-            android:text="📖 Abrir Cardápio Completo em Lista Rápida (100% dos Itens)"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#1D4ED8"
-            android:contentDescription="Abrir janela com todos os itens do cardápio completo deste estabelecimento para escolher rapidamente com o TalkBack"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnPedirPorVoz"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="54dp"
-            android:text="🎙️ Falar Pedido para a IA Somar na Comanda"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#0F766E"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnCadastrarItemBanco"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="50dp"
-            android:text="➕ Cadastrar Novo Prato / Bebida no Banco de Dados (SQLite)"
+            android:minHeight="48dp"
+            android:textAllCaps="false"
+            android:text="Ver Comanda"
             android:textSize="13sp"
             android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#7C3AED"
-            android:contentDescription="Cadastrar um novo prato, lanche ou bebida com preço no banco de dados SQLite deste estabelecimento"
-            android:layout_marginBottom="8dp" />
-
-        <!-- Lista dinâmica de Itens do Cardápio -->
-        <LinearLayout
-            android:id="@+id/containerCardapio"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="16dp" />
-
-        <!-- SEÇÃO 3: SOMA DA COMANDA PELA IA -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="3. SUA COMANDA E SOMA AUTOMÁTICA DA IA:"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            android:textColor="#4ADE80"
-            android:layout_marginBottom="6dp" />
-
-        <TextView
-            android:id="@+id/tvResumoComanda"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#1E293B"
-            android:padding="14dp"
-            android:text="Sua comanda está vazia. Toque nos itens do cardápio acima para adicionar."
-            android:textSize="15sp"
-            android:textColor="#F8FAFC"
-            android:layout_marginBottom="8dp" />
+            android:textColor="@color/cf_text_primary"
+            android:background="@drawable/bg_btn_primario"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:contentDescription="Ir para o resumo completo da comanda"
+            android:layout_marginEnd="6dp" />
 
         <Button
-            android:id="@+id/btnTaxaServico"
-            android:layout_width="match_parent"
+            android:id="@+id/btnDockPagar"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="54dp"
-            android:text="💁 Deseja adicionar os 10% do garçom? (Atual: Não)"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#0F766E"
-            android:contentDescription="Pergunta: Deseja adicionar os dez por cento de taxa de serviço na soma da comanda? Toque duas vezes para escolher Sim ou Não."
-            android:layout_marginBottom="8dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="10dp">
-
-            <Button
-                android:id="@+id/btnOuvirComanda"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="52dp"
-                android:text="🔊 Ouvir Soma"
-                android:textSize="14sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#1D4ED8"
-                android:layout_marginEnd="4dp" />
-
-            <Button
-                android:id="@+id/btnAlterarTeto"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="52dp"
-                android:text="🎯 Teto: R$ 100"
-                android:textSize="14sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#4338CA"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="4dp" />
-
-            <Button
-                android:id="@+id/btnLimparComanda"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="52dp"
-                android:text="🗑️ Limpar"
-                android:textSize="14sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#991B1B"
-                android:layout_marginStart="4dp" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnHistoricoBanco"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="52dp"
-            android:text="🗄️ Banco de Dados SQLite: Salvar / Ouvir Histórico de Comandas"
+            android:minHeight="48dp"
+            android:textAllCaps="false"
+            android:text="Pagar Pix"
             android:textSize="13sp"
             android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#0369A1"
-            android:contentDescription="Abrir o Banco de Dados SQLite para salvar a comanda atual no histórico ou ouvir o histórico de todas as comandas salvas no celular"
-            android:layout_marginBottom="10dp" />
-
-        <!-- SEÇÃO 4: BOTÃO PARA PAGAR NOS BANCOS INSTALADOS NO CELULAR -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="4. PAGAMENTO PIX NOS BANCOS DO SEU CELULAR:"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            android:textColor="#FACC15"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnPagarBanco"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="64dp"
-            android:text="🏦 COPIAR PIX E ABRIR APP DO BANCO NO CELULAR"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#15803D"
-            android:layout_marginBottom="8dp" />
-
-        <LinearLayout
-            android:id="@+id/containerBancosInstalados"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="18dp" />
-
-        <!-- SEÇÃO 5: ATALHOS DOS 3 CASOS DE DEMONSTRAÇÃO DA DISCIPLINA (TEC.MD) -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="5. CASOS DE TESTE DA DISCIPLINA (AI4GOOD):"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="#94A3B8"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnCaso1"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Caso 1: Buscar Bar com Conforto Acústico"
-            android:textSize="14sp"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#334155"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnCaso2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Caso 2: Pedido Caldinho + Suco (R$ 22,00) e Pix"
-            android:textSize="14sp"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#334155"
-            android:layout_marginBottom="6dp" />
-
-        <Button
-            android:id="@+id/btnCaso3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Caso 3: Testar Ruído de Bar (Onde a IA Erra)"
-            android:textSize="14sp"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#334155"
-            android:layout_marginBottom="16dp" />
-
+            android:textColor="@color/cf_text_primary"
+            android:background="@drawable/bg_btn_sucesso"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:contentDescription="Pagar a comanda atual via Pix no banco do celular" />
     </LinearLayout>
-</ScrollView>
+
+</LinearLayout>

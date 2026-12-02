@@ -32,3 +32,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "`n>>> [TESTE 5] EXECUTANDO SUÍTE TDD ESTABILIDADE ANTI-CRASH / ANTI-ANR..."
 & "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.EstabilidadeAntiCrashTddTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "`n>>> [TESTE 6] EXECUTANDO SUÍTE TDD LAYOUT COMPETITIVO, WCAG 2.1 AAA E INTEGRIDADE..."
+& "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.LayoutAcessibilidadeCompetitivoTddTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
