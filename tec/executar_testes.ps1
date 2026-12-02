@@ -28,3 +28,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "`n>>> [TESTE 4] EXECUTANDO SUÍTE TDD POP-UP AVISO GOOGLE MAPS..."
 & "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.PopupAvisoGoogleMapsTddTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "`n>>> [TESTE 5] EXECUTANDO SUÍTE TDD ESTABILIDADE ANTI-CRASH / ANTI-ANR..."
+& "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.EstabilidadeAntiCrashTddTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

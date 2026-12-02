@@ -57,5 +57,21 @@ Write-Host "[6/6] Assinando APK com apksigner..."
 # Copiar para o destino final em tec/
 Copy-Item "$appDir\build\bin\comanda-falada.apk" "C:\topicos-em-ia\tec\comanda-falada.apk" -Force
 
+# Cópia obrigatória para o Google Drive (raiz para instalar no celular e pasta do projeto para compartilhar)
+$driveRaiz = "G:\Meu Drive"
+if (Test-Path $driveRaiz) {
+    Copy-Item "C:\topicos-em-ia\tec\comanda-falada.apk" "$driveRaiz\comanda-falada.apk" -Force
+    Write-Host ">>> APK copiado para o Google Drive (raiz): $driveRaiz\comanda-falada.apk"
+
+    $drivePastaProjeto = "$driveRaiz\Comanda Falada"
+    if (-not (Test-Path $drivePastaProjeto)) {
+        New-Item -ItemType Directory -Force -Path $drivePastaProjeto | Out-Null
+    }
+    Copy-Item "C:\topicos-em-ia\tec\comanda-falada.apk" "$drivePastaProjeto\comanda-falada.apk" -Force
+    Write-Host ">>> APK copiado para o Google Drive (pasta compartilhável): $drivePastaProjeto\comanda-falada.apk"
+} else {
+    Write-Warning "Google Drive ($driveRaiz) não encontrado neste momento. Verifique se o Google Drive para computador está montado."
+}
+
 Write-Host ">>> APK gerado com sucesso em: C:\topicos-em-ia\tec\comanda-falada.apk"
 Get-Item "C:\topicos-em-ia\tec\comanda-falada.apk" | Select-Object Name, Length, LastWriteTime

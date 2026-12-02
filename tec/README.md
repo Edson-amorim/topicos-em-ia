@@ -16,9 +16,9 @@ Este diretório contém a implementação demonstrável do **Comanda Falada · P
 - `comanda-falada.apk`: Aplicativo demonstrativo compilado para dispositivos Android.
 - `android_app/`: Código-fonte da aplicação Android (layout acessível e Text-to-Speech).
 - `compilar_apk.ps1`: Script PowerShell autônomo de compilação do APK usando o Android SDK.
-- `executar_testes.ps1`: Script PowerShell que compila e executa todas as suítes de testes automatizados (`TesteGeralCompleto`, `LunaTempoAcessibilidadeTest`, `CardapioEstabelecimentoTddTest` e `PopupAvisoGoogleMapsTddTest`).
+- `executar_testes.ps1`: Script PowerShell que compila e executa todas as suítes de testes automatizados (`TesteGeralCompleto`, `LunaTempoAcessibilidadeTest`, `CardapioEstabelecimentoTddTest`, `PopupAvisoGoogleMapsTddTest` e `EstabilidadeAntiCrashTddTest`).
 
-## Política de TDD Obrigatório, Qualidade Multi-Cidade e Handoff
+## Política de TDD Obrigatório, Qualidade Multi-Cidade, Google Drive e Handoff
 
 Antes de trabalhar neste projeto, visite e leia `AGENTS.md`, `HANDOFF.md` e este `tec/README.md`.
 
@@ -26,7 +26,7 @@ Toda correção de bug ou nova funcionalidade no aplicativo Comanda Falada segue
 
 1. **Red (Vermelho):** escrever primeiro o teste automatizado que reproduz o bug ou especifica a nova regra e comprovar que ele falha antes de alterar o código de produção.
 2. **Green (Verde):** corrigir o problema diretamente no componente compartilhado (verificando sempre se o bug ocorre também em outras cidades e categorias) até que todos os testes passem.
-3. **Refactor e Build:** refatorar mantendo a clareza, recompilar o APK com `compilar_apk.ps1` e validar novamente com `executar_testes.ps1`.
+3. **Refactor, Build e Google Drive Obrigatório:** refatorar mantendo a clareza, recompilar o APK com `compilar_apk.ps1` (que copia automaticamente o APK para `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`) e validar novamente com `executar_testes.ps1`.
 4. **Handoff Obrigatório:** quando a janela de conversa estiver grande, atualizar obrigatoriamente `HANDOFF.md` com o estado completo do projeto antes de continuar ou encerrar.
 
 ### Como executar a bateria completa de testes

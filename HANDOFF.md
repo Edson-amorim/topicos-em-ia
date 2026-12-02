@@ -5,7 +5,7 @@
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v9.6 (Pop-up Acessível do Google Maps + Cardápios Únicos Multi-Cidade + TDD Obrigatório + Handoff Obrigatório) — Adicionado pop-up acessível (`AlertDialog` compatível com TalkBack, sem roubo de foco no `onResume` e sem abrir microfone sozinho) informando na abertura do app que o Comanda Falada só tem acesso a cardápios de estabelecimentos disponíveis no Google Maps, com botões "Entendi" e "Abrir Google Maps". Mantidas todas as correções multi-cidade de cardápios únicos (0 clones em 16 cidades das 5 regiões do Brasil + São Lourenço da Mata), sincronização de seleção após filtros, limpeza de comanda e migração SQLite v4 (`VERSAO_BANCO = 4`). Bateria completa com 224/224 testes aprovados (115 em `TesteGeralCompleto`, 34 em `LunaTempoAcessibilidadeTest`, 64 em `CardapioEstabelecimentoTddTest` e 11 na nova suíte TDD `PopupAvisoGoogleMapsTddTest`). Regras permanentes de visita obrigatória aos arquivos, TDD obrigatório, auditoria multi-cidade e handoff obrigatório quando a janela estiver grande registradas em `AGENTS.md`, `HANDOFF.md` e `tec/README.md`.**  
+**Status Atual:** **APK Android v9.7 (Estabilidade Anti-Crash / Anti-ANR + Pop-up Acessível Google Maps + Cardápios Únicos Multi-Cidade + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório) — Corrigidas as causas de crash e travamento ("O Comanda Falada parou de funcionar") na abertura e uso do app: eliminadas as 140+ transações SQLite separadas na Main Thread (agora em transação única em lote + WAL + `onDowngrade` + fallback `try/catch`), priorizado o classificador Haversine offline (0ms) antes de `Geocoder` síncrono de rede, limitado o lote inicial de renderização sem filtro de cidade (35 cards com botão acessível para expandir), adicionadas proteções contra `BadTokenException`, `NullPointerException`, `StringIndexOutOfBoundsException` e falhas de TTS, e incrementado `versionCode=10` (`versionName=9.7`). Script `tec/compilar_apk.ps1` atualizado para copiar obrigatoriamente o APK para `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`. Bateria completa com 237/237 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest` e 13 `EstabilidadeAntiCrashTddTest`).**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
 
 ---
@@ -16,10 +16,21 @@
 2. **TDD Obrigatório (Red -> Green -> Refactor):** Toda correção de bug ou nova funcionalidade deve começar escrevendo testes automatizados que falham antes da implementação, depois aplicar a correção no componente, validar com `tec/executar_testes.ps1` (exit code 0) e recompilar o APK via `tec/compilar_apk.ps1` antes de commitar.
 3. **Auditoria Multi-Cidade no Componente:** Sempre verificar se um bug reportado em uma cidade também ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado, cobrindo o cenário em `CardapioEstabelecimentoTddTest.java`.
 4. **Handoff Obrigatório Quando a Janela Estiver Grande:** Sempre que a janela de conversa ficar extensa, atualizar obrigatoriamente este arquivo `C:\topicos-em-ia\HANDOFF.md` com o estado atual completo (alterações, testes, APK, commit e próximo passo) e avisar o usuário para compactar (`/compact`) ou abrir uma nova sessão.
+5. **Publicação Obrigatória do APK no Google Drive:** Toda compilação do APK via `tec/compilar_apk.ps1` copia automaticamente `comanda-falada.apk` para `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk` para compartilhamento e instalação no celular.
 
 ---
 
-## 0.0 Versão 9.6 (01/12/2026): Pop-up Acessível de Aviso sobre Cardápios do Google Maps e Regra de Handoff Obrigatório
+## 0.0 Versão 9.7 (01/12/2026): Correção Anti-Crash / Anti-ANR e Publicação Obrigatória no Google Drive
+
+- **Problema Reportado:** O aplicativo apresentou erro informando que "o Comanda Falada parou de funcionar", além da solicitação para manter o APK atualizado obrigatoriamente no Google Drive para compartilhar e instalar no celular.
+- **Causas de Crash e ANR Identificadas e Corrigidas com TDD (`EstabilidadeAntiCrashTddTest.java` — 13/13 aprovados):**
+  1. **140+ transações SQLite síncronas no `onCreate()`:** `popularEcossistemaCompletoNaLista` passou a salvar em uma única transação em lote (`sincronizarCatalogoNoBanco`), `carregarGrafoNacionalDeBares()` monta o catálogo em memória sem transações redundantes, `ComandaBancoDadosHelper` ativou WAL e implementou `onDowngrade`, e `inicializarCatalogoESessaoComBancoSQLite()` ganhou proteção `try/catch` com fallback em memória.
+  2. **Travamento da Main Thread no `Geocoder.getFromLocation`:** `EngineIALocalizacao.classificarCoordenadas` agora executa primeiro o classificador Haversine on-device (0 ms, offline) para coordenadas dentro de 35 km dos centróides conhecidos, evitando bloqueio de rede na abertura do app.
+  3. **Sobrecarga de UI/TalkBack com 164 cards (492 Views) no `onCreate()`:** `renderizarListaEstabelecimentos` agora limita a renderização inicial sem filtro de cidade a 35 estabelecimentos com botão acessível para expandir todos (quando há filtro de cidade, exibe todos os locais da cidade).
+  4. **Exceções de ciclo de vida, nulos e TTS:** proteção contra `BadTokenException` em `AlertDialog`, null-checks via `obterNomeEstabelecimentoSeguro`, proteção contra `StringIndexOutOfBoundsException` em `capitalizarFrase`, proteção `try/catch` em chamadas ao `TextToSpeech` e incremento de `versionCode="10"` (`versionName="9.7"`) no `AndroidManifest.xml`.
+- **Google Drive Obrigatório:** `tec/compilar_apk.ps1` copia automaticamente o APK para `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.
+
+## 0.0.1 Versão 9.6 (01/12/2026): Pop-up Acessível de Aviso sobre Cardápios do Google Maps e Regra de Handoff Obrigatório
 
 - **Pop-up Acessível (`MainActivity.java`):**
   - Exibido uma vez ao abrir o aplicativo normalmente (não bloqueia quando o app é aberto diretamente por compartilhamento do Google Maps).
@@ -537,7 +548,8 @@ Lembre-se das regras obrigatórias:
 1. TDD obrigatório (Red -> Green -> Refactor) em toda correção de bug ou nova funcionalidade, validando com tec/executar_testes.ps1;
 2. Sempre auditar se um bug reportado em uma cidade ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado;
 3. Handoff obrigatório: sempre atualizar HANDOFF.md quando a janela de conversa estiver grande e avisar o usuário;
-4. Acessibilidade total para leitor de telas (NVDA e TalkBack) nas respostas e no aplicativo;
-5. Commits com nome "Edson Amorim" e e-mail "edsoninformatica28br@gmail.com".
+4. Google Drive obrigatório: toda compilação do APK (tec/compilar_apk.ps1) deve manter o APK sincronizado em G:\Meu Drive\comanda-falada.apk e G:\Meu Drive\Comanda Falada\comanda-falada.apk;
+5. Acessibilidade total para leitor de telas (NVDA e TalkBack) nas respostas e no aplicativo;
+6. Commits com nome "Edson Amorim" e e-mail "edsoninformatica28br@gmail.com".
 Me confirme que visitou os arquivos e me pergunte qual será o nosso próximo passo!
 ```

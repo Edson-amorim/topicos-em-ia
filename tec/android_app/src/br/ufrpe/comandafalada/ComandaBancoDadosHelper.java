@@ -78,6 +78,10 @@ public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
 
     public ComandaBancoDadosHelper(Context context) {
         super(context, NOME_BANCO, null, VERSAO_BANCO);
+        try {
+            setWriteAheadLoggingEnabled(true);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -156,6 +160,15 @@ public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
                 db.delete("cardapio_itens", null, null);
             } catch (Exception ignored) {
             }
+        }
+        onCreate(db);
+    }
+
+    @Override
+    public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        try {
+            db.delete("cardapio_itens", null, null);
+        } catch (Exception ignored) {
         }
         onCreate(db);
     }

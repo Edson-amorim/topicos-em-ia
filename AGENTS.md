@@ -23,9 +23,13 @@
    - Sempre que a janela de conversa/contexto ficar grande (muitas interações, leitura de arquivos extensos ou múltiplas tarefas concluídas), atualizar obrigatoriamente o arquivo `HANDOFF.md` antes de encerrar ou sugerir continuação.
    - O `HANDOFF.md` deve conter o estado atual do código e do APK, os bugs corrigidos, os resultados das suítes de testes, o último commit enviado ao GitHub e o prompt pronto para iniciar a próxima sessão sem perda de contexto.
    - Avisar o usuário de forma clara que o `HANDOFF.md` foi atualizado e recomendar usar `/compact` ou abrir uma nova conversa.
-5. **Acessibilidade para Leitor de Telas:**
+5. **Publicação Obrigatória do APK no Google Drive:**
+   - Toda vez que o aplicativo Android for compilado (`tec/compilar_apk.ps1`), o APK atualizado (`comanda-falada.apk`) deve ser copiado obrigatoriamente para o Google Drive do aluno para instalação no celular e compartilhamento:
+     - `G:\Meu Drive\comanda-falada.apk`
+     - `G:\Meu Drive\Comanda Falada\comanda-falada.apk`
+6. **Acessibilidade para Leitor de Telas:**
    - Fornecer respostas claras, diretas e bem estruturadas em texto (sem depender de emojis ou representações puramente visuais).
    - Evitar depender de diagramas complexos ou tabelas sem contexto claro, sempre oferecendo explicação textual acessível para NVDA e TalkBack.
    - Descrever de forma objetiva o que foi criado, alterado ou executado no terminal.
-6. **Configuração do Git:**
+7. **Configuração do Git:**
    - Utilizar o nome `Edson Amorim` e o e-mail `edsoninformatica28br@gmail.com` nos commits do repositório.

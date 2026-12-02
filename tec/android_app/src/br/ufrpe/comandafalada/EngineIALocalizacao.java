@@ -189,11 +189,44 @@ public class EngineIALocalizacao {
     }
 
     /**
+     * Indica se a classificação deve priorizar o classificador Haversine on-device (0 ms, offline)
+     * antes de tentar Geocoder de rede na Main Thread, evitando travamento (ANR) na abertura do app.
+     */
+    public static boolean devePriorizarHaversineOffline(double menorDistanciaKm) {
+        return menorDistanciaKm <= 35.0;
+    }
+
+    /**
      * Modelo de IA de Classificação Geoespacial: mapeia coordenadas em nome de cidade e UF
-     * com robustez total (Geocoder nativo + Classificador Haversine On-Device).
+     * com robustez total (Classificador Haversine On-Device instantâneo + Geocoder nativo como complemento).
      */
     public static ResultadoLocalizacao classificarCoordenadas(double latitude, double longitude, Context context) {
-        // 1. Tenta Geocoder Nativo se disponível
+        // 1. Classificador Preditivo Geoespacial On-Device (Haversine Distance Minimizer - 0 ms offline)
+        CidadeCentroid maisProxima = null;
+        double menorDistanciaKm = Double.MAX_VALUE;
+
+        for (CidadeCentroid c : CENTROIDES) {
+            double dist = calcularDistanciaHaversineKm(latitude, longitude, c.latitude, c.longitude);
+            if (dist < menorDistanciaKm) {
+                menorDistanciaKm = dist;
+                maisProxima = c;
+            }
+        }
+
+        if (maisProxima != null && devePriorizarHaversineOffline(menorDistanciaKm)) {
+            return new ResultadoLocalizacao(
+                    maisProxima.cidade,
+                    maisProxima.uf,
+                    maisProxima.regiao,
+                    latitude,
+                    longitude,
+                    menorDistanciaKm,
+                    "IA Geoespacial On-Device (Haversine)",
+                    true
+            );
+        }
+
+        // 2. Para regiões fora do raio de 35 km dos centróides on-device, tenta Geocoder Nativo
         if (context != null && Geocoder.isPresent()) {
             try {
                 Geocoder geocoder = new Geocoder(context, new Locale("pt", "BR"));
@@ -213,18 +246,6 @@ public class EngineIALocalizacao {
                 }
             } catch (IOException ignored) {
             } catch (Exception ignored) {
-            }
-        }
-
-        // 2. Classificador Preditivo Geoespacial On-Device (Haversine Distance Minimizer)
-        CidadeCentroid maisProxima = null;
-        double menorDistanciaKm = Double.MAX_VALUE;
-
-        for (CidadeCentroid c : CENTROIDES) {
-            double dist = calcularDistanciaHaversineKm(latitude, longitude, c.latitude, c.longitude);
-            if (dist < menorDistanciaKm) {
-                menorDistanciaKm = dist;
-                maisProxima = c;
             }
         }
 

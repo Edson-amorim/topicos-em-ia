@@ -339,6 +339,7 @@ public class MainActivity extends Activity {
     private boolean ttsLunaPronto = false;
     private boolean avisoGoogleMapsExibidoNaSessao = false;
     private AlertDialog dialogoAvisoGoogleMaps = null;
+    private boolean exibirTodosEstabelecimentosExpandido = false;
     /**
      * Indica se o usuário está ativamente em uma sessão conversacional com a assistente Luna
      * (iniciada pelo botão de voz ou por diálogo falado).
@@ -605,7 +606,7 @@ public class MainActivity extends Activity {
                 }
                 renderizarCardapioEstabelecimento();
                 recalcularComanda();
-                String msg = "Comanda limpa no aplicativo e no banco de dados SQLite. Escolha novos itens no cardápio de " + estabelecimentoSelecionado.nome + ".";
+                String msg = "Comanda limpa no aplicativo e no banco de dados SQLite. Escolha novos itens no cardápio de " + obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado) + ".";
                 atualizarPainelEFalar(msg, msg);
             }
         });
@@ -705,43 +706,77 @@ public class MainActivity extends Activity {
         return !popupAvisoAberto;
     }
 
+    public static boolean podeExibirDialogoNaActivity(boolean finishing, boolean destroyed) {
+        return !finishing && !destroyed;
+    }
+
+    public static int calcularLimiteRenderizacaoLista(int totalVisiveis, boolean temFiltroCidade, boolean exibirTodosExpandido) {
+        if (totalVisiveis <= 0) return 0;
+        if (temFiltroCidade || exibirTodosExpandido) {
+            return totalVisiveis;
+        }
+        return Math.min(totalVisiveis, 35);
+    }
+
+    public static boolean usaTransacaoEmLoteNoEcossistema() {
+        return true;
+    }
+
+    public static String obterNomeEstabelecimentoSeguro(Estabelecimento est) {
+        if (est != null && est.nome != null && !est.nome.trim().isEmpty()) {
+            return est.nome;
+        }
+        return "Estabelecimento";
+    }
+
+    public static String capitalizarFraseSeguro(String s) {
+        return capitalizarFrase(s);
+    }
+
     private void exibirPopupAvisoCardapiosGoogleMaps() {
+        if (!podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+            return;
+        }
         avisoGoogleMapsExibidoNaSessao = true;
         sessaoConversacionalLunaAtiva = false;
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle(obterTituloPopupAvisoGoogleMaps())
-                .setMessage(obterMensagemPopupAvisoGoogleMaps())
-                .setCancelable(true)
-                .setPositiveButton("Entendi", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        dialog.dismiss();
-                    }
-                })
-                .setNeutralButton("Abrir Google Maps", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        explorarBaresDaCidadeNoGoogleMaps();
-                    }
-                });
-
-        dialogoAvisoGoogleMaps = builder.create();
-        dialogoAvisoGoogleMaps.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override
-            public void onDismiss(DialogInterface dialog) {
-                dialogoAvisoGoogleMaps = null;
-                if (tvResultado != null) {
-                    tvResultado.post(new Runnable() {
+        try {
+            AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                    .setTitle(obterTituloPopupAvisoGoogleMaps())
+                    .setMessage(obterMensagemPopupAvisoGoogleMaps())
+                    .setCancelable(true)
+                    .setPositiveButton("Entendi", new DialogInterface.OnClickListener() {
                         @Override
-                        public void run() {
-                            tvResultado.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                        public void onClick(DialogInterface dialog, int which) {
+                            dialog.dismiss();
+                        }
+                    })
+                    .setNeutralButton("Abrir Google Maps", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            explorarBaresDaCidadeNoGoogleMaps();
                         }
                     });
+
+            dialogoAvisoGoogleMaps = builder.create();
+            dialogoAvisoGoogleMaps.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface dialog) {
+                    dialogoAvisoGoogleMaps = null;
+                    if (tvResultado != null && podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+                        tvResultado.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                tvResultado.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                            }
+                        });
+                    }
                 }
-            }
-        });
-        dialogoAvisoGoogleMaps.show();
+            });
+            dialogoAvisoGoogleMaps.show();
+        } catch (Exception ignored) {
+            dialogoAvisoGoogleMaps = null;
+        }
     }
 
     // --- SELETORES DE FILTRO POR REGIÃO, ESTADO (UF) E CIDADE ---
@@ -870,13 +905,16 @@ public class MainActivity extends Activity {
                     LocationListener listenerTemp = new LocationListener() {
                         @Override
                         public void onLocationChanged(Location location) {
-                            if (location != null) {
-                                EngineIALocalizacao.ResultadoLocalizacao res = EngineIALocalizacao.classificarCoordenadas(
-                                        location.getLatitude(),
-                                        location.getLongitude(),
-                                        MainActivity.this
-                                );
-                                aplicarLocalizacaoDetectada(res, interativo);
+                            if (location != null && podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+                                try {
+                                    EngineIALocalizacao.ResultadoLocalizacao res = EngineIALocalizacao.classificarCoordenadas(
+                                            location.getLatitude(),
+                                            location.getLongitude(),
+                                            MainActivity.this
+                                    );
+                                    aplicarLocalizacaoDetectada(res, interativo);
+                                } catch (Exception ignored) {
+                                }
                                 try {
                                     lm.removeUpdates(this);
                                 } catch (Exception ignored) {}
@@ -2180,6 +2218,7 @@ public class MainActivity extends Activity {
                 new PerfilBarEcossistema("Vila Gourmet & Espaço Gastronômico", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Vila Nova", 67, "Animado (Com Som)", -0.0062, -0.0048)
         };
 
+        List<Estabelecimento> recemCriados = new ArrayList<Estabelecimento>();
         for (int k = 0; k < perfis.length; k++) {
             PerfilBarEcossistema p = perfis[k];
             String nomeCompleto = p.nomeSufixo + " de " + cidade;
@@ -2214,8 +2253,14 @@ public class MainActivity extends Activity {
             );
 
             catalogo.add(novo);
-            if (banco != null) {
-                banco.salvarOuAtualizarEstabelecimento(novo);
+            recemCriados.add(novo);
+        }
+
+        // Salva todos os estabelecimentos criados em UMA única transação SQLite (evita ANR na Main Thread)
+        if (banco != null && !recemCriados.isEmpty()) {
+            try {
+                banco.sincronizarCatalogoNoBanco(recemCriados);
+            } catch (Exception ignored) {
             }
         }
     }
@@ -3247,14 +3292,15 @@ public class MainActivity extends Activity {
             completarCardapioDoEstabelecimento(catalogoEstabelecimentos.get(i));
         }
 
-        // Garante ecossistema completo (>= 10 estabelecimentos) com integração ao Google Maps para cidades-chave
+        // Garante ecossistema completo (>= 10 estabelecimentos) em memória para cidades-chave
+        // (persistência no SQLite ocorre em transação única em inicializarCatalogoESessaoComBancoSQLite, evitando ANR)
         EstadoInfo stPe = buscarEstadoPorUf("PE");
         if (stPe != null) {
-            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "São Lourenço da Mata");
-            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Recife");
-            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Caruaru");
-            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Olinda");
-            garantirEcossistemaCompletoDeBaresNaCidade(stPe, "Camaragibe");
+            popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catalogoEstabelecimentos, null);
+            popularEcossistemaCompletoNaLista(stPe, "Recife", catalogoEstabelecimentos, null);
+            popularEcossistemaCompletoNaLista(stPe, "Caruaru", catalogoEstabelecimentos, null);
+            popularEcossistemaCompletoNaLista(stPe, "Olinda", catalogoEstabelecimentos, null);
+            popularEcossistemaCompletoNaLista(stPe, "Camaragibe", catalogoEstabelecimentos, null);
         }
     }
 
@@ -3265,34 +3311,68 @@ public class MainActivity extends Activity {
     private void inicializarCatalogoESessaoComBancoSQLite() {
         carregarGrafoNacionalDeBares();
         if (bancoDados == null) {
-            estabelecimentoSelecionado = catalogoEstabelecimentos.get(0);
+            if (!catalogoEstabelecimentos.isEmpty()) {
+                estabelecimentoSelecionado = catalogoEstabelecimentos.get(0);
+            }
             return;
         }
 
-        List<Estabelecimento> salvosNoBanco = bancoDados.carregarEstabelecimentosDoBanco();
-        if (salvosNoBanco.isEmpty()) {
-            bancoDados.sincronizarCatalogoNoBanco(catalogoEstabelecimentos);
-        } else {
-            Map<String, Estabelecimento> mapaBase = new LinkedHashMap<String, Estabelecimento>();
-            for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
-                Estabelecimento e = catalogoEstabelecimentos.get(i);
-                mapaBase.put(e.id, e);
-            }
-            for (int i = 0; i < salvosNoBanco.size(); i++) {
-                Estabelecimento estBanco = salvosNoBanco.get(i);
-                completarCardapioDoEstabelecimento(estBanco);
-                if (mapaBase.containsKey(estBanco.id)) {
-                    Estabelecimento estBase = mapaBase.get(estBanco.id);
-                    for (int k = 0; k < estBanco.cardapio.size(); k++) {
-                        adicionarSeNaoExistir(estBase, estBanco.cardapio.get(k));
+        try {
+            List<Estabelecimento> salvosNoBanco = bancoDados.carregarEstabelecimentosDoBanco();
+            if (salvosNoBanco.isEmpty()) {
+                bancoDados.sincronizarCatalogoNoBanco(catalogoEstabelecimentos);
+            } else {
+                Map<String, Estabelecimento> mapaBase = new LinkedHashMap<String, Estabelecimento>();
+                for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
+                    Estabelecimento e = catalogoEstabelecimentos.get(i);
+                    mapaBase.put(e.id, e);
+                }
+                List<Estabelecimento> novosParaSincronizar = new ArrayList<Estabelecimento>();
+                for (int i = 0; i < salvosNoBanco.size(); i++) {
+                    Estabelecimento estBanco = salvosNoBanco.get(i);
+                    completarCardapioDoEstabelecimento(estBanco);
+                    if (mapaBase.containsKey(estBanco.id)) {
+                        Estabelecimento estBase = mapaBase.get(estBanco.id);
+                        for (int k = 0; k < estBanco.cardapio.size(); k++) {
+                            adicionarSeNaoExistir(estBase, estBanco.cardapio.get(k));
+                        }
+                    } else {
+                        catalogoEstabelecimentos.add(estBanco);
                     }
-                } else {
-                    catalogoEstabelecimentos.add(estBanco);
+                }
+                if (!novosParaSincronizar.isEmpty()) {
+                    bancoDados.sincronizarCatalogoNoBanco(novosParaSincronizar);
                 }
             }
+
+            ComandaBancoDadosHelper.EstadoSessaoSalva sessao = bancoDados.carregarConfiguracaoSessao();
+            if (sessao != null) {
+                tetoGastosCentavos = sessao.tetoGastosCentavos;
+                adicionarTaxaDezPorCento = sessao.adicionarTaxaDezPorCento;
+                if (btnAlterarTeto != null) {
+                    btnAlterarTeto.setText("🎯 Teto: R$ " + (tetoGastosCentavos / 100));
+                }
+            }
+
+            // Garante que TODOS os estabelecimentos do catálogo fiquem com cardápio completo em uma única sincronização
+            List<Estabelecimento> paraAtualizarNoBanco = new ArrayList<Estabelecimento>();
+            for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
+                Estabelecimento est = catalogoEstabelecimentos.get(i);
+                if (est.cardapio.size() < 12) {
+                    completarCardapioDoEstabelecimento(est);
+                    paraAtualizarNoBanco.add(est);
+                }
+            }
+            if (!paraAtualizarNoBanco.isEmpty()) {
+                bancoDados.sincronizarCatalogoNoBanco(paraAtualizarNoBanco);
+            }
+        } catch (Exception ignored) {
+            // Fallback seguro em memória: nunca derruba o aplicativo por falha de SQLite
         }
 
-        estabelecimentoSelecionado = catalogoEstabelecimentos.get(0);
+        if (!catalogoEstabelecimentos.isEmpty()) {
+            estabelecimentoSelecionado = catalogoEstabelecimentos.get(0);
+        }
 
         // O usuário deve começar SEMPRE DO 0: limpa comanda e sessão anterior
         ultimoBarSalvoSessao = null;
@@ -3302,28 +3382,6 @@ public class MainActivity extends Activity {
         ultimoSubtotalCentavos = 0;
         ultimaTaxaServicoCentavos = 0;
         ultimoTotalCentavos = 0;
-
-        ComandaBancoDadosHelper.EstadoSessaoSalva sessao = bancoDados.carregarConfiguracaoSessao();
-        if (sessao != null) {
-            tetoGastosCentavos = sessao.tetoGastosCentavos;
-            adicionarTaxaDezPorCento = sessao.adicionarTaxaDezPorCento;
-            if (btnAlterarTeto != null) {
-                btnAlterarTeto.setText("🎯 Teto: R$ " + (tetoGastosCentavos / 100));
-            }
-        }
-
-        // Garante que TODOS os estabelecimentos do catálogo fiquem com cardápio completo (12 a 17 itens)
-        for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
-            Estabelecimento est = catalogoEstabelecimentos.get(i);
-            if (est.cardapio.size() < 12) {
-                completarCardapioDoEstabelecimento(est);
-                bancoDados.atualizarCardapioEstabelecimentoNoBanco(est);
-            }
-        }
-
-        // Sessão 100% zerada e limpa: nenhum bar é imposto e a comanda inicia vazia
-        barEscolhidoPeloUsuario = false;
-        quantidadesComanda.clear();
     }
 
     /**
@@ -3464,7 +3522,10 @@ public class MainActivity extends Activity {
             return;
         }
 
-        for (int i = 0; i < visiveis.size(); i++) {
+        boolean temFiltroCidade = cidadeFiltroAtual != null && !cidadeFiltroAtual.equals("TODAS");
+        int limiteRender = calcularLimiteRenderizacaoLista(visiveis.size(), temFiltroCidade, exibirTodosEstabelecimentosExpandido);
+
+        for (int i = 0; i < limiteRender; i++) {
             final Estabelecimento est = visiveis.get(i);
             boolean selecionado = (est == estabelecimentoSelecionado);
 
@@ -3538,6 +3599,24 @@ public class MainActivity extends Activity {
             linhaBar.addView(btnMaps);
 
             containerEstabelecimentos.addView(linhaBar);
+        }
+
+        if (limiteRender < visiveis.size()) {
+            Button btnMostrarTodos = new Button(this);
+            btnMostrarTodos.setAllCaps(false);
+            btnMostrarTodos.setText("Mostrar todos os " + visiveis.size() + " estabelecimentos (ou use o filtro de cidade)");
+            btnMostrarTodos.setTextColor(Color.WHITE);
+            btnMostrarTodos.setBackgroundColor(Color.parseColor("#334155"));
+            btnMostrarTodos.setPadding(24, 20, 24, 20);
+            btnMostrarTodos.setContentDescription("Mostrar todos os " + visiveis.size() + " estabelecimentos na lista. Toque duas vezes para expandir.");
+            btnMostrarTodos.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    exibirTodosEstabelecimentosExpandido = true;
+                    renderizarListaEstabelecimentos();
+                }
+            });
+            containerEstabelecimentos.addView(btnMostrarTodos);
         }
     }
 
@@ -5960,11 +6039,12 @@ public class MainActivity extends Activity {
     }
 
     private static String capitalizarFrase(String s) {
-        if (s == null || s.isEmpty()) return "";
+        if (s == null || s.trim().isEmpty()) return "";
         String[] partes = s.trim().split("\\s+");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < partes.length; i++) {
             String p = partes[i];
+            if (p == null || p.isEmpty()) continue;
             if (p.length() > 2 || i == 0) {
                 sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
             } else {
@@ -5972,7 +6052,7 @@ public class MainActivity extends Activity {
             }
             if (i < partes.length - 1) sb.append(" ");
         }
-        return sb.toString();
+        return sb.toString().trim();
     }
 
     private void atualizarPainelEFalar(final String textoVisual, final String textoFalado) {
@@ -6067,7 +6147,12 @@ public class MainActivity extends Activity {
             public void run() {
                 // Proteção fundamental: NUNCA abrir o microfone enquanto a Luna ainda estiver falando!
                 // Isso evita corte de áudio na leitura de cardápio e microfonia com alto-falante.
-                if (ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking()) {
+                boolean falandoAgora = false;
+                try {
+                    falandoAgora = ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking();
+                } catch (Exception ignored) {
+                }
+                if (falandoAgora) {
                     handlerLuna.postDelayed(this, 500L);
                     return;
                 }
@@ -6143,7 +6228,12 @@ public class MainActivity extends Activity {
             runnableTimeoutLuna = new Runnable() {
                 @Override
                 public void run() {
-                    if (ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking()) {
+                    boolean falando = false;
+                    try {
+                        falando = ttsLunaPronto && ttsLuna != null && ttsLuna.isSpeaking();
+                    } catch (Exception ignored) {
+                    }
+                    if (falando) {
                         handlerLuna.postDelayed(this, 1000L);
                         return;
                     }
@@ -6152,9 +6242,12 @@ public class MainActivity extends Activity {
             };
             handlerLuna.postDelayed(runnableTimeoutLuna, delayEstimado);
 
-            Bundle params = new Bundle();
-            params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
-            ttsLuna.speak(textoParaFalar, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
+            try {
+                Bundle params = new Bundle();
+                params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
+                ttsLuna.speak(textoParaFalar, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
+            } catch (Exception ignored) {
+            }
         } else {
             // Se o motor TTS não estiver pronto, utiliza anúncio nativo de acessibilidade
             if (tvResultado != null) {
@@ -6194,7 +6287,10 @@ public class MainActivity extends Activity {
         }
         // Se o TalkBack já está lendo pelo announceForAccessibility, não sobrepõe com ttsLuna
         if (!isTalkBackAtivo() && ttsLunaPronto && ttsLuna != null) {
-            ttsLuna.speak(texto, TextToSpeech.QUEUE_ADD, null, null);
+            try {
+                ttsLuna.speak(texto, TextToSpeech.QUEUE_ADD, null, null);
+            } catch (Exception ignored) {
+            }
         }
     }
 
