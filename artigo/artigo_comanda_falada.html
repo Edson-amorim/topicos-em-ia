@@ -3,228 +3,351 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Comanda Falada: Autonomia Gastronômica, Espacial e Financeira para Pessoas com Deficiência Visual</title>
+  <title>Comanda Falada (v10.0): Autonomia Gastronômica, Espacial e Financeira para Pessoas com Deficiência Visual</title>
   <style>
     body {
       font-family: 'Georgia', 'Times New Roman', serif;
-      line-height: 1.6;
-      color: #111;
-      background-color: #fafafa;
+      line-height: 1.65;
+      color: #111111;
+      background-color: #f8f9fa;
       margin: 0;
       padding: 20px;
     }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: #0d233a;
+      color: #ffffff;
+      padding: 10px 16px;
+      font-family: sans-serif;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 16px;
+      top: 16px;
+      z-index: 1000;
+    }
     .paper-container {
-      max-width: 900px;
+      max-width: 920px;
       margin: 20px auto;
       background: #ffffff;
       padding: 40px 50px;
-      border: 1px solid #ddd;
+      border: 1px solid #d0d7de;
       box-shadow: 0 4px 15px rgba(0,0,0,0.06);
       border-radius: 4px;
     }
     h1 {
       font-size: 24px;
       text-align: center;
-      margin-bottom: 15px;
+      margin-bottom: 16px;
       color: #0d233a;
-      line-height: 1.3;
+      line-height: 1.35;
     }
     .authors {
       text-align: center;
       font-size: 15px;
-      margin-bottom: 25px;
-      color: #333;
+      margin-bottom: 24px;
+      color: #222222;
     }
     .authors strong {
       display: block;
       font-size: 17px;
-      color: #000;
+      color: #000000;
     }
     .abstract-box {
-      background-color: #f8f9fa;
-      border-left: 4px solid #1a73e8;
-      padding: 15px 20px;
-      margin: 25px 0;
-      font-size: 14px;
+      background-color: #f4f6f9;
+      border-left: 4px solid #0b4f8a;
+      padding: 16px 20px;
+      margin: 22px 0;
+      font-size: 14.5px;
       text-align: justify;
     }
-    .abstract-box h3 {
+    .abstract-box h2 {
       margin-top: 0;
       font-size: 15px;
-      color: #1a73e8;
+      color: #0b4f8a;
+      border-bottom: none;
+      padding-bottom: 0;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
     h2 {
-      font-size: 18px;
+      font-size: 19px;
       color: #0d233a;
-      border-bottom: 1px solid #eee;
+      border-bottom: 1px solid #d0d7de;
       padding-bottom: 6px;
-      margin-top: 30px;
+      margin-top: 32px;
     }
     h3 {
-      font-size: 15px;
-      color: #2c3e50;
-      margin-top: 20px;
+      font-size: 16px;
+      color: #1f364d;
+      margin-top: 22px;
     }
     p, li {
-      font-size: 14.5px;
+      font-size: 15px;
       text-align: justify;
+    }
+    ul, ol {
+      padding-left: 22px;
+    }
+    li {
+      margin-bottom: 6px;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin: 20px 0;
+      margin: 22px 0;
       font-size: 13.5px;
     }
-    th, td {
-      border: 1px solid #ccc;
-      padding: 8px 12px;
+    caption {
+      font-weight: bold;
       text-align: left;
+      margin-bottom: 8px;
+      color: #0d233a;
+    }
+    th, td {
+      border: 1px solid #8c959f;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
     }
     th {
-      background-color: #f1f3f4;
-      color: #202124;
+      background-color: #e9eef5;
+      color: #0d233a;
     }
     code {
       font-family: 'Consolas', monospace;
-      background-color: #f1f3f4;
-      padding: 2px 4px;
+      background-color: #eef1f4;
+      padding: 2px 5px;
       border-radius: 3px;
-      font-size: 13px;
+      font-size: 13.5px;
     }
-    .references {
-      font-size: 13px;
-      line-height: 1.5;
+    .formula {
+      background-color: #f4f6f9;
+      border: 1px solid #d0d7de;
+      padding: 12px 16px;
+      margin: 14px 0;
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      overflow-x: auto;
+    }
+    .references li {
+      font-size: 13.5px;
+      line-height: 1.55;
+      margin-bottom: 8px;
     }
     .btn-bar {
       text-align: right;
       margin-bottom: 20px;
     }
     .btn {
-      background: #1a73e8;
-      color: white;
-      border: none;
-      padding: 8px 16px;
+      background: #0b4f8a;
+      color: #ffffff;
+      border: 2px solid #083963;
+      padding: 10px 18px;
       border-radius: 4px;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 14px;
       font-family: sans-serif;
+      font-weight: bold;
     }
-    .btn:hover {
-      background: #1557b0;
+    .btn:hover, .btn:focus {
+      background: #083963;
+      outline: 3px solid #f59e0b;
+      outline-offset: 2px;
     }
     @media print {
-      body { background: white; padding: 0; }
+      body { background: #ffffff; padding: 0; }
       .paper-container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
-      .btn-bar { display: none; }
+      .btn-bar, .skip-link { display: none; }
     }
   </style>
 </head>
 <body>
+  <a href="#conteudo-principal" class="skip-link">Pular para o conteúdo principal do artigo</a>
 
-  <div class="paper-container">
+  <main id="conteudo-principal" class="paper-container">
     <div class="btn-bar">
-      <button class="btn" onclick="window.print()">🖨️ Imprimir / Salvar como PDF</button>
+      <button type="button" class="btn" onclick="window.print()">Imprimir ou Salvar como PDF</button>
     </div>
 
-    <h1>Comanda Falada: Autonomia Gastronômica, Espacial e Financeira para Pessoas com Deficiência Visual via IA Conversacional On-Device, GraphRAG e Regras Determinísticas</h1>
-    
-    <div class="authors">
-      <strong>Edson Amorim</strong>
-      Departamento de Computação — Universidade Federal Rural de Pernambuco (UFRPE)<br>
-      <code>edsoninformatica28br@gmail.com</code><br>
-      <em>Orientador / Docente: Prof. Dr. Lucas Silva Figueiredo (Tópicos em IA · AI for Good)</em>
-    </div>
+    <header>
+      <h1>Comanda Falada: Autonomia Gastronômica, Espacial e Financeira para Pessoas com Deficiência Visual via IA On-Device, Acessibilidade Nativa Android e Regras Determinísticas</h1>
 
-    <div class="abstract-box">
-      <h3>Resumo</h3>
-      O atendimento presencial em bares e restaurantes ainda impõe severas barreiras de acessibilidade a pessoas cegas e com baixa visão. Cardápios impressos, placas táteis escassas, cardápios em PDF/imagem e sistemas baseados exclusivamente em QR Codes na mesa privam o cliente com deficiência visual da sua autonomia. Este artigo apresenta o <strong>Comanda Falada</strong>, um ecossistema móvel acessível para Android fundamentado na união de três paradigmas: (1) um agente conversacional por voz on-device de baixa latência (<strong>Luna</strong>), desenhado especificamente para operação compatível com TalkBack; (2) um classificador geoespacial por IA e distância de Haversine (<strong>EngineIALocalizacao</strong>) capaz de inferir a localização real do usuário e resolver centróides urbanos sem alucinações, com suporte a qualquer um dos 5.570 municípios do Brasil e garantia de início limpo (comanda zerada em R$ 0,00); e (3) uma arquitetura híbrida com representação em grafo e banco relacional offline (<em>SQLite v2</em>), aliada a regras financeiras determinísticas que eliminam erros de cálculo de centavos na comanda, conferem teto de gastos, gerenciam taxa de serviço por voz e efetuam pagamentos via Pix Copia e Cola EMV com CRC16. A solução foi submetida a uma bateria rigorosa de 88 testes automatizados, alcançando 100% de aprovação e abrindo o canal de escuta em aproximadamente 1,8 segundo após a síntese de fala.<br><br>
-      <strong>Palavras-chave:</strong> Acessibilidade, Deficiência Visual, IA Conversacional On-Device, GraphRAG, Localização Geoespacial, Regras Determinísticas, Pix, TalkBack.
-    </div>
+      <div class="authors">
+        <strong>Edson Amorim</strong>
+        Departamento de Computação — Universidade Federal Rural de Pernambuco (UFRPE)<br>
+        <code>edsoninformatica28br@gmail.com</code><br>
+        <em>Orientador / Docente: Prof. Dr. Lucas Silva Figueiredo (Disciplina: Tópicos em Inteligência Artificial · AI for Good)</em>
+      </div>
+    </header>
 
-    <h2>1. Introdução</h2>
-    <p>A alimentação fora do lar constitui uma dimensão central da convivência social e da cidadania. Entretanto, pesquisas recentes demonstram que indivíduos com deficiência visual enfrentam barreiras estruturais significativas ao frequentar estabelecimentos gastronômicos: 79,1% relatam desconforto recorrente ao solicitar auxílio a garçons e 61,5% evitam sair desacompanhados unicamente pelo receio da dependência de terceiros (Chung et al., 2021).</p>
-    <p>A transição recente do setor gastronômico para "cardápios digitais" frequentemente agravou o cenário de exclusão. A grande maioria dos estabelecimentos adotou adesivos de QR Code colados nas mesas ou arquivos em formato PDF não tagueado ou imagens nas redes sociais, que se mostram invisíveis ou inoperantes para leitores de tela como TalkBack no Android e VoiceOver no iOS (Bigham et al., 2017). O Comanda Falada resolve a jornada inteira com independência total.</p>
+    <section class="abstract-box" aria-labelledby="sec-resumo">
+      <h2 id="sec-resumo">Resumo</h2>
+      <p>O atendimento presencial em bares e restaurantes ainda impõe severas barreiras de acessibilidade a pessoas cegas e com baixa visão. Cardápios impressos, arquivos em PDF ou imagem sem estrutura semântica e sistemas baseados exclusivamente em QR Codes na mesa privam o cliente com deficiência visual de autonomia, obrigando-o a depender de terceiros ou de funcionários ocupados. Este artigo apresenta o <strong>Comanda Falada · Passo à Frente (versão 10.0)</strong>, uma aplicação móvel nativa para Android (APK de 211 KB) fundamentada na união de quatro pilares: (1) <strong>acessibilidade nativa Android 100% delegada ao leitor de tela do sistema (TalkBack)</strong>, sem sintetizador de voz próprio concorrente e sem componentes redundantes rejeitados pela comunidade cega, adotando <code>accessibilityLiveRegion</code>, <code>&lt;Switch&gt;</code>, <code>labelFor</code>, <code>accessibilityHeading</code>, <code>AccessibilityAction</code>, contraste WCAG 2.1 AAA (maior ou igual a 7,0:1) e rótulos livres de emojis; (2) <strong>entrada opcional por comandos de voz on-device</strong> via reconhecimento de fala e processamento sintático-semântico local (<code>ProcessadorComandosVoz</code>); (3) <strong>classificação geoespacial on-device por distância de Haversine</strong> (<code>EngineIALocalizacao</code>) priorizada offline (0 ms) contra travamentos de rede, com suporte aos 5.570 municípios brasileiros, integração bidirecional com o Google Maps, selo de conforto acústico em decibéis e início de sessão sempre limpo (R$ 0,00); e (4) <strong>persistência offline em SQLite v4</strong> com cardápios únicos por estabelecimento (12 a 17 itens em 28 perfis gastronômicos) e <strong>regras financeiras determinísticas</strong> em centavos inteiros que eliminam erros de arredondamento, controlam teto de gastos, gerenciam a taxa de serviço de 10%, liberam pedido antecipado na chegada por GPS com senha curta de 4 dígitos e geram Pix Copia e Cola no padrão EMV BR Code com CRC16-CCITT. A engenharia da solução foi validada em ciclo TDD rigoroso por uma bateria de <strong>274 testes automatizados distribuídos em 6 suítes</strong>, alcançando <strong>100% de aprovação (274/274)</strong>.</p>
+      <p><strong>Palavras-chave:</strong> Acessibilidade Nativa Android, Deficiência Visual, TalkBack, WCAG 2.1 AAA, IA Conversacional On-Device, Localização Geoespacial, Regras Determinísticas, Pix, TDD.</p>
+    </section>
 
-    <h2>2. Trabalhos Relacionados</h2>
-    <p>A literatura em Tecnologias Assistivas e IHC inclui iniciativas relevantes como o <em>AccessMenu</em> (Venkatraman et al., ACM W4A '25), que converte páginas web de cardápio em diálogos acessíveis, mas restringe-se ao desktop e a um site por vez. Chung et al. (W4A '21) propuseram assistência auditiva na mesa, mas apenas para comida já servida. Abdolrahmani et al. (ASSETS '18) e Choi et al. (CHI '20) comprovaram que pessoas cegas precisam de respostas conversacionais curtas e fala rápida (1.18x) para evitar ruído e constrangimento em público.</p>
+    <section class="abstract-box" lang="en" aria-labelledby="sec-abstract">
+      <h2 id="sec-abstract">Abstract</h2>
+      <p>On-site service in bars and restaurants still imposes severe accessibility barriers for blind and low-vision individuals. Printed menus, unstructured PDF or image menus, and QR Code-only table systems deprive visually impaired customers of independence, forcing them to rely on companions or busy staff. This paper presents <strong>Comanda Falada · Passo à Frente (version 10.0)</strong>, a lightweight native Android application (211 KB APK) built on four core pillars: (1) <strong>native Android accessibility fully delegated to the system screen reader (TalkBack)</strong>, without competing custom Text-to-Speech engines or redundant widgets disliked by blind users, leveraging <code>accessibilityLiveRegion</code>, native <code>&lt;Switch&gt;</code>, <code>labelFor</code>, <code>accessibilityHeading</code>, <code>AccessibilityAction</code>, WCAG 2.1 AAA contrast (&ge; 7.0:1), and emoji-free labels; (2) <strong>optional on-device voice command input</strong> via speech recognition and local NLP (<code>ProcessadorComandosVoz</code>); (3) <strong>offline-first on-device geospatial classification using the Haversine formula</strong> (<code>EngineIALocalizacao</code>) to prevent network-induced ANRs and city hallucinations across all 5,570 Brazilian municipalities, integrated with Google Maps, acoustic comfort badges in decibels, and a guaranteed clean session start (R$ 0.00); and (4) <strong>offline SQLite v4 persistence</strong> with unique menus per venue (12 to 17 items across 28 venue profiles) combined with <strong>deterministic integer-cent financial rules</strong> covering spending limits, 10% service fee toggling, GPS-triggered order-ahead release with a 4-digit table code, and valid Pix EMV BR Code payloads with CRC16-CCITT checksums. The software was verified under a strict Test-Driven Development (TDD) workflow across <strong>274 automated tests in 6 suites</strong>, achieving a <strong>100% pass rate (274/274)</strong>.</p>
+      <p><strong>Keywords:</strong> Native Android Accessibility, Visual Impairment, TalkBack, WCAG 2.1 AAA, On-Device Voice NLP, Geospatial Classification, Deterministic Rules, Pix, TDD.</p>
+    </section>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Solução / Artigo</th>
-          <th>Veículo</th>
-          <th>Entrada / Canal</th>
-          <th>Escopo Gastronômico</th>
-          <th>Tratamento Financeiro</th>
-          <th>Geolocalização</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Venkatraman et al. (2025)</strong></td>
-          <td>ACM W4A '25</td>
-          <td>Web / Texto LLM</td>
-          <td>1 Restaurante Web</td>
-          <td>Inexistente</td>
-          <td>Sem geolocalização</td>
-        </tr>
-        <tr>
-          <td><strong>Chung et al. (2021)</strong></td>
-          <td>ACM W4A '21</td>
-          <td>Voz / Mockup</td>
-          <td>Mesa servida</td>
-          <td>Inexistente</td>
-          <td>Sem geolocalização</td>
-        </tr>
-        <tr>
-          <td><strong>Goomer / Anota AI</strong></td>
-          <td>Comercial</td>
-          <td>QR Code / WhatsApp</td>
-          <td>1 Bar por vez</td>
-          <td>Cartão / Pix Manual</td>
-          <td>Delivery/mesa</td>
-        </tr>
-        <tr>
-          <td><strong>Comanda Falada (Luna v9.1)</strong></td>
-          <td><strong>UFRPE (2026)</strong></td>
-          <td><strong>Voz On-Device + TalkBack</strong></td>
-          <td><strong>Jornada Completa</strong></td>
-          <td><strong>Regras Exatas + Pix EMV</strong></td>
-          <td><strong>IA Geoespacial On-Device</strong></td>
-        </tr>
-      </tbody>
-    </table>
+    <section aria-labelledby="sec-introducao">
+      <h2 id="sec-introducao">1. Introdução</h2>
+      <p>A alimentação fora do lar constitui uma dimensão central da convivência social e da cidadania. Entretanto, evidências empíricas demonstram que pessoas com deficiência visual enfrentam barreiras persistentes em estabelecimentos gastronômicos: 79,1% relatam desconforto ao precisar solicitar auxílio em restaurantes e 61,5% evitam comer fora desacompanhadas por depender de terceiros (Chung et al., 2021).</p>
+      <p>A digitalização acelerada do setor agravou frequentemente esse cenário de exclusão. Grande parte dos bares e restaurantes adotou adesivos de QR Code nas mesas, imagens de cardápio em redes sociais ou arquivos PDF sem marcação estrutural. Como demonstrado por Bigham et al. (2017), cardápios digitais mal estruturados fazem com que usuários cegos gastem quase o dobro do tempo de navegação sem saber se determinado prato não existe ou se a interface está inacessível. Além disso, pagar em papel-moeda ou operar maquininhas de cartão sensíveis ao toque sem referências táteis aumenta o risco de erro financeiro e reduz a autonomia do cliente.</p>
+      <p>Para enfrentar o problema de ponta a ponta, foi desenvolvido o <strong>Comanda Falada · Passo à Frente</strong>, no âmbito da disciplina <em>Tópicos em Inteligência Artificial (AI for Good)</em> da Universidade Federal Rural de Pernambuco (UFRPE). A contribuição central do sistema consiste em unificar toda a jornada presencial em um fluxo acessível, sem depender de câmera, QR Code na mesa, fala em voz alta no salão barulhento ou papel-moeda:</p>
+      <ol>
+        <li><strong>Antes de sair:</strong> escolher um estabelecimento confortável filtrando por cidade, categoria e nível de ruído acústico (em decibéis), com integração direta ao Google Maps;</li>
+        <li><strong>A caminho ou em casa:</strong> explorar o cardápio estruturado por categorias com contagem explícita de itens pelo leitor de tela do sistema (TalkBack) ou ditar pedidos por comando de voz;</li>
+        <li><strong>Pedido antecipado e chegada pelo GPS:</strong> montar a comanda previamente com conferência exata em centavos, teto de gastos e geração de senha curta de 4 dígitos, liberando o preparo na chegada pelo GPS sem depender de QR Code;</li>
+        <li><strong>No fechamento da conta:</strong> decidir sobre a taxa de serviço de 10% por chave nativa acessível, copiar o código Pix EMV válido e abrir diretamente o aplicativo bancário instalado no celular.</li>
+      </ol>
+    </section>
 
-    <h2>3. Arquitetura da Solução</h2>
-    <p>O aplicativo (com apenas 160 KB) integra:</p>
-    <ul>
-      <li><strong>Assistente Conversacional Luna (NLP On-Device 0 ms):</strong> interpreta pedidos numerados, adições, subtrações e ordens de pagamento sem depender de servidores em nuvem.</li>
-      <li><strong>Classificador Geoespacial Haversine (EngineIALocalizacao):</strong> mapeia com precisão absoluta coordenadas de GPS em centróides municipais (como São Lourenço da Mata x João Pessoa), suporta qualquer um dos 5.570 municípios do Brasil e garante início sempre limpo (R$ 0,00).</li>
-      <li><strong>Base de Dados SQLite v2 Offline:</strong> 5 tabelas relacionais com cardápios completos entre 12 e 17 itens por bar.</li>
-      <li><strong>Regras Determinísticas e Pix:</strong> cálculos financeiros inteiros em centavos, teto de gastos e geração de payload EMV BR Code com CRC16 válido.</li>
-    </ul>
+    <section aria-labelledby="sec-relacionados">
+      <h2 id="sec-relacionados">2. Trabalhos Relacionados</h2>
+      <p>A literatura em Interação Humano-Computador (IHC) e Tecnologias Assistivas, bem como o mercado comercial de food-tech, oferece soluções parciais que não cobrem integralmente a jornada presencial autônoma do cliente cego:</p>
+      <ul>
+        <li><strong>AccessMenu (Venkatraman et al., 2025):</strong> Publicado na ACM W4A '25, emprega modelos de linguagem multimodais (LLM) em uma extensão de navegador desktop para extrair cardápios em imagem ou PDF e responder consultas em linguagem natural para usuários de leitor de tela. Limita-se ao delivery em computador para um restaurante por vez, sem comparar conforto presencial de bares, sem pagamento Pix e sem liberação por GPS na mesa.</li>
+        <li><strong>Improving Mealtime Experiences (Chung et al., 2021):</strong> Artigo completo na ACM W4A '21 baseado em levantamento com 91 pessoas com deficiência visual e avaliação de protótipo por voz com 14 participantes. Foca em localizar alimentos já servidos no prato à mesa, sem tratar escolha do local, consulta prévia de cardápios ou pagamento.</li>
+        <li><strong>"Siri Talks at You" (Abdolrahmani et al., 2018) e "Nobody Speaks that Fast!" (Choi et al., 2020):</strong> Estudos na ACM ASSETS e ACM CHI que comprovam que falar em voz alta em locais públicos ruidosos gera falhas de transcrição e perda de privacidade, além de evidenciar que usuários cegos possuem preferências próprias consolidadas de voz e velocidade no leitor de tela do sistema.</li>
+        <li><strong>Bigham et al. (2017):</strong> Experimento controlado na ACM ASSETS '17 com 30 usuários cegos e 30 videntes demonstrando que a ausência de cabeçalhos e estrutura em cardápios digitais gera incerteza severa.</li>
+        <li><strong>Soluções Comerciais (Anota AI, Goomer, Envision AI, Guiaderodas, SoundPrint e Allset):</strong> Cada plataforma atende a uma fração isolada do problema (delivery por WhatsApp, autoatendimento visual por QR Code, leitura de papel via câmera na mesa ou mapa de ruído/acessibilidade física), mas nenhuma unifica escolha de bar confortável, cardápio acessível por TalkBack e voz, pedido antecipado com senha via GPS e pagamento Pix determinístico.</li>
+      </ul>
 
-    <h2>4. Avaliação Experimental e Resultados</h2>
-    <p>O sistema foi certificado com <strong>88 testes automatizados (100% aprovados)</strong>:</p>
-    <ul>
-      <li><strong>TesteGeralCompleto.java (59 testes):</strong> cálculos de 10%, integridade de cardápios, 8 bancos para Pix, classificação de cidades por IA, início do zero e extração de cidades arbitrárias.</li>
-      <li><strong>LunaTempoAcessibilidadeTest.java (29 asserções):</strong> tempos de resposta da Luna (~1,8s a 2,5s) e compatibilidade com TalkBack.</li>
-    </ul>
+      <table>
+        <caption>Tabela 1: Comparação entre o Comanda Falada v10.0 e os principais trabalhos científicos e comerciais.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Solução / Trabalho</th>
+            <th scope="col">Origem / Veículo</th>
+            <th scope="col">Canal e Acessibilidade</th>
+            <th scope="col">Escolha de Local e Conforto</th>
+            <th scope="col">Pedido Antecipado e GPS na Mesa</th>
+            <th scope="col">Pagamento Pix Determinístico</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>AccessMenu (Venkatraman et al., 2025)</strong></td>
+            <td>ACM W4A '25</td>
+            <td>Extensão Web (Desktop) + LLM</td>
+            <td>Não compara bares presenciais</td>
+            <td>Não possui</td>
+            <td>Não possui</td>
+          </tr>
+          <tr>
+            <td><strong>Chung et al. (2021)</strong></td>
+            <td>ACM W4A '21</td>
+            <td>Voz (pratos já servidos)</td>
+            <td>Não possui</td>
+            <td>Não possui</td>
+            <td>Não possui</td>
+          </tr>
+          <tr>
+            <td><strong>Anota AI</strong></td>
+            <td>Comercial (BR)</td>
+            <td>WhatsApp + link visual</td>
+            <td>Não compara conforto</td>
+            <td>Parcial (foco delivery)</td>
+            <td>Sim</td>
+          </tr>
+          <tr>
+            <td><strong>Goomer</strong></td>
+            <td>Comercial (BR)</td>
+            <td>QR Code / Tablet visual</td>
+            <td>Não compara conforto</td>
+            <td>Parcial (salão visual)</td>
+            <td>Sim</td>
+          </tr>
+          <tr>
+            <td><strong>Envision AI</strong></td>
+            <td>Comercial</td>
+            <td>Câmera OCR + LLM na mesa</td>
+            <td>Não possui</td>
+            <td>Não possui</td>
+            <td>Não possui</td>
+          </tr>
+          <tr>
+            <td><strong>Comanda Falada (v10.0)</strong></td>
+            <td><strong>UFRPE (2026)</strong></td>
+            <td><strong>Acessibilidade Nativa Android (TalkBack) + Voz On-Device</strong></td>
+            <td><strong>Multi-cidade + Selo dB + Google Maps</strong></td>
+            <td><strong>Sim (GPS + Senha Curta 4 dígitos)</strong></td>
+            <td><strong>Sim (Centavos inteiros + Pix EMV CRC16)</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
-    <h2>5. Conclusão</h2>
-    <p>O Comanda Falada oferece uma solução robusta, inclusiva e ágil para a autonomia gastronômica de pessoas com deficiência visual, eliminando barreiras físicas e digitais através de IA aplicada para o bem social (AI for Good).</p>
+    <section aria-labelledby="sec-arquitetura">
+      <h2 id="sec-arquitetura">3. Arquitetura e Engenharia do Sistema</h2>
+      <p>O aplicativo foi construído diretamente sobre o Android SDK (Java nativo, <code>minSdk 26</code>, <code>targetSdk 34</code>, compilado sobre a plataforma Android 35), gerando um APK leve de <strong>211 KB</strong> sem dependências pesadas. A arquitetura organiza-se em cinco pilares técnicos.</p>
 
-    <h2>Referências</h2>
-    <div class="references">
-      <p>• <strong>Abdolrahmani, A., et al. (2018).</strong> "Siri Talks at You": Voice-Activated Personal Assistant Usage by Individuals Who Are Blind. <em>ACM ASSETS '18</em>. DOI: 10.1145/3234695.3236344.</p>
-      <p>• <strong>Bigham, J. P., et al. (2017).</strong> The Effects of "Not Knowing What You Don't Know" on Web Accessibility. <em>ACM ASSETS '17</em>. DOI: 10.1145/3132525.3132533.</p>
-      <p>• <strong>Choi, E., et al. (2020).</strong> "Nobody Speaks that Fast!" Speech Rate in Conversational Agents. <em>ACM CHI '20</em>. DOI: 10.1145/3313831.3376569.</p>
-      <p>• <strong>Chung, J., et al. (2021).</strong> Improving Mealtime Experiences of People with Visual Impairments. <em>ACM W4A '21</em>. DOI: 10.1145/3430263.3452421.</p>
-      <p>• <strong>Venkatraman, S., et al. (2025).</strong> AccessMenu: Enhancing Usability of Online Restaurant Menus. <em>ACM W4A '25</em>. DOI: 10.1145/3744257.3744275.</p>
-    </div>
-  </div>
+      <h3>3.1. Acessibilidade Nativa Android 100% Delegada ao Leitor de Tela do Sistema</h3>
+      <p>Um dos aprendizados centrais da evolução até a versão 10.0 foi alinhar a interface às diretrizes oficiais do <strong>Android Developers Accessibility</strong> e às preferências reais da comunidade de usuários cegos, evitando reinventar o leitor de tela com soluções artificiais de fala:</p>
+      <ul>
+        <li><strong>Eliminação de TTS próprio concorrente e de widgets rejeitados:</strong> Na versão 10.0, foram removidos o motor interno <code>TextToSpeech</code> e os três botões paralelos que duplicavam funções do sistema ("Ouvir Soma", "Modo Silencioso no Salão" e "Velocidade da Voz"). Toda leitura da interface é feita exclusivamente pelo leitor de tela do sistema (TalkBack), respeitando voz, velocidade, privacidade e saída de áudio já escolhidas pelo usuário. A voz permanece apenas como entrada opcional por microfone (<code>RecognizerIntent</code>).</li>
+        <li><strong>Fim da leitura duplicada e de APIs depreciadas:</strong> Foram removidas todas as chamadas a <code>View.announceForAccessibility()</code> e <code>TYPE_ANNOUNCEMENT</code> (depreciadas no Android). Os avisos dinâmicos utilizam exclusivamente <code>android:accessibilityLiveRegion="polite"</code> no painel de status (<code>tvResultado</code>).</li>
+        <li><strong>Semântica nativa e redução de gestos no TalkBack:</strong> A taxa de 10% do garçom usa componente nativo <code>&lt;Switch&gt;</code>; o campo de busca (<code>EditText</code>) não usa <code>contentDescription</code> e é associado a um rótulo via <code>android:labelFor</code> com <code>imeOptions="actionSearch"</code>; o ícone decorativo usa <code>importantForAccessibility="no"</code>; as 5 seções e os subcabeçalhos de categoria do cardápio ativam <code>accessibilityHeading="true"</code> com contagem exata de itens; os cartões dinâmicos expõem ações personalizadas via <code>AccessibilityDelegate</code> e <code>AccessibilityAction</code> ("Abrir rota no Google Maps" e "Remover 1 unidade"); e todos os rótulos de botões e diálogos foram limpos de emojis e de frases redundantes ("Botão...", "Toque duas vezes para...").</li>
+        <li><strong>Design System WCAG 2.1 AAA e baixa visão:</strong> Paleta em <code>colors.xml</code> com razão de contraste matematicamente verificada maior ou igual a 7,0:1 em 100% dos estilos de botão e selos acústicos, alvos de toque mínimos de 48dp, <code>textAllCaps="false"</code>, barra de navegação rápida por seções e barra inferior fixa da comanda (Sticky Bottom Dock).</li>
+      </ul>
 
+      <h3>3.2. Entrada Conversacional por Voz On-Device (<code>ProcessadorComandosVoz</code>)</h3>
+      <p>Quando acionado pelo usuário, o microfone envia a transcrição para o analisador sintático-semântico local <code>ProcessadorComandosVoz.java</code> (latência de 0 ms, sem dependência de servidor externo), interpretando pedidos por nome ou numeração ordinal/cardinal, quantidades compostas, remoções parciais, taxa de 10%, troca de cidade e escolha direta entre 8 instituições bancárias para Pix. Quando o usuário navega manualmente ou via TalkBack, a sessão de microfone permanece desativada e o microfone jamais abre de forma involuntária.</p>
+
+      <h3>3.3. Classificador Geoespacial Haversine, Anti-ANR e Integração Google Maps</h3>
+      <p>O módulo <code>EngineIALocalizacao.java</code> executa classificação geoespacial on-device baseada na distância ortodrômica de Haversine:</p>
+      <div class="formula" role="region" aria-label="Fórmula da distância de Haversine">
+        d = 2 * R * arcsin( sqrt( sin^2((lat2 - lat1) / 2) + cos(lat1) * cos(lat2) * sin^2((lon2 - lon1) / 2) ) )
+      </div>
+      <p>Para evitar travamentos da thread principal (ANR) em chamadas síncronas de rede ao <code>Geocoder</code>, coordenadas a até 35 km de qualquer um dos mais de 43 centróides urbanos brasileiros cadastrados são resolvidas instantaneamente offline (0 ms). Por exemplo, São Lourenço da Mata (-8.0089, -35.0181) é distinguida com precisão dos 101 km que a separam de João Pessoa (PB). O sistema suporta qualquer um dos 5.570 municípios brasileiros, inicia sempre com a comanda zerada (R$ 0,00) e integra-se bidirecionalmente ao Google Maps (rotas <code>geo:</code>, exploração e recebimento de locais via <code>ACTION_SEND</code> e <code>ACTION_VIEW</code>), avisando claramente quando um local não possui cardápio sem jamais abrir o cardápio de outro estabelecimento.</p>
+
+      <h3>3.4. Persistência Offline SQLite v4 e Ecossistema Multi-Cidade Sem Clones</h3>
+      <p>O banco relacional <code>ComandaBancoDadosHelper.java</code> (versão 4, com modo WAL, transação única em lote na inicialização e proteção <code>onDowngrade</code>) mantém 5 tabelas (<code>estabelecimentos</code>, <code>cardapio_itens</code>, <code>comanda_ativa</code>, <code>configuracoes_sessao</code> e <code>historico_comandas</code>). Cada cidade filtrada conta com 28 perfis gastronômicos e cardápios completos de 12 a 17 itens com assinatura local única, garantindo zero clones. Sem filtro de cidade, a renderização inicial limita-se a 35 cartões com botão de expansão sob demanda, preservando a fluidez do TalkBack.</p>
+
+      <h3>3.5. Regras Determinísticas Financeiras, Pedido Antecipado por GPS e Pix EMV</h3>
+      <p>Subtotais, taxa de serviço de 10% e teto de gastos são calculados por aritmética inteira determinística em centavos, eliminando erros de arredondamento. Ao montar a comanda antes de sair, gera-se uma <strong>senha curta de 4 dígitos</strong> e um cartão de <strong>Chegada GPS</strong> para liberar o preparo sem QR Code e sem fila. O código Pix Copia e Cola segue integralmente o padrão EMVCo / Banco Central do Brasil (BR Code) com verificação de integridade <strong>CRC16-CCITT (0x1021)</strong> e abertura direta dos aplicativos bancários instalados.</p>
+    </section>
+
+    <section aria-labelledby="sec-resultados">
+      <h2 id="sec-resultados">4. Avaliação Experimental e Resultados</h2>
+      <p>A engenharia do sistema seguiu ciclo obrigatório de <strong>Desenvolvimento Guiado por Testes (TDD)</strong> (Red, Green e Refactor), executado pelo script <code>tec/executar_testes.ps1</code>. Na versão 10.0, <strong>274 de 274 testes automatizados</strong> foram aprovados (100%, código de saída 0) em 6 suítes:</p>
+      <ol>
+        <li><strong><code>TesteGeralCompleto.java</code> (115/115 aprovados):</strong> integridade de cardápios completos, tempos de resposta de entrada por voz, cálculos financeiros exatos com 10% e teto de gastos, parser NLP (8 bancos Pix, pedidos ordinais e remoções), classificação geoespacial Haversine, intents do Google Maps, coexistência passiva com o TalkBack e cobertura de todas as 8 categorias por cidade.</li>
+        <li><strong><code>LunaTempoAcessibilidadeTest.java</code> (34/34 aprovados):</strong> tempos de salvaguarda da entrada por voz, formatação fonética de moeda, parser NLP e confirmação prévia de sessão.</li>
+        <li><strong><code>CardapioEstabelecimentoTddTest.java</code> (64/64 aprovados):</strong> auditoria multi-cidade em 16 cidades das 5 regiões do Brasil comprovando zero cardápios clonados e sincronização limpa de seleção.</li>
+        <li><strong><code>PopupAvisoGoogleMapsTddTest.java</code> (11/11 aprovados):</strong> conteúdo limpo do aviso de origem dos cardápios, regra de exibição única sem bloquear intents do Maps e proteção contra roubo de foco no <code>onResume</code>.</li>
+        <li><strong><code>EstabilidadeAntiCrashTddTest.java</code> (13/13 aprovados):</strong> prevenção de crash/ANR com transação em lote no SQLite, prioridade offline do Haversine, limite inicial de renderização, proteção contra <code>BadTokenException</code>, null-safety e <code>onDowngrade</code>.</li>
+        <li><strong><code>LayoutAcessibilidadeCompetitivoTddTest.java</code> (37/37 aprovados):</strong> preservação dos 35 IDs essenciais, contraste WCAG 2.1 AAA (maior ou igual a 7,0:1), alvos mínimos de 48dp, <code>accessibilityHeading</code> nas seções e categorias, uso exclusivo de <code>accessibilityLiveRegion="polite"</code>, ausência total de TTS próprio e botões rejeitados, ausência de <code>announceForAccessibility</code> / <code>TYPE_ANNOUNCEMENT</code>, <code>EditText</code> com <code>labelFor</code> sem <code>contentDescription</code>, <code>&lt;Switch&gt;</code> nativo, <code>importantForAccessibility="no"</code> no ícone decorativo, <code>AccessibilityDelegate</code> / <code>AccessibilityAction</code> e zero emojis ou frases redundantes nos rótulos.</li>
+      </ol>
+
+      <h3>Limitações Atuais e Escopo da Validação</h3>
+      <p>Embora o aplicativo tenha sido continuamente testado pelo autor (usuário cego de leitor de telas) e validado por 274 testes automatizados de engenharia, estabilidade e conformidade estrutural de acessibilidade, ainda não foi conduzido um estudo empírico formal em campo com múltiplos participantes cegos independentes e estabelecimentos parceiros reais. Essa avaliação com usuários externos constitui a próxima etapa metodológica do trabalho.</p>
+    </section>
+
+    <section aria-labelledby="sec-conclusao">
+      <h2 id="sec-conclusao">5. Conclusão e Trabalhos Futuros</h2>
+      <p>O <strong>Comanda Falada · Passo à Frente (v10.0)</strong> demonstra que a combinação entre acessibilidade nativa Android (respeitando integralmente o leitor de tela do sistema, sem sobrepor vozes nem reinventar controles assistivos), processamento local de comandos de voz, classificação geoespacial offline por Haversine e regras financeiras determinísticas viabiliza autonomia de ponta a ponta para pessoas com deficiência visual em bares e restaurantes, em um aplicativo leve (211 KB), estável e certificado por 274 testes TDD.</p>
+      <p>Como trabalhos futuros, planeja-se: (1) condução de estudo empírico em campo com múltiplos participantes cegos e de baixa visão utilizando TalkBack e o Google Accessibility Scanner; (2) integração com servidores GraphRAG em produção para atualização colaborativa de cardápios e níveis de ruído; e (3) conexão direta com sistemas de ponto de venda (PDV) de estabelecimentos parceiros para liberação automática do preparo na cozinha mediante chegada via GPS e senha curta.</p>
+    </section>
+
+    <section aria-labelledby="sec-referencias">
+      <h2 id="sec-referencias">Referências Bibliográficas</h2>
+      <ul class="references">
+        <li><strong>Abdolrahmani, A., Kuber, R., &amp; Branham, S. M. (2018).</strong> "Siri Talks at You": An Empirical Investigation of Voice-Activated Personal Assistant Usage by Individuals Who Are Blind. In <em>Proceedings of the 20th International ACM SIGACCESS Conference on Computers and Accessibility (ASSETS '18)</em>, pp. 249–258. DOI: <a href="https://doi.org/10.1145/3234695.3236344">10.1145/3234695.3236344</a>.</li>
+        <li><strong>Android Developers (Google).</strong> Principles for improving app accessibility &amp; Make apps more accessible. Documentação oficial Android Accessibility. Disponível em: <a href="https://developer.android.com/guide/topics/ui/accessibility">https://developer.android.com/guide/topics/ui/accessibility</a>.</li>
+        <li><strong>Bigham, J. P., Lin, I., &amp; Savage, S. (2017).</strong> The Effects of "Not Knowing What You Don't Know" on Web Accessibility for Blind Web Users. In <em>Proceedings of the 19th International ACM SIGACCESS Conference on Computers and Accessibility (ASSETS '17)</em>, pp. 101–109. DOI: <a href="https://doi.org/10.1145/3132525.3132533">10.1145/3132525.3132533</a>.</li>
+        <li><strong>Choi, E., Kwak, S. S., &amp; Lee, U. (2020).</strong> "Nobody Speaks that Fast!" An Empirical Study of Speech Rate in Conversational Agents for People with Vision Impairments. In <em>Proceedings of the 2020 CHI Conference on Human Factors in Computing Systems (CHI '20)</em>, pp. 1–13. DOI: <a href="https://doi.org/10.1145/3313831.3376569">10.1145/3313831.3376569</a>.</li>
+        <li><strong>Chung, J., et al. (2021).</strong> Improving Mealtime Experiences of People with Visual Impairments. In <em>Proceedings of the 18th International Web for All Conference (W4A '21)</em>, Article 14, pp. 1–12. DOI: <a href="https://doi.org/10.1145/3430263.3452421">10.1145/3430263.3452421</a>.</li>
+        <li><strong>Venkatraman, S., et al. (2025).</strong> AccessMenu: Enhancing Usability of Online Restaurant Menus for Screen Reader Users. In <em>Proceedings of the 22nd International Web for All Conference (W4A '25)</em>, pp. 1–10. DOI: <a href="https://doi.org/10.1145/3744257.3744275">10.1145/3744257.3744275</a>.</li>
+        <li><strong>W3C (2018).</strong> Web Content Accessibility Guidelines (WCAG) 2.1 — Nível AAA. Disponível em: <a href="https://www.w3.org/TR/WCAG21/">https://www.w3.org/TR/WCAG21/</a>.</li>
+      </ul>
+    </section>
+  </main>
 </body>
 </html>
