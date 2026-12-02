@@ -19,9 +19,13 @@
      3. **Refatoração e Validação Final:** revisar a clareza do código, recompilar o APK via `tec/compilar_apk.ps1` quando houver mudança no app Android e reexecutar `tec/executar_testes.ps1` antes do commit.
 3. **Auditoria Multi-Cidade e Correção no Componente:**
    - Sempre que um bug for reportado em uma cidade específica (por exemplo, São Lourenço da Mata), auditar se o mesmo bug ocorre em outras cidades e regiões do Brasil e corrigi-lo diretamente no componente compartilhado, cobrindo o cenário com testes multi-cidade.
-4. **Acessibilidade para Leitor de Telas:**
+4. **Handoff Obrigatório Quando a Janela Estiver Grande:**
+   - Sempre que a janela de conversa/contexto ficar grande (muitas interações, leitura de arquivos extensos ou múltiplas tarefas concluídas), atualizar obrigatoriamente o arquivo `HANDOFF.md` antes de encerrar ou sugerir continuação.
+   - O `HANDOFF.md` deve conter o estado atual do código e do APK, os bugs corrigidos, os resultados das suítes de testes, o último commit enviado ao GitHub e o prompt pronto para iniciar a próxima sessão sem perda de contexto.
+   - Avisar o usuário de forma clara que o `HANDOFF.md` foi atualizado e recomendar usar `/compact` ou abrir uma nova conversa.
+5. **Acessibilidade para Leitor de Telas:**
    - Fornecer respostas claras, diretas e bem estruturadas em texto (sem depender de emojis ou representações puramente visuais).
    - Evitar depender de diagramas complexos ou tabelas sem contexto claro, sempre oferecendo explicação textual acessível para NVDA e TalkBack.
    - Descrever de forma objetiva o que foi criado, alterado ou executado no terminal.
-5. **Configuração do Git:**
+6. **Configuração do Git:**
    - Utilizar o nome `Edson Amorim` e o e-mail `edsoninformatica28br@gmail.com` nos commits do repositório.

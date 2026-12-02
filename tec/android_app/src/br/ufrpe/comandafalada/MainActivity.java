@@ -337,6 +337,8 @@ public class MainActivity extends Activity {
     private AccessibilityManager accessibilityManager;
     private TextToSpeech ttsLuna;
     private boolean ttsLunaPronto = false;
+    private boolean avisoGoogleMapsExibidoNaSessao = false;
+    private AlertDialog dialogoAvisoGoogleMaps = null;
     /**
      * Indica se o usuário está ativamente em uma sessão conversacional com a assistente Luna
      * (iniciada pelo botão de voz ou por diálogo falado).
@@ -657,13 +659,19 @@ public class MainActivity extends Activity {
         obterLocalizacaoAtualViaIa(false);
 
         // Verifica se o aplicativo foi aberto a partir do Google Maps (Compartilhar ou Link de Mapa)
-        tratarIntentRecebidaDoGoogleMaps(getIntent());
+        boolean veioDoGoogleMaps = tratarIntentRecebidaDoGoogleMaps(getIntent());
+
+        // Exibe pop-up acessível informando que o Comanda Falada só tem acesso a cardápios do Google Maps
+        if (deveExibirPopupAvisoGoogleMaps(avisoGoogleMapsExibidoNaSessao, veioDoGoogleMaps)) {
+            exibirPopupAvisoCardapiosGoogleMaps();
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (tvResultado != null) {
+        boolean popupAberto = dialogoAvisoGoogleMaps != null && dialogoAvisoGoogleMaps.isShowing();
+        if (tvResultado != null && deveFocarPainelNoOnResume(popupAberto)) {
             tvResultado.post(new Runnable() {
                 @Override
                 public void run() {
@@ -678,6 +686,62 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         tratarIntentRecebidaDoGoogleMaps(intent);
+    }
+
+    public static String obterTituloPopupAvisoGoogleMaps() {
+        return "Aviso sobre os Cardápios";
+    }
+
+    public static String obterMensagemPopupAvisoGoogleMaps() {
+        return "O Comanda Falada só tem acesso a cardápios de estabelecimentos disponíveis no Google Maps. " +
+                "Escolha um local integrado ao Google Maps ou compartilhe o estabelecimento diretamente pelo aplicativo Google Maps.";
+    }
+
+    public static boolean deveExibirPopupAvisoGoogleMaps(boolean jaExibidoNaSessao, boolean veioDeIntentGoogleMaps) {
+        return !jaExibidoNaSessao && !veioDeIntentGoogleMaps;
+    }
+
+    public static boolean deveFocarPainelNoOnResume(boolean popupAvisoAberto) {
+        return !popupAvisoAberto;
+    }
+
+    private void exibirPopupAvisoCardapiosGoogleMaps() {
+        avisoGoogleMapsExibidoNaSessao = true;
+        sessaoConversacionalLunaAtiva = false;
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(obterTituloPopupAvisoGoogleMaps())
+                .setMessage(obterMensagemPopupAvisoGoogleMaps())
+                .setCancelable(true)
+                .setPositiveButton("Entendi", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                    }
+                })
+                .setNeutralButton("Abrir Google Maps", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        explorarBaresDaCidadeNoGoogleMaps();
+                    }
+                });
+
+        dialogoAvisoGoogleMaps = builder.create();
+        dialogoAvisoGoogleMaps.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                dialogoAvisoGoogleMaps = null;
+                if (tvResultado != null) {
+                    tvResultado.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            tvResultado.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                        }
+                    });
+                }
+            }
+        });
+        dialogoAvisoGoogleMaps.show();
     }
 
     // --- SELETORES DE FILTRO POR REGIÃO, ESTADO (UF) E CIDADE ---
@@ -1440,11 +1504,11 @@ public class MainActivity extends Activity {
      * e traz o cardápio específico daquele estabelecimento. Se não possuir cardápio,
      * informa com clareza e NUNCA abre o cardápio de outro bar.
      */
-    private void tratarIntentRecebidaDoGoogleMaps(Intent intent) {
+    private boolean tratarIntentRecebidaDoGoogleMaps(Intent intent) {
         sessaoConversacionalLunaAtiva = false;
-        if (intent == null) return;
+        if (intent == null) return false;
         String action = intent.getAction();
-        if (action == null) return;
+        if (action == null) return false;
 
         String subject = null;
         String text = null;
@@ -1456,10 +1520,11 @@ public class MainActivity extends Activity {
         } else if (Intent.ACTION_VIEW.equals(action)) {
             dataUri = intent.getData();
         } else {
-            return;
+            return false;
         }
 
         processarCompartilhamentoGoogleMaps(subject, text, dataUri);
+        return true;
     }
 
     /**

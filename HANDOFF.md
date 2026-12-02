@@ -5,7 +5,7 @@
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v9.5 (TDD Obrigatório + Cardápios Únicos e Seleção Sincronizada em Todas as Cidades) — Corrigido no componente compartilhado o bug em que estabelecimentos de São Lourenço da Mata e de outras cidades exibiam cardápios clonados ou ficavam presos no estabelecimento anterior; adicionada assinatura própria por estabelecimento/cidade em `criarEstabelecimentoPorCategoriaEGeo` e `criarEstabelecimentoComCardapioRegionalEGeo`, sincronização de seleção após filtros (`resolverEstabelecimentoAposFiltroCidade`), priorização da cidade ativa na busca e no Google Maps, proteção contra sobrescrita por GPS em segundo plano, respeito à limpeza de comanda e migração SQLite v4 (`VERSAO_BANCO = 4`). Bateria completa com 213/213 testes aprovados (115 em `TesteGeralCompleto`, 34 em `LunaTempoAcessibilidadeTest` e 64 na nova suíte TDD `CardapioEstabelecimentoTddTest` cobrindo São Lourenço da Mata e mais 16 cidades das 5 regiões do Brasil). Regras permanentes de TDD obrigatório e visita obrigatória aos arquivos do projeto registradas em `AGENTS.md`, `HANDOFF.md` e `tec/README.md`.**  
+**Status Atual:** **APK Android v9.6 (Pop-up Acessível do Google Maps + Cardápios Únicos Multi-Cidade + TDD Obrigatório + Handoff Obrigatório) — Adicionado pop-up acessível (`AlertDialog` compatível com TalkBack, sem roubo de foco no `onResume` e sem abrir microfone sozinho) informando na abertura do app que o Comanda Falada só tem acesso a cardápios de estabelecimentos disponíveis no Google Maps, com botões "Entendi" e "Abrir Google Maps". Mantidas todas as correções multi-cidade de cardápios únicos (0 clones em 16 cidades das 5 regiões do Brasil + São Lourenço da Mata), sincronização de seleção após filtros, limpeza de comanda e migração SQLite v4 (`VERSAO_BANCO = 4`). Bateria completa com 224/224 testes aprovados (115 em `TesteGeralCompleto`, 34 em `LunaTempoAcessibilidadeTest`, 64 em `CardapioEstabelecimentoTddTest` e 11 na nova suíte TDD `PopupAvisoGoogleMapsTddTest`). Regras permanentes de visita obrigatória aos arquivos, TDD obrigatório, auditoria multi-cidade e handoff obrigatório quando a janela estiver grande registradas em `AGENTS.md`, `HANDOFF.md` e `tec/README.md`.**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
 
 ---
@@ -15,6 +15,20 @@
 1. **Visita Obrigatória aos Arquivos:** Toda vez que for trabalhar neste projeto, visitar e ler primeiro `C:\topicos-em-ia\AGENTS.md`, `C:\topicos-em-ia\HANDOFF.md` e `C:\topicos-em-ia\tec\README.md`.
 2. **TDD Obrigatório (Red -> Green -> Refactor):** Toda correção de bug ou nova funcionalidade deve começar escrevendo testes automatizados que falham antes da implementação, depois aplicar a correção no componente, validar com `tec/executar_testes.ps1` (exit code 0) e recompilar o APK via `tec/compilar_apk.ps1` antes de commitar.
 3. **Auditoria Multi-Cidade no Componente:** Sempre verificar se um bug reportado em uma cidade também ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado, cobrindo o cenário em `CardapioEstabelecimentoTddTest.java`.
+4. **Handoff Obrigatório Quando a Janela Estiver Grande:** Sempre que a janela de conversa ficar extensa, atualizar obrigatoriamente este arquivo `C:\topicos-em-ia\HANDOFF.md` com o estado atual completo (alterações, testes, APK, commit e próximo passo) e avisar o usuário para compactar (`/compact`) ou abrir uma nova sessão.
+
+---
+
+## 0.0 Versão 9.6 (01/12/2026): Pop-up Acessível de Aviso sobre Cardápios do Google Maps e Regra de Handoff Obrigatório
+
+- **Pop-up Acessível (`MainActivity.java`):**
+  - Exibido uma vez ao abrir o aplicativo normalmente (não bloqueia quando o app é aberto diretamente por compartilhamento do Google Maps).
+  - Título limpo para TalkBack (`Aviso sobre os Cardápios`) e mensagem clara informando que o Comanda Falada só tem acesso a cardápios de estabelecimentos disponíveis no Google Maps.
+  - Botões `Entendi` (fecha e devolve foco de acessibilidade ao painel principal) e `Abrir Google Maps` (abre a busca de estabelecimentos no Google Maps).
+  - Proteção de foco no `onResume()` (`deveFocarPainelNoOnResume`) para não roubar o foco do TalkBack enquanto o pop-up estiver aberto.
+- **Testes TDD (`PopupAvisoGoogleMapsTddTest.java`):**
+  - 11/11 testes TDD aprovados (conteúdo acessível, regras de exibição e proteção de foco no TalkBack).
+  - Total geral da bateria em `tec/executar_testes.ps1`: **224/224 testes aprovados** (115 + 34 + 64 + 11).
 
 ---
 
@@ -522,7 +536,8 @@ Visite e leia obrigatoriamente os arquivos C:\topicos-em-ia\AGENTS.md, C:\topico
 Lembre-se das regras obrigatórias:
 1. TDD obrigatório (Red -> Green -> Refactor) em toda correção de bug ou nova funcionalidade, validando com tec/executar_testes.ps1;
 2. Sempre auditar se um bug reportado em uma cidade ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado;
-3. Acessibilidade total para leitor de telas (NVDA e TalkBack) nas respostas e no aplicativo;
-4. Commits com nome "Edson Amorim" e e-mail "edsoninformatica28br@gmail.com".
+3. Handoff obrigatório: sempre atualizar HANDOFF.md quando a janela de conversa estiver grande e avisar o usuário;
+4. Acessibilidade total para leitor de telas (NVDA e TalkBack) nas respostas e no aplicativo;
+5. Commits com nome "Edson Amorim" e e-mail "edsoninformatica28br@gmail.com".
 Me confirme que visitou os arquivos e me pergunte qual será o nosso próximo passo!
 ```
