@@ -1,12 +1,34 @@
 # HANDOFF · Transição de Sessão (AI for Good · UFRPE)
 
-**Data de Atualização:** 25/11/2026  
+**Data de Atualização:** 01/12/2026  
 **Aluno:** Edson Amorim (`edsoninformatica28br@gmail.com`)  
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v9.4: Ecossistema de Alta Densidade por Cidade (28 Estabelecimentos com Abundância em Todas as Categorias e Integração Contínua ao Google Maps) — Atendendo ao feedback de melhoria para evitar retorno baixo de locais ao filtrar: qualquer cidade agora conta com uma rede densa e realista de 28 estabelecimentos gastronômicos distribuídos por seus bairros, garantindo sempre múltiplas opções (de 4 a 11 estabelecimentos por categoria específica: 4 padarias/cafés, 5 sorveterias/açaí/tapiocas, 4 pizzarias/hamburguerias, 5 churrascarias/espetos/peixarias, 7 mercados/quiosques, 10 bares/botecos e 11 restaurantes/bistrôs); cada um com cardápio completo, níveis acústicos diversificados e coordenadas reais para traçar rota direta no Google Maps via botão lateral '📍 Maps'; 115/115 testes aprovados no TesteGeralCompleto e 34/34 no LunaTempoAcessibilidadeTest (total de 149 testes 100% aprovados, 0 bugs); APK oficial recompilado (`C:\topicos-em-ia\tec\comanda-falada.apk`, 168.825 bytes) e sincronizado no Google Drive (`G:\Meu Drive\comanda-falada.apk`)!**  
+**Status Atual:** **APK Android v9.5 (TDD Obrigatório + Cardápios Únicos e Seleção Sincronizada em Todas as Cidades) — Corrigido no componente compartilhado o bug em que estabelecimentos de São Lourenço da Mata e de outras cidades exibiam cardápios clonados ou ficavam presos no estabelecimento anterior; adicionada assinatura própria por estabelecimento/cidade em `criarEstabelecimentoPorCategoriaEGeo` e `criarEstabelecimentoComCardapioRegionalEGeo`, sincronização de seleção após filtros (`resolverEstabelecimentoAposFiltroCidade`), priorização da cidade ativa na busca e no Google Maps, proteção contra sobrescrita por GPS em segundo plano, respeito à limpeza de comanda e migração SQLite v4 (`VERSAO_BANCO = 4`). Bateria completa com 213/213 testes aprovados (115 em `TesteGeralCompleto`, 34 em `LunaTempoAcessibilidadeTest` e 64 na nova suíte TDD `CardapioEstabelecimentoTddTest` cobrindo São Lourenço da Mata e mais 16 cidades das 5 regiões do Brasil). Regras permanentes de TDD obrigatório e visita obrigatória aos arquivos do projeto registradas em `AGENTS.md`, `HANDOFF.md` e `tec/README.md`.**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
+
+---
+
+## 0. Diretrizes Obrigatórias para Qualquer Trabalho no Projeto
+
+1. **Visita Obrigatória aos Arquivos:** Toda vez que for trabalhar neste projeto, visitar e ler primeiro `C:\topicos-em-ia\AGENTS.md`, `C:\topicos-em-ia\HANDOFF.md` e `C:\topicos-em-ia\tec\README.md`.
+2. **TDD Obrigatório (Red -> Green -> Refactor):** Toda correção de bug ou nova funcionalidade deve começar escrevendo testes automatizados que falham antes da implementação, depois aplicar a correção no componente, validar com `tec/executar_testes.ps1` (exit code 0) e recompilar o APK via `tec/compilar_apk.ps1` antes de commitar.
+3. **Auditoria Multi-Cidade no Componente:** Sempre verificar se um bug reportado em uma cidade também ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado, cobrindo o cenário em `CardapioEstabelecimentoTddTest.java`.
+
+---
+
+## 0.1 Versão 9.5 (01/12/2026): Correção Multi-Cidade de Cardápios Únicos, Sincronização de Seleção e TDD Obrigatório
+
+- **Problema Reportado:** Ao abrir o app e acessar estabelecimentos em São Lourenço da Mata, o app aparentava mostrar o cardápio do estabelecimento anterior. A auditoria estendida mostrou que o mesmo problema de cardápio clonado e limpeza de comanda também ocorria em outras cidades do Brasil (estabelecimentos dinâmicos/Maps em Recife, Caruaru, Campinas, Porto Alegre e ao alternar entre cidades).
+- **Correções Aplicadas no Componente (`MainActivity.java` e `ComandaBancoDadosHelper.java`):**
+  1. Cardápios especializados por perfil para todos os 28 perfis de ecossistema + assinatura local única (`aplicarAssinaturaLocalNoCardapio`) garantindo 0 clones tanto dentro da mesma cidade quanto em estabelecimentos dinâmicos/Maps e entre cidades diferentes.
+  2. Sincronização obrigatória da seleção e do cardápio ao filtrar por cidade (`resolverEstabelecimentoAposFiltroCidade`), limpeza de comanda ao trocar de cidade (`selecionarCidadeEEstado` e `deveCarregarComandaSalvaAoSelecionar`) e foco de acessibilidade no título do cardápio para TalkBack.
+  3. Priorização da cidade ativa na busca (`buscarMelhorEstabelecimentoPorConsulta`), validação estrita da cidade no compartilhamento do Google Maps (`buscarEstabelecimentoParaMaps`) e proteção contra sobrescrita por GPS em segundo plano (`deveSobrescreverSelecaoPorLocalizacao`).
+  4. Migração do banco SQLite para versão 4 (`ComandaBancoDadosHelper.VERSAO_BANCO = 4`) para recarregar cardápios únicos preservando o histórico de comandas.
+- **Testes TDD (`CardapioEstabelecimentoTddTest.java` e `tec/executar_testes.ps1`):**
+  - 64/64 testes TDD aprovados (incluindo auditoria de 16 cidades nas 5 regiões do Brasil, estabelecimentos dinâmicos/Maps e troca entre cidades).
+  - Total geral da suíte: **213/213 testes aprovados** (115 + 34 + 64).
 
 ---
 
@@ -496,13 +518,11 @@
 Copie e cole o texto abaixo ao abrir uma nova sessão no Antigravity:
 
 ```text
-Leia o arquivo C:\topicos-em-ia\HANDOFF.md para carregar todo o contexto do projeto Comanda Falada · Passo à Frente (C:\topicos-em-ia).
-Verifique que o APK C:\topicos-em-ia\tec\comanda-falada.apk (v9.1) já está compilado com:
-1. Leitura completa do cardápio pela IA sem corte prematuro de áudio e sem abertura antecipada do microfone (proteção isSpeaking e timeout proporcional expandido);
-2. Modelo de IA de Localização Geográfica On-Device (GPS com Haversine, detecção real e início limpo do 0);
-3. Leitor de tela nativo do sistema Android (TalkBack) e TTS com fala dinâmica (speechRate 1.18x) e formatação monetária fonética ("reais");
-4. Filtros por Região (5 regiões), Estado/UF (27 estados) e Cidade (185 municípios de PE e catálogo nacional);
-5. Integração bidirecional com o Google Maps (abrir rota no Maps e importação automática de cardápio via compartilhamento);
-6. Cardápio completo interativo, soma automática da comanda pela IA com Pix Copia e Cola BACEN e abertura autônoma dos apps bancários instalados.
-Me confirme que leu o HANDOFF.md e me pergunte qual será o nosso próximo passo!
+Visite e leia obrigatoriamente os arquivos C:\topicos-em-ia\AGENTS.md, C:\topicos-em-ia\HANDOFF.md e C:\topicos-em-ia\tec\README.md para carregar todas as diretrizes e o contexto do projeto Comanda Falada · Passo à Frente (C:\topicos-em-ia).
+Lembre-se das regras obrigatórias:
+1. TDD obrigatório (Red -> Green -> Refactor) em toda correção de bug ou nova funcionalidade, validando com tec/executar_testes.ps1;
+2. Sempre auditar se um bug reportado em uma cidade ocorre em outras cidades do Brasil e corrigi-lo diretamente no componente compartilhado;
+3. Acessibilidade total para leitor de telas (NVDA e TalkBack) nas respostas e no aplicativo;
+4. Commits com nome "Edson Amorim" e e-mail "edsoninformatica28br@gmail.com".
+Me confirme que visitou os arquivos e me pergunte qual será o nosso próximo passo!
 ```

@@ -16,6 +16,23 @@ Este diretório contém a implementação demonstrável do **Comanda Falada · P
 - `comanda-falada.apk`: Aplicativo demonstrativo compilado para dispositivos Android.
 - `android_app/`: Código-fonte da aplicação Android (layout acessível e Text-to-Speech).
 - `compilar_apk.ps1`: Script PowerShell autônomo de compilação do APK usando o Android SDK.
+- `executar_testes.ps1`: Script PowerShell que compila e executa todas as suítes de testes automatizados (`TesteGeralCompleto`, `LunaTempoAcessibilidadeTest` e `CardapioEstabelecimentoTddTest`).
+
+## Política de TDD Obrigatório e Qualidade Multi-Cidade
+
+Antes de trabalhar neste projeto, visite e leia `AGENTS.md`, `HANDOFF.md` e este `tec/README.md`.
+
+Toda correção de bug ou nova funcionalidade no aplicativo Comanda Falada segue obrigatoriamente **TDD (Test-Driven Development)**:
+
+1. **Red (Vermelho):** escrever primeiro o teste automatizado que reproduz o bug ou especifica a nova regra e comprovar que ele falha antes de alterar o código de produção.
+2. **Green (Verde):** corrigir o problema diretamente no componente compartilhado (verificando sempre se o bug ocorre também em outras cidades e categorias) até que todos os testes passem.
+3. **Refactor e Build:** refatorar mantendo a clareza, recompilar o APK com `compilar_apk.ps1` e validar novamente com `executar_testes.ps1`.
+
+### Como executar a bateria completa de testes
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\executar_testes.ps1
+```
 
 ## Como rodar o pipeline no PC
 

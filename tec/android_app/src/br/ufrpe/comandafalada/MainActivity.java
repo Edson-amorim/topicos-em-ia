@@ -1093,7 +1093,7 @@ public class MainActivity extends Activity {
 
         List<Estabelecimento> visiveis = obterEstabelecimentosFiltrados();
         if (!visiveis.isEmpty()) {
-            selecionarEstabelecimento(visiveis.get(0), false, false);
+            selecionarEstabelecimento(visiveis.get(0), true, false);
         } else {
             renderizarListaEstabelecimentos();
         }
@@ -2261,6 +2261,7 @@ public class MainActivity extends Activity {
         );
 
         if (aplicarCardapioEspecializadoPorPerfil(novo, idPrefix, nLocal)) {
+            aplicarAssinaturaLocalNoCardapio(novo);
             completarCardapioDoEstabelecimento(novo);
             return novo;
         }
@@ -2271,6 +2272,7 @@ public class MainActivity extends Activity {
             novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Pão na Chapa / Tapioca Quentinha na Manteiga", "Padaria", 1100, "pao", "tapioca", "manteiga"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Fatia de Bolo de Rolo ou Torta Confeitada", "Confeitaria", 1500, "bolo", "torta", "doce"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco Natural de Laranja ou Acerola", "Bebida", 1000, "suco", "laranja", "acerola"));
+            aplicarAssinaturaLocalNoCardapio(novo);
             completarCardapioDoEstabelecimento(novo);
             return novo;
         }
@@ -2280,6 +2282,7 @@ public class MainActivity extends Activity {
             novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Sanduíche Bauru / Pastel Especial Recheado", "Lanchonete", 2100, "sanduiche", "pastel", "lanche"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural ou Refrigerante Gelado", "Bebida", 950, "suco", "refrigerante", "coca"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Petit Gateau ou Brownie com Sorvete", "Sobremesa", 1800, "brownie", "sorvete", "sobremesa"));
+            aplicarAssinaturaLocalNoCardapio(novo);
             completarCardapioDoEstabelecimento(novo);
             return novo;
         }
@@ -2289,6 +2292,7 @@ public class MainActivity extends Activity {
             novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Espetinho Completo com Baião de Dois e Macaxeira", "Espetinho", 2600, "espetinho", "baiao", "macaxeira"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural da Fruta Jarra / Copo", "Bebida", 1100, "suco", "jarra"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pudim de Leite ou Cartola Tradicional", "Sobremesa", 1600, "pudim", "cartola", "sobremesa"));
+            aplicarAssinaturaLocalNoCardapio(novo);
             completarCardapioDoEstabelecimento(novo);
             return novo;
         }
@@ -2298,6 +2302,7 @@ public class MainActivity extends Activity {
             novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tapioca Recheada (Coco com Queijo ou Carne de Sol)", "Tapiocaria", 1800, "tapioca", "coco", "queijo"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Doces Regionais / Bolo de Rolo com Sorvete", "Doceria", 1700, "doce", "bolo de rolo"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Água de Coco ou Água Mineral Gelada", "Bebida", 700, "agua", "coco"));
+            aplicarAssinaturaLocalNoCardapio(novo);
             completarCardapioDoEstabelecimento(novo);
             return novo;
         }
@@ -2307,11 +2312,48 @@ public class MainActivity extends Activity {
             novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Pastel Especial Quentinho com Caldo de Cana / Suco", "Lanche Tradicional", 1600, "pastel", "caldo", "suco"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Café Especial com Bolo de Rolo Pernambucano", "Cafeteria", 1500, "cafe", "bolo"));
             novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Água de Coco Gelada ou Suco Natural da Fruta", "Bebida", 800, "agua", "coco", "suco"));
+            aplicarAssinaturaLocalNoCardapio(novo);
             completarCardapioDoEstabelecimento(novo);
             return novo;
         }
 
         return criarEstabelecimentoComCardapioRegionalEGeo(idPrefix, nomeLocal, st, cidade, bairro, latitude, longitude, decibeis, nivelRuido);
+    }
+
+    /**
+     * Garante que o primeiro prato (especialidade da casa) carregue a identidade própria
+     * do estabelecimento e de sua cidade, evitando cardápios clonados tanto entre locais
+     * dinâmicos/importados do Maps na mesma cidade quanto ao trocar entre cidades diferentes.
+     */
+    private static void aplicarAssinaturaLocalNoCardapio(Estabelecimento est) {
+        if (est == null || est.cardapio == null || est.cardapio.isEmpty()) return;
+        ItemCardapio primeiro = est.cardapio.get(0);
+        if (primeiro == null || primeiro.nome == null) return;
+
+        String nomeBaseLocal = est.nome != null ? est.nome.trim() : "";
+        String sufixoCidade = est.cidade != null ? (" de " + est.cidade.trim()) : "";
+        String identidade;
+        if (!sufixoCidade.trim().isEmpty() && nomeBaseLocal.toLowerCase(Locale.ROOT).endsWith(sufixoCidade.toLowerCase(Locale.ROOT))) {
+            // Estabelecimento do ecossistema da cidade: destaca a cidade no prato assinatura
+            identidade = "Especialidade de " + est.cidade.trim();
+        } else if (!nomeBaseLocal.isEmpty()) {
+            // Estabelecimento dinâmico / importado do Maps: destaca o nome próprio do estabelecimento
+            identidade = "Especialidade " + nomeBaseLocal;
+        } else {
+            return;
+        }
+
+        if (!primeiro.nome.contains(identidade)) {
+            int variacaoCentavos = (Math.abs((nomeBaseLocal + "_" + est.cidade).hashCode()) % 5) * 100;
+            ItemCardapio personalizado = new ItemCardapio(
+                    primeiro.id,
+                    primeiro.nome + " (" + identidade + ")",
+                    primeiro.categoria,
+                    primeiro.precoCentavos + variacaoCentavos,
+                    primeiro.palavrasChave
+            );
+            est.cardapio.set(0, personalizado);
+        }
     }
 
     /**
@@ -2646,6 +2688,7 @@ public class MainActivity extends Activity {
             novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco de Cupuaçu ou Açaí na Tigela", "Bebida", 1400, "cupuacu", "acai", "suco"));
         }
 
+        aplicarAssinaturaLocalNoCardapio(novo);
         completarCardapioDoEstabelecimento(novo);
         return novo;
     }

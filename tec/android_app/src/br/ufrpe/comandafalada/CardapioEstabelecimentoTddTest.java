@@ -39,6 +39,9 @@ public class CardapioEstabelecimentoTddTest {
         testarMapsNaoAbreEstabelecimentoDeOutraCidade();
         testarProtecaoSelecaoManualContraGpsELimpezaComanda();
         testarVersaoBancoDadosParaMigracaoDeCardapios();
+        testarAuditoriaMultiCidadeEmTodasRegioesDoBrasil();
+        testarEstabelecimentosDinamicosEMapsNaoClonamCardapio();
+        testarTrocaEntreCidadesMantemCardapioDistintoEComandaZerada();
 
         System.out.println("\n================================================================================");
         System.out.printf(">>> RELATÓRIO TDD: %d/%d TESTES APROVADOS (%d FALHAS)\n",
@@ -324,5 +327,137 @@ public class CardapioEstabelecimentoTddTest {
         checar(ComandaBancoDadosHelper.VERSAO_BANCO >= 3,
                 "ComandaBancoDadosHelper.VERSAO_BANCO atualizada para " + ComandaBancoDadosHelper.VERSAO_BANCO + " (>= 3)",
                 "VERSAO_BANCO ainda está em " + ComandaBancoDadosHelper.VERSAO_BANCO + "; aparelhos existentes manteriam cardápios clonados em cache");
+    }
+
+    // TDD 8: Auditoria completa em múltiplas cidades de todas as 5 regiões do Brasil
+    private static void testarAuditoriaMultiCidadeEmTodasRegioesDoBrasil() {
+        System.out.println("\n--- [TDD 8] Auditoria Multi-Cidade (5 Regiões do Brasil) ---");
+
+        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
+        MainActivity.EstadoInfo stPb = new MainActivity.EstadoInfo("Paraíba", "PB", "João Pessoa", "Nordeste", -7.1195, -34.8450);
+        MainActivity.EstadoInfo stBa = new MainActivity.EstadoInfo("Bahia", "BA", "Salvador", "Nordeste", -12.9714, -38.5086);
+        MainActivity.EstadoInfo stCe = new MainActivity.EstadoInfo("Ceará", "CE", "Fortaleza", "Nordeste", -3.7258, -38.4984);
+        MainActivity.EstadoInfo stSp = new MainActivity.EstadoInfo("São Paulo", "SP", "São Paulo", "Sudeste", -23.5558, -46.6896);
+        MainActivity.EstadoInfo stRj = new MainActivity.EstadoInfo("Rio de Janeiro", "RJ", "Rio de Janeiro", "Sudeste", -22.9711, -43.1825);
+        MainActivity.EstadoInfo stPr = new MainActivity.EstadoInfo("Paraná", "PR", "Curitiba", "Sul", -25.4284, -49.2733);
+        MainActivity.EstadoInfo stRs = new MainActivity.EstadoInfo("Rio Grande do Sul", "RS", "Porto Alegre", "Sul", -30.0392, -51.2214);
+        MainActivity.EstadoInfo stDf = new MainActivity.EstadoInfo("Distrito Federal", "DF", "Brasília", "Centro-Oeste", -15.8195, -47.9022);
+        MainActivity.EstadoInfo stPa = new MainActivity.EstadoInfo("Pará", "PA", "Belém", "Norte", -1.4485, -48.5002);
+        MainActivity.EstadoInfo stAm = new MainActivity.EstadoInfo("Amazonas", "AM", "Manaus", "Norte", -3.1190, -60.0217);
+
+        Object[][] cidades = new Object[][]{
+                {stPe, "Recife"},
+                {stPe, "Olinda"},
+                {stPe, "Caruaru"},
+                {stPe, "Camaragibe"},
+                {stPe, "Petrolina"},
+                {stPb, "João Pessoa"},
+                {stBa, "Salvador"},
+                {stCe, "Sobral"},
+                {stSp, "São Paulo"},
+                {stSp, "Campinas"},
+                {stRj, "Rio de Janeiro"},
+                {stPr, "Curitiba"},
+                {stRs, "Porto Alegre"},
+                {stDf, "Brasília"},
+                {stPa, "Belém"},
+                {stAm, "Manaus"}
+        };
+
+        for (int idx = 0; idx < cidades.length; idx++) {
+            MainActivity.EstadoInfo st = (MainActivity.EstadoInfo) cidades[idx][0];
+            String cid = (String) cidades[idx][1];
+            List<MainActivity.Estabelecimento> cat = new ArrayList<MainActivity.Estabelecimento>();
+            MainActivity.popularEcossistemaCompletoNaLista(st, cid, cat, null);
+
+            Map<String, String> assinaturas = new HashMap<String, String>();
+            int clones = 0;
+            String exemplo = "";
+            boolean todosCompletos = true;
+            for (MainActivity.Estabelecimento e : cat) {
+                if (e.cardapio.size() < 12) todosCompletos = false;
+                String ass = assinaturaTopoCardapio(e, 5);
+                if (assinaturas.containsKey(ass)) {
+                    clones++;
+                    if (exemplo.isEmpty()) exemplo = e.nome + " == " + assinaturas.get(ass);
+                } else {
+                    assinaturas.put(ass, e.nome);
+                }
+            }
+            checar(cat.size() >= 24 && todosCompletos && clones == 0,
+                    "Cidade " + cid + "/" + st.uf + ": " + cat.size() + " locais com cardápios completos e 0 clones",
+                    "Bug em " + cid + "/" + st.uf + ": clones=" + clones + " (" + exemplo + ")");
+        }
+    }
+
+    // TDD 9: Estabelecimentos dinâmicos ou importados do Maps na mesma cidade não podem clonar cardápio
+    private static void testarEstabelecimentosDinamicosEMapsNaoClonamCardapio() {
+        System.out.println("\n--- [TDD 9] Estabelecimentos Dinâmicos / Google Maps Sem Cardápio Clonado ---");
+
+        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
+        MainActivity.EstadoInfo stSp = new MainActivity.EstadoInfo("São Paulo", "SP", "São Paulo", "Sudeste", -23.5558, -46.6896);
+        MainActivity.EstadoInfo stRs = new MainActivity.EstadoInfo("Rio Grande do Sul", "RS", "Porto Alegre", "Sul", -30.0392, -51.2214);
+
+        MainActivity.Estabelecimento barRecife1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_rec_1", "Bar do Zé", "Bares, Botecos e Petiscarias", stPe, "Recife", "Centro", -8.06, -34.87, 58, "Baixo");
+        MainActivity.Estabelecimento barRecife2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_rec_2", "Bar da Praça Antiga", "Bares, Botecos e Petiscarias", stPe, "Recife", "Santo Antônio", -8.06, -34.88, 60, "Baixo");
+
+        checar(!assinaturaTopoCardapio(barRecife1, 5).equals(assinaturaTopoCardapio(barRecife2, 5)),
+                "Recife (Maps): 'Bar do Zé' e 'Bar da Praça Antiga' têm cardápios distintos no topo",
+                "Bug em Recife: dois bares importados do Maps receberam o mesmo cardápio clonado!");
+
+        MainActivity.Estabelecimento pizCaruaru1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_car_1", "Pizzaria Bella Massa", "Pizzarias, Hamburguerias e Lanchonetes", stPe, "Caruaru", "Centro", -8.28, -35.97, 55, "Baixo");
+        MainActivity.Estabelecimento pizCaruaru2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_car_2", "Pizzaria da Serra", "Pizzarias, Hamburguerias e Lanchonetes", stPe, "Caruaru", "Maurício de Nassau", -8.29, -35.98, 56, "Baixo");
+
+        checar(!assinaturaTopoCardapio(pizCaruaru1, 5).equals(assinaturaTopoCardapio(pizCaruaru2, 5)),
+                "Caruaru (Maps): 'Pizzaria Bella Massa' e 'Pizzaria da Serra' têm cardápios distintos no topo",
+                "Bug em Caruaru: duas pizzarias importadas do Maps receberam o mesmo cardápio clonado!");
+
+        MainActivity.Estabelecimento padCampinas1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_cam_1", "Padaria Estrela", "Padarias, Cafeterias e Confeitarias", stSp, "Campinas", "Cambuí", -22.90, -47.06, 50, "Silencioso");
+        MainActivity.Estabelecimento padCampinas2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_cam_2", "Padaria Central", "Padarias, Cafeterias e Confeitarias", stSp, "Campinas", "Centro", -22.91, -47.05, 52, "Silencioso");
+
+        checar(!assinaturaTopoCardapio(padCampinas1, 5).equals(assinaturaTopoCardapio(padCampinas2, 5)),
+                "Campinas (Maps): 'Padaria Estrela' e 'Padaria Central' têm cardápios distintos no topo",
+                "Bug em Campinas: duas padarias importadas do Maps receberam o mesmo cardápio clonado!");
+
+        MainActivity.Estabelecimento churPoa1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_poa_1", "Churrascaria Pampa", "Churrascarias, Espetinhos e Peixarias", stRs, "Porto Alegre", "Centro", -30.03, -51.22, 60, "Baixo");
+        MainActivity.Estabelecimento churPoa2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
+                "maps_poa_2", "Churrascaria Sul", "Churrascarias, Espetinhos e Peixarias", stRs, "Porto Alegre", "Moinhos", -30.02, -51.20, 62, "Baixo");
+
+        checar(!assinaturaTopoCardapio(churPoa1, 5).equals(assinaturaTopoCardapio(churPoa2, 5)),
+                "Porto Alegre (Maps): 'Churrascaria Pampa' e 'Churrascaria Sul' têm cardápios distintos no topo",
+                "Bug em Porto Alegre: duas churrascarias importadas do Maps receberam o mesmo cardápio clonado!");
+    }
+
+    // TDD 10: Mesmo perfil em cidades diferentes (Recife vs Caruaru vs São Lourenço da Mata) tem identidade própria
+    private static void testarTrocaEntreCidadesMantemCardapioDistintoEComandaZerada() {
+        System.out.println("\n--- [TDD 10] Identidade de Cardápio Entre Cidades Diferentes ---");
+
+        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
+        List<MainActivity.Estabelecimento> catRecife = new ArrayList<MainActivity.Estabelecimento>();
+        List<MainActivity.Estabelecimento> catCaruaru = new ArrayList<MainActivity.Estabelecimento>();
+        List<MainActivity.Estabelecimento> catSlm = new ArrayList<MainActivity.Estabelecimento>();
+
+        MainActivity.popularEcossistemaCompletoNaLista(stPe, "Recife", catRecife, null);
+        MainActivity.popularEcossistemaCompletoNaLista(stPe, "Caruaru", catCaruaru, null);
+        MainActivity.popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catSlm, null);
+
+        MainActivity.Estabelecimento botecoRecife = catRecife.get(0);
+        MainActivity.Estabelecimento botecoCaruaru = catCaruaru.get(0);
+        MainActivity.Estabelecimento botecoSlm = catSlm.get(0);
+
+        String assRec = assinaturaTopoCardapio(botecoRecife, 5);
+        String assCar = assinaturaTopoCardapio(botecoCaruaru, 5);
+        String assSlm = assinaturaTopoCardapio(botecoSlm, 5);
+
+        checar(!assRec.equals(assSlm) && !assRec.equals(assCar) && !assCar.equals(assSlm),
+                "Trocar entre Recife, Caruaru e São Lourenço da Mata apresenta identidade própria no cardápio de cada cidade",
+                "Bug entre cidades: estabelecimentos de Recife, Caruaru e São Lourenço da Mata exibiram o mesmo cardápio idêntico!");
     }
 }
