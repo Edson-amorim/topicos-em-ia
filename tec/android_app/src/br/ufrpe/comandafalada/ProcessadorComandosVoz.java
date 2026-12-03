@@ -79,17 +79,26 @@ public class ProcessadorComandosVoz {
         }
     }
 
+    private static final Pattern PATTERN_DIACRITICOS = Pattern.compile("[\\p{InCombiningDiacriticalMarks}]");
+    private static final Pattern PATTERN_NAO_ALFANUM = Pattern.compile("[^a-z0-9\\s]");
+    private static final Pattern PATTERN_PROCULRE = Pattern.compile("\\bproculre\\b");
+    private static final Pattern PATTERN_PROCULRAR = Pattern.compile("\\bproculrar\\b");
+    private static final Pattern PATTERN_BA = Pattern.compile("\\bba\\b");
+    private static final Pattern PATTERN_ESPACOS = Pattern.compile("\\s+");
+
     public static String normalizar(String texto) {
         if (texto == null) return "";
         String s = Normalizer.normalize(texto, Normalizer.Form.NFD);
-        s = s.replaceAll("[\\p{InCombiningDiacriticalMarks}]", "");
-        s = s.toLowerCase(Locale.ROOT);
-        s = s.replaceAll("[^a-z0-9\\s]", " ");
-        s = s.replaceAll("\\bproculre\\b", "procure");
-        s = s.replaceAll("\\bproculrar\\b", "procurar");
-        s = s.replaceAll("\\bba\\b", "bar");
-        s = s.replaceAll("\\s+", " ").trim();
-        return s;
+        s = PATTERN_DIACRITICOS.matcher(s).replaceAll("").toLowerCase(Locale.ROOT);
+        s = PATTERN_NAO_ALFANUM.matcher(s).replaceAll(" ");
+        if (s.contains("proculr")) {
+            s = PATTERN_PROCULRE.matcher(s).replaceAll("procure");
+            s = PATTERN_PROCULRAR.matcher(s).replaceAll("procurar");
+        }
+        if (s.contains("ba")) {
+            s = PATTERN_BA.matcher(s).replaceAll("bar");
+        }
+        return PATTERN_ESPACOS.matcher(s).replaceAll(" ").trim();
     }
 
     public static int extrairQuantidade(String trecho) {
@@ -208,6 +217,37 @@ public class ProcessadorComandosVoz {
                 t.contains(" muda ") || t.contains(" mudar ");
 
         return temSubstantivo && temVerboApresentar;
+    }
+
+    /**
+     * Detecta qualquer intenção global de pedido de ajuda com comandos de voz
+     * (Global Help Intent / Escape Hatch), cobrindo variações naturais em português do Brasil.
+     */
+    public static boolean ehIntencaoAjuda(String entrada) {
+        if (entrada == null || entrada.trim().isEmpty()) return false;
+        String norm = normalizar(entrada);
+        String normEspaco = " " + norm + " ";
+        return ehIntencaoAjudaNormalizado(normEspaco, norm);
+    }
+
+    private static boolean ehIntencaoAjudaNormalizado(String normEspaco, String norm) {
+        if (norm == null || norm.isEmpty()) return false;
+        if (norm.equals("ajuda") || norm.equals("ajude") || norm.equals("ajudar") ||
+            norm.equals("socorro") || norm.equals("auxilio") ||
+            norm.equals("luna") || norm.equals("oi luna") || norm.equals("ola luna")) {
+            return true;
+        }
+        return normEspaco.contains(" ajuda ") || normEspaco.contains(" ajude ") ||
+               normEspaco.contains(" ajudar ") || normEspaco.contains(" peco ajuda ") ||
+               normEspaco.contains(" me ajuda ") || normEspaco.contains(" me ajude ") ||
+               normEspaco.contains(" preciso de ajuda ") || normEspaco.contains(" quero ajuda ") ||
+               normEspaco.contains(" pode me ajudar ") || normEspaco.contains(" socorro ") ||
+               normEspaco.contains(" auxilio ") || normEspaco.contains(" o que falar ") ||
+               normEspaco.contains(" o que posso falar ") || normEspaco.contains(" como usar ") ||
+               normEspaco.contains(" como funciona ") || normEspaco.contains(" comandos ") ||
+               normEspaco.contains(" opcoes de voz ") || normEspaco.contains(" instrucoes ") ||
+               normEspaco.contains(" ajuda da luna ") || normEspaco.contains(" solicitar ajuda da luna ") ||
+               normEspaco.contains(" luna me ajuda ") || normEspaco.contains(" falar com a luna ");
     }
 
     /**
@@ -368,22 +408,20 @@ public class ProcessadorComandosVoz {
             );
         }
 
-        // 0.1 SAUDAÇÃO OU AJUDA GERAL DA LUNA
-        if (normEspaco.contains(" luna ") || norm.equals("luna")) {
-            // Se falou apenas o nome da Luna ou uma saudação direta, responde com acolhimento e opções claras
-            if (norm.equals("luna") || norm.equals("oi luna") || norm.equals("ola luna") ||
-                normEspaco.contains(" ajuda da luna ") || normEspaco.contains(" solicitar ajuda da luna ") ||
-                normEspaco.contains(" luna me ajuda ") || normEspaco.contains(" falar com a luna ")) {
+        // 0.1 SAUDAÇÃO OU AJUDA GERAL DA LUNA / AJUDA DE VOZ (PRIORIDADE SOBRE CARDÁPIO)
+        if (ehIntencaoAjudaNormalizado(normEspaco, norm)) {
+            String msg = "Comandos de voz disponíveis: você pode pedir pratos e bebidas, remover itens, consultar a conta, ativar ou tirar os dez por cento, filtrar locais com conforto acústico, pedir rota no Maps, gerar Pix, abrir seu banco ou pesquisar bares e cidades.";
+            return new ResultadoComando(
+                    TipoAcao.AJUDA_VOZ,
+                    original,
+                    null,
+                    "",
+                    "Ajuda dos comandos de voz: " + msg,
+                    msg
+            );
+        }
 
-                return new ResultadoComando(
-                        TipoAcao.AJUDA_VOZ,
-                        original,
-                        null,
-                        "",
-                        "🌙 Luna a postos!\n\nVocê pode:\n• Dizer \"Listar bares\" ou falar o nome do bar\n• Fazer pedidos (ex: \"Quero 2 coxinhas e 1 cerveja\")\n• Consultar a conta (ex: \"Quanto deu a comanda?\")\n• Alternar os 10% (ex: \"Com 10%\" ou \"Sem 10%\")\n• Pagar com Pix (ex: \"Pagar com Pix\")",
-                        "Olá! Eu sou a Luna, sua assistente com inteligência artificial. Você pode me pedir para listar os bares, anotar seus pedidos, consultar o valor da conta ou pagar com Pix. O que deseja fazer?"
-                );
-            }
+        if (normEspaco.contains(" luna ")) {
             // Se falou 'luna' no meio de outro comando (ex: 'luna me vê 2 coxinhas' ou 'luna quanto deu a conta'),
             // remove 'luna' para facilitar o reconhecimento dos pratos e das demais ações.
             norm = norm.replaceAll("\\bluna\\b", " ").replaceAll("\\s+", " ").trim();
@@ -396,25 +434,10 @@ public class ProcessadorComandosVoz {
                         original,
                         null,
                         extrairTermoBusca(original, norm),
-                        "🌙 Luna: Listando estabelecimentos disponíveis...",
+                        "Listando estabelecimentos disponíveis...",
                         "Listando os bares disponíveis para você escolher."
                 );
             }
-        }
-
-        // 1. AJUDA DE VOZ
-        if (normEspaco.contains(" ajuda ") || normEspaco.contains(" o que falar ") ||
-            normEspaco.contains(" como usar ") || normEspaco.contains(" comandos ") ||
-            normEspaco.contains(" opcoes de voz ") || normEspaco.contains(" o que posso falar ")) {
-            String msg = "Comandos de voz disponíveis: você pode pedir pratos e bebidas, pedir para tirar itens, consultar a conta, ativar ou tirar os dez por cento, filtrar locais com conforto acústico ou animados com som, pedir rota no Maps, gerar Pix, abrir seu banco ou pesquisar bares e cidades.";
-            return new ResultadoComando(
-                    TipoAcao.AJUDA_VOZ,
-                    original,
-                    null,
-                    "",
-                    "🎙️ Ajuda do Assistente de Voz:\n" + msg,
-                    msg
-            );
         }
 
         // 1.1 FILTRO DE SOM E CONFORTO ACÚSTICO

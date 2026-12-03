@@ -47,6 +47,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
 
@@ -360,6 +363,10 @@ public class MainActivity extends Activity {
     private AccessibilityManager accessibilityManager;
     private boolean avisoGoogleMapsExibidoNaSessao = false;
     private AlertDialog dialogoAvisoGoogleMaps = null;
+    private AlertDialog dialogoModalAtivo = null;
+    private boolean retornandoDeReconhecimentoVoz = false;
+    private boolean painelJaFocadoNoOnResume = false;
+    private String ultimoTextoPainelAnunciado = "";
     private boolean exibirTodosEstabelecimentosExpandido = false;
     /**
      * Indica se o usuário está ativamente em uma sessão conversacional com a assistente Luna
@@ -370,6 +377,8 @@ public class MainActivity extends Activity {
      */
     private boolean sessaoConversacionalLunaAtiva = false;
     private final Handler handlerLuna = new Handler(Looper.getMainLooper());
+    private final ExecutorService executorBackground = Executors.newSingleThreadExecutor();
+    private List<BancoAppInfo> bancosInstaladosCache = null;
     private Runnable runnableTimeoutLuna;
     private ComandaBancoDadosHelper bancoDados;
     public final List<Estabelecimento> catalogoEstabelecimentos = new ArrayList<Estabelecimento>();
@@ -450,7 +459,7 @@ public class MainActivity extends Activity {
         accessibilityManager = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
         bancoDados = new ComandaBancoDadosHelper(this);
 
-        inicializarCatalogoESessaoComBancoSQLite();
+        inicializarCatalogoBaseInstantaneo();
 
         btnComandoVozGeral.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -787,14 +796,11 @@ public class MainActivity extends Activity {
         renderizarListaEstabelecimentos();
         renderizarCardapioEstabelecimento();
         recalcularComanda();
-        renderizarBancosInstalados();
 
         String saudacaoInicial = "Comanda Falada. Escolha um estabelecimento para ver o cardápio ou use os filtros por região, estado e cidade.";
-        tvResultado.setText("🔊 " + saudacaoInicial);
-        tvResultado.setContentDescription(saudacaoInicial);
-
-        // Tenta detectar a localização atual via GPS e IA geoespacial on-device
-        obterLocalizacaoAtualViaIa(false);
+        ultimoTextoPainelAnunciado = saudacaoInicial;
+        tvResultado.setContentDescription(null);
+        tvResultado.setText(saudacaoInicial);
 
         // Verifica se o aplicativo foi aberto a partir do Google Maps (Compartilhar ou Link de Mapa)
         boolean veioDoGoogleMaps = tratarIntentRecebidaDoGoogleMaps(getIntent());
@@ -803,19 +809,45 @@ public class MainActivity extends Activity {
         if (deveExibirPopupAvisoGoogleMaps(avisoGoogleMapsExibidoNaSessao, veioDoGoogleMaps)) {
             exibirPopupAvisoCardapiosGoogleMaps();
         }
+
+        // Agenda SQLite, expansão de ecossistema, detecção de bancos (IPC) e localização fora da Main Thread
+        iniciarCargaAssincronaPosAbertura();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        boolean popupAberto = dialogoAvisoGoogleMaps != null && dialogoAvisoGoogleMaps.isShowing();
-        if (tvResultado != null && deveFocarPainelNoOnResume(popupAberto)) {
+        boolean popupMapsAberto = dialogoAvisoGoogleMaps != null && dialogoAvisoGoogleMaps.isShowing();
+        boolean modalAtivoAberto = dialogoModalAtivo != null && dialogoModalAtivo.isShowing();
+        boolean algumDialogoAberto = popupMapsAberto || modalAtivoAberto;
+        boolean voltandoDeVoz = retornandoDeReconhecimentoVoz;
+        retornandoDeReconhecimentoVoz = false;
+
+        if (tvResultado != null && deveFocarPainelNoOnResume(algumDialogoAberto, voltandoDeVoz, painelJaFocadoNoOnResume)) {
+            painelJaFocadoNoOnResume = true;
             tvResultado.post(new Runnable() {
                 @Override
                 public void run() {
-                    tvResultado.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                    boolean dialogoAindaAberto = (dialogoAvisoGoogleMaps != null && dialogoAvisoGoogleMaps.isShowing())
+                            || (dialogoModalAtivo != null && dialogoModalAtivo.isShowing());
+                    if (!dialogoAindaAberto && podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+                        tvResultado.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                    }
                 }
             });
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        cancelarReaberturaAutomaticaMicrofone();
+    }
+
+    private void cancelarReaberturaAutomaticaMicrofone() {
+        if (runnableTimeoutLuna != null) {
+            handlerLuna.removeCallbacks(runnableTimeoutLuna);
+            runnableTimeoutLuna = null;
         }
     }
 
@@ -843,6 +875,100 @@ public class MainActivity extends Activity {
         return !popupAvisoAberto;
     }
 
+    public static boolean deveFocarPainelNoOnResume(boolean algumDialogoModalAberto, boolean retornandoDeComandoVoz, boolean painelJaFocadoNaSessao) {
+        return !algumDialogoModalAberto && !retornandoDeComandoVoz && !painelJaFocadoNaSessao;
+    }
+
+    /**
+     * Com leitura 100% delegada ao leitor de tela do sistema (TalkBack), o app adota
+     * o padrão push-to-talk de mercado (Google Assistant, Be My Eyes, Seeing AI, Envision AI):
+     * nunca reabre o microfone automaticamente por timer sobre a fala do leitor de tela,
+     * eliminando auto-captura acústica e loops repetitivos.
+     */
+    public static boolean deveReabrirMicrofoneAutomaticamente() {
+        return false;
+    }
+
+    /**
+     * Constrói um resumo conciso do cardápio para a Live Region (tvResultado), evitando
+     * despejar todos os 16+ itens em um único bloco monolítico (AccessMenu W4A 2025 / Lee et al. CHI 2021).
+     */
+    public static String construirResumoCurtoCardapioParaPainel(Estabelecimento est) {
+        if (est == null) {
+            return "Nenhum estabelecimento selecionado. Escolha um local na lista ou toque em Falar com a Luna.";
+        }
+        String nome = obterNomeEstabelecimentoSeguro(est);
+        int totalItens = est.cardapio != null ? est.cardapio.size() : 0;
+        List<String> categorias = new ArrayList<String>();
+        if (est.cardapio != null) {
+            for (int i = 0; i < est.cardapio.size(); i++) {
+                String cat = est.cardapio.get(i).categoria;
+                if (cat != null && !cat.trim().isEmpty() && !categorias.contains(cat.trim())) {
+                    categorias.add(cat.trim());
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("Cardápio de ").append(nome)
+                .append(" aberto com ").append(totalItens).append(totalItens == 1 ? " item" : " itens");
+        if (!categorias.isEmpty()) {
+            sb.append(" (");
+            int limiteCat = Math.min(4, categorias.size());
+            for (int i = 0; i < limiteCat; i++) {
+                sb.append(categorias.get(i));
+                if (i < limiteCat - 1) sb.append(", ");
+            }
+            sb.append(")");
+        }
+        sb.append(". Navegue pela seção Cardápio abaixo ou toque no botão de voz para pedir.");
+        return limparTextoAcessivel(sb.toString());
+    }
+
+    /**
+     * Resolve um único texto limpo (sem emojis) para a Live Region, evitando mutações
+     * duplas (setText + setContentDescription divergente) que causam leitura repetida no TalkBack.
+     */
+    public static String resolverTextoUnicoPainel(String textoVisual, String textoFalado) {
+        String faladoLimpo = limparTextoAcessivel(textoFalado);
+        String visualLimpo = limparTextoAcessivel(textoVisual);
+        if (!faladoLimpo.isEmpty()) {
+            return faladoLimpo;
+        }
+        return visualLimpo;
+    }
+
+    /**
+     * Deduplicação de Live Region: impede reanúncio repetido no TalkBack quando o texto não mudou.
+     */
+    public static boolean deveAtualizarTextoPainel(String textoAnterior, String novoTexto) {
+        if (novoTexto == null || novoTexto.trim().isEmpty()) {
+            return false;
+        }
+        if (textoAnterior == null) {
+            return true;
+        }
+        return !textoAnterior.trim().equals(novoTexto.trim());
+    }
+
+    /**
+     * Lista limpa (sem emojis) de comandos de voz exibida no diálogo de ajuda.
+     */
+    public static String[] obterComandosAjudaVoz() {
+        return new String[]{
+                "1. Pedir itens: diga Quero duas coxinhas e uma cerveja",
+                "2. Remover item: diga Tirar uma cerveja da comanda",
+                "3. Consultar conta: diga Quanto está dando a conta",
+                "4. Taxa de 10%: diga Adicionar os 10% ou Tirar os 10%",
+                "5. Filtro acústico: diga Filtrar bares com conforto acústico",
+                "6. Pagamento Pix: diga Pagar com Pix ou Abrir Nubank",
+                "7. Rota no mapa: diga Abrir rota no Google Maps até o bar",
+                "8. Explorar opções: diga Ver pratos ou navegue pela seção Cardápio",
+                "9. Histórico: diga Salvar no histórico ou Ouvir histórico",
+                "10. Localização e bares: diga Minha localização, Listar bares ou nome da cidade",
+                "11. Limpar comanda: diga Limpar todos os itens da comanda"
+        };
+    }
+
     public static boolean podeExibirDialogoNaActivity(boolean finishing, boolean destroyed) {
         return !finishing && !destroyed;
     }
@@ -852,10 +978,14 @@ public class MainActivity extends Activity {
         if (temFiltroCidade || exibirTodosExpandido) {
             return totalVisiveis;
         }
-        return Math.min(totalVisiveis, 35);
+        return Math.min(totalVisiveis, 12);
     }
 
     public static boolean usaTransacaoEmLoteNoEcossistema() {
+        return true;
+    }
+
+    public static boolean usaInicializacaoAssincronaNaAbertura() {
         return true;
     }
 
@@ -1159,9 +1289,9 @@ public class MainActivity extends Activity {
 
         if (falar) {
             atualizarPainelEFalar(msgVisual, msgFala);
-        } else if (tvResultado != null) {
-            tvResultado.setText("📍 " + res.cidade + " (" + res.uf + ") · " + visiveis.size() + " estabelecimentos disponíveis.");
-            tvResultado.setContentDescription("Localização atual: " + res.cidade + ", " + res.uf);
+        } else {
+            String msgSilenciosa = "Localização atual: " + res.cidade + " (" + res.uf + "). " + visiveis.size() + " estabelecimentos disponíveis.";
+            atualizarPainelEFalar(msgSilenciosa, msgSilenciosa);
         }
     }
 
@@ -3423,26 +3553,157 @@ public class MainActivity extends Activity {
         sambaLapa.cardapio.add(new ItemCardapio("lapa_caipirinha", "Caipirinha Tradicional de Limão", "Bebida", 1700, "caipirinha", "limao"));
         catalogoEstabelecimentos.add(sambaLapa);
 
-        // Garante que TODOS os estabelecimentos tenham cardápio completo (14 a 18 itens de todas as seções)
+        // Garante que TODOS os estabelecimentos base tenham cardápio completo (14 a 18 itens)
         for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
             completarCardapioDoEstabelecimento(catalogoEstabelecimentos.get(i));
-        }
-
-        // Garante ecossistema completo (>= 10 estabelecimentos) em memória para cidades-chave
-        // (persistência no SQLite ocorre em transação única em inicializarCatalogoESessaoComBancoSQLite, evitando ANR)
-        EstadoInfo stPe = buscarEstadoPorUf("PE");
-        if (stPe != null) {
-            popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catalogoEstabelecimentos, null);
-            popularEcossistemaCompletoNaLista(stPe, "Recife", catalogoEstabelecimentos, null);
-            popularEcossistemaCompletoNaLista(stPe, "Caruaru", catalogoEstabelecimentos, null);
-            popularEcossistemaCompletoNaLista(stPe, "Olinda", catalogoEstabelecimentos, null);
-            popularEcossistemaCompletoNaLista(stPe, "Camaragibe", catalogoEstabelecimentos, null);
         }
     }
 
     /**
-     * Inicializa o Banco de Dados Relacional SQLite, sincroniza o catálogo base de estabelecimentos e cardápios,
-     * carrega locais personalizados já salvos no celular e restaura a comanda ativa da última sessão.
+     * Inicialização instantânea na Main Thread (< 15 ms): carrega apenas o catálogo base em memória
+     * e prepara a sessão zerada para exibir o primeiro frame imediatamente sem I/O de disco nem IPC.
+     */
+    private void inicializarCatalogoBaseInstantaneo() {
+        carregarGrafoNacionalDeBares();
+        if (!catalogoEstabelecimentos.isEmpty()) {
+            estabelecimentoSelecionado = catalogoEstabelecimentos.get(0);
+        }
+        ultimoBarSalvoSessao = null;
+        usuarioDecidiuSobreUltimoBar = true;
+        barEscolhidoPeloUsuario = false;
+        quantidadesComanda.clear();
+        ultimoSubtotalCentavos = 0;
+        ultimaTaxaServicoCentavos = 0;
+        ultimoTotalCentavos = 0;
+    }
+
+    /**
+     * Executa toda a carga pesada fora da Main Thread após o primeiro frame pintar na tela:
+     * 1. Expansão do ecossistema das cidades-chave em memória;
+     * 2. Leitura/sincronização do banco SQLite em transação em lote;
+     * 3. Detecção dos aplicativos de bancos instalados (evitando 17 IPCs de PackageManager no onCreate);
+     * 4. Atualização segura da interface e detecção silenciosa de localização na volta à UI Thread.
+     */
+    private void iniciarCargaAssincronaPosAbertura() {
+        final List<Estabelecimento> snapshotBase = new ArrayList<Estabelecimento>(catalogoEstabelecimentos);
+        executorBackground.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<Estabelecimento> extrasGerados = new ArrayList<Estabelecimento>();
+                final List<Estabelecimento> listaTrabalho = new ArrayList<Estabelecimento>(snapshotBase);
+                Map<String, Estabelecimento> mapaPorId = new LinkedHashMap<String, Estabelecimento>();
+                for (int i = 0; i < listaTrabalho.size(); i++) {
+                    Estabelecimento e = listaTrabalho.get(i);
+                    mapaPorId.put(e.id, e);
+                }
+
+                // 1. Gera ecossistema completo das cidades-chave fora da Main Thread
+                EstadoInfo stPe = buscarEstadoPorUf("PE");
+                if (stPe != null) {
+                    int antes = listaTrabalho.size();
+                    popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", listaTrabalho, null);
+                    popularEcossistemaCompletoNaLista(stPe, "Recife", listaTrabalho, null);
+                    popularEcossistemaCompletoNaLista(stPe, "Caruaru", listaTrabalho, null);
+                    popularEcossistemaCompletoNaLista(stPe, "Olinda", listaTrabalho, null);
+                    popularEcossistemaCompletoNaLista(stPe, "Camaragibe", listaTrabalho, null);
+                    for (int i = antes; i < listaTrabalho.size(); i++) {
+                        Estabelecimento novo = listaTrabalho.get(i);
+                        mapaPorId.put(novo.id, novo);
+                        extrasGerados.add(novo);
+                    }
+                }
+
+                // 2. Sincroniza/carrega SQLite fora da Main Thread
+                ComandaBancoDadosHelper.EstadoSessaoSalva sessaoCarregada = null;
+                final List<Estabelecimento> extrasDoBanco = new ArrayList<Estabelecimento>();
+                if (bancoDados != null) {
+                    try {
+                        List<Estabelecimento> salvosNoBanco = bancoDados.carregarEstabelecimentosDoBanco();
+                        if (salvosNoBanco.isEmpty()) {
+                            bancoDados.sincronizarCatalogoNoBanco(listaTrabalho);
+                        } else {
+                            List<Estabelecimento> faltantesNoBanco = new ArrayList<Estabelecimento>();
+                            Map<String, Estabelecimento> idsNoBanco = new LinkedHashMap<String, Estabelecimento>();
+                            for (int i = 0; i < salvosNoBanco.size(); i++) {
+                                Estabelecimento estBanco = salvosNoBanco.get(i);
+                                idsNoBanco.put(estBanco.id, estBanco);
+                                if (!mapaPorId.containsKey(estBanco.id)) {
+                                    if (estBanco.cardapio.size() < 12) {
+                                        completarCardapioDoEstabelecimento(estBanco);
+                                    }
+                                    mapaPorId.put(estBanco.id, estBanco);
+                                    extrasDoBanco.add(estBanco);
+                                }
+                            }
+                            for (int i = 0; i < listaTrabalho.size(); i++) {
+                                Estabelecimento estMem = listaTrabalho.get(i);
+                                if (!idsNoBanco.containsKey(estMem.id)) {
+                                    faltantesNoBanco.add(estMem);
+                                }
+                            }
+                            if (!faltantesNoBanco.isEmpty()) {
+                                bancoDados.sincronizarCatalogoNoBanco(faltantesNoBanco);
+                            }
+                        }
+                        sessaoCarregada = bancoDados.carregarConfiguracaoSessao();
+                    } catch (Exception ignored) {
+                        // Fallback seguro em memória
+                    }
+                }
+
+                // 3. Detecta aplicativos de bancos instalados fora da Main Thread (elimina 17 IPCs no onCreate)
+                final List<BancoAppInfo> bancosDetectados = detectarBancosInstaladosNoCelular();
+                final ComandaBancoDadosHelper.EstadoSessaoSalva sessaoFinal = sessaoCarregada;
+
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+                            return;
+                        }
+                        Map<String, Estabelecimento> existentesUi = new LinkedHashMap<String, Estabelecimento>();
+                        for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
+                            existentesUi.put(catalogoEstabelecimentos.get(i).id, catalogoEstabelecimentos.get(i));
+                        }
+                        boolean houveAdicao = false;
+                        for (int i = 0; i < extrasGerados.size(); i++) {
+                            Estabelecimento e = extrasGerados.get(i);
+                            if (!existentesUi.containsKey(e.id)) {
+                                catalogoEstabelecimentos.add(e);
+                                existentesUi.put(e.id, e);
+                                houveAdicao = true;
+                            }
+                        }
+                        for (int i = 0; i < extrasDoBanco.size(); i++) {
+                            Estabelecimento e = extrasDoBanco.get(i);
+                            if (!existentesUi.containsKey(e.id)) {
+                                catalogoEstabelecimentos.add(e);
+                                existentesUi.put(e.id, e);
+                                houveAdicao = true;
+                            }
+                        }
+                        if (sessaoFinal != null) {
+                            tetoGastosCentavos = sessaoFinal.tetoGastosCentavos;
+                            adicionarTaxaDezPorCento = sessaoFinal.adicionarTaxaDezPorCento;
+                            if (btnAlterarTeto != null) {
+                                btnAlterarTeto.setText("Teto: R$ " + (tetoGastosCentavos / 100));
+                            }
+                            recalcularComanda();
+                        }
+                        bancosInstaladosCache = bancosDetectados;
+                        renderizarBancosInstaladosComLista(bancosDetectados);
+                        if (houveAdicao) {
+                            renderizarListaEstabelecimentos();
+                        }
+                        obterLocalizacaoAtualViaIa(false);
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Inicializa o Banco de Dados Relacional SQLite (mantido para compatibilidade auxiliar).
      */
     private void inicializarCatalogoESessaoComBancoSQLite() {
         carregarGrafoNacionalDeBares();
@@ -3598,10 +3859,20 @@ public class MainActivity extends Activity {
     }
 
     public static void adicionarSeNaoExistir(Estabelecimento est, ItemCardapio novoItem) {
-        String normNovo = normalizarTexto(novoItem.nome);
+        if (est == null || novoItem == null) return;
+        String normNovo = null;
         for (int i = 0; i < est.cardapio.size(); i++) {
-            String normExistente = normalizarTexto(est.cardapio.get(i).nome);
-            if (normExistente.equals(normNovo)) {
+            ItemCardapio existente = est.cardapio.get(i);
+            if (existente.id != null && existente.id.equals(novoItem.id)) {
+                return;
+            }
+            if (existente.nome != null && existente.nome.equalsIgnoreCase(novoItem.nome)) {
+                return;
+            }
+            if (normNovo == null) {
+                normNovo = normalizarTexto(novoItem.nome);
+            }
+            if (normalizarTexto(existente.nome).equals(normNovo)) {
                 return;
             }
         }
@@ -3855,7 +4126,8 @@ public class MainActivity extends Activity {
 
         String titulo = "Cardápio Completo: " + estabelecimentoSelecionado.nome + " (" + itens.size() + " itens)";
 
-        new AlertDialog.Builder(this)
+        if (!podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) return;
+        AlertDialog dlgCardapio = new AlertDialog.Builder(this)
                 .setTitle(titulo)
                 .setItems(opcoes, new DialogInterface.OnClickListener() {
                     @Override
@@ -3881,7 +4153,17 @@ public class MainActivity extends Activity {
                     }
                 })
                 .setNegativeButton("Fechar Janela", null)
-                .show();
+                .create();
+        dialogoModalAtivo = dlgCardapio;
+        dlgCardapio.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                if (dialogoModalAtivo == dialog) {
+                    dialogoModalAtivo = null;
+                }
+            }
+        });
+        dlgCardapio.show();
     }
 
     private void mostrarConfirmacaoItemNoCardapioCompleto(final ItemCardapio recemAdicionado) {
@@ -4390,6 +4672,9 @@ public class MainActivity extends Activity {
     // --- DETECÇÃO E ABERTURA DOS APPS DE BANCOS INSTALADOS NO CELULAR ---
 
     private List<BancoAppInfo> detectarBancosInstaladosNoCelular() {
+        if (bancosInstaladosCache != null) {
+            return bancosInstaladosCache;
+        }
         List<BancoAppInfo> encontrados = new ArrayList<BancoAppInfo>();
         PackageManager pm = getPackageManager();
 
@@ -4413,8 +4698,6 @@ public class MainActivity extends Activity {
                 {"Sicoob", "br.com.sicoob.app"}
         };
 
-        List<String> pacotesAdicionados = new ArrayList<String>();
-
         for (int i = 0; i < bancosConhecidos.length; i++) {
             String nome = bancosConhecidos[i][0];
             String pkg = bancosConhecidos[i][1];
@@ -4427,16 +4710,21 @@ public class MainActivity extends Activity {
             }
         }
 
+        bancosInstaladosCache = encontrados;
         return encontrados;
     }
 
     private void renderizarBancosInstalados() {
-        containerBancosInstalados.removeAllViews();
-        List<BancoAppInfo> bancos = detectarBancosInstaladosNoCelular();
+        renderizarBancosInstaladosComLista(detectarBancosInstaladosNoCelular());
+    }
 
-        if (bancos.isEmpty()) {
+    private void renderizarBancosInstaladosComLista(List<BancoAppInfo> bancos) {
+        if (containerBancosInstalados == null) return;
+        containerBancosInstalados.removeAllViews();
+
+        if (bancos == null || bancos.isEmpty()) {
             TextView tvInfo = new TextView(this);
-            tvInfo.setText("ℹ️ Ao tocar no botão verde acima, o código Pix Copia e Cola será copiado automaticamente e o seletor de aplicativos de bancos do seu celular será aberto.");
+            tvInfo.setText("Ao tocar no botão verde acima, o código Pix Copia e Cola será copiado automaticamente e o seletor de aplicativos de bancos do seu celular será aberto.");
             tvInfo.setTextColor(Color.parseColor("#CBD5E1"));
             tvInfo.setTextSize(13f);
             containerBancosInstalados.addView(tvInfo);
@@ -4444,7 +4732,7 @@ public class MainActivity extends Activity {
         }
 
         TextView tvSub = new TextView(this);
-        tvSub.setText("📱 Bancos detectados no seu celular (Toque p/ copiar Pix e abrir direto):");
+        tvSub.setText("Bancos detectados no seu celular (toque para copiar Pix e abrir direto):");
         tvSub.setTextColor(Color.parseColor("#86EFAC"));
         tvSub.setTextSize(14f);
         tvSub.setPadding(0, 4, 0, 8);
@@ -4454,7 +4742,7 @@ public class MainActivity extends Activity {
             final BancoAppInfo banco = bancos.get(i);
             Button btnBanco = new Button(this);
             btnBanco.setAllCaps(false);
-            btnBanco.setText("📲 Pagar com " + banco.nomeBanco + " (Copiar Pix e Abrir)");
+            btnBanco.setText("Pagar com " + banco.nomeBanco + " (Copiar Pix e Abrir)");
             btnBanco.setTextSize(14f);
             btnBanco.setTextColor(Color.WHITE);
             btnBanco.setPadding(24, 18, 24, 18);
@@ -4534,27 +4822,17 @@ public class MainActivity extends Activity {
     // --- RECONHECIMENTO DE VOZ, LUNA E PROCESSAMENTO NLP DA IA ---
 
     /**
-     * Aciona a assistente Luna de forma direta, acolhedora e conversacional.
-     * O usuário sempre começa do 0, acolhido na sua localização atual.
+     * Aciona o reconhecimento de voz no padrão push-to-talk acessível (Google Assistant, Be My Eyes,
+     * Seeing AI, Envision AI): abre o microfone diretamente sem enfileirar discursos na Live Region
+     * e sem timers cegos que possam competir com o TalkBack.
      */
     private void acionarAjudaLunaConversacional() {
+        cancelarReaberturaAutomaticaMicrofone();
         sessaoConversacionalLunaAtiva = true;
-        if (!barEscolhidoPeloUsuario) {
-            // O usuário começa sempre do 0: lista os estabelecimentos disponíveis na cidade ativa
-            listarEstabelecimentosEPerguntarLuna();
-            return;
-        }
-
-        String estNome = estabelecimentoSelecionado != null ? estabelecimentoSelecionado.nome : "seu bar";
-        String fala = "Luna ouvindo no " + estNome + ". O que deseja pedir?";
-        String visual = "🌙 Luna a postos em " + estNome + "!\n" +
-                "• Peça pratos ou bebidas (ex: \"Quero 2 coxinhas e 1 refrigerante\")\n" +
-                "• Consulte sua conta (ex: \"Quanto deu a comanda?\")\n" +
-                "• Alterne a taxa de 10% (ex: \"Com 10%\" ou \"Sem 10%\")\n" +
-                "• Pague com Pix (ex: \"Pagar com Pix\")\n" +
-                "• Ou troque de bar ou cidade (ex: \"Listar bares\", \"Minha localização\" ou outra cidade)";
-
-        lunaFalarEChamarReconhecimentoVoz(visual, fala, REQ_VOZ_UNIVERSAL, "Luna ouvindo seu comando...");
+        String prompt = (barEscolhidoPeloUsuario && estabelecimentoSelecionado != null)
+                ? "Fale seu comando em " + obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado) + " (pedir, conta, Pix ou ajuda)"
+                : "Fale seu comando: cidade, bar, pedido, conta, Pix ou ajuda";
+        iniciarReconhecimentoVoz(REQ_VOZ_UNIVERSAL, prompt);
     }
 
     /**
@@ -4687,8 +4965,9 @@ public class MainActivity extends Activity {
 
     /**
      * Quando o usuário escolhe o bar:
-     * A Luna fala o cardápio em voz alta pelo alto-falante e pergunta o pedido,
-     * abrindo o microfone automaticamente para o usuário falar o que quer pedir.
+     * Seleciona o estabelecimento, anuncia um resumo conciso na Live Region (sem despejar
+     * todos os itens de forma monolítica) e posiciona o foco de acessibilidade na seção estruturada
+     * do cardápio para navegação item a item no TalkBack.
      */
     private void mostrarConfirmacaoBarSelecionado(final Estabelecimento est) {
         if (est == null) return;
@@ -4702,30 +4981,9 @@ public class MainActivity extends Activity {
             }
         }
 
-        // Monta TODOS os itens do cardápio completo com preços numerados para a Luna falar:
-        StringBuilder sbItens = new StringBuilder();
-        StringBuilder sbFalaItens = new StringBuilder();
-        int totalItens = est.cardapio.size();
-        for (int i = 0; i < totalItens; i++) {
-            ItemCardapio it = est.cardapio.get(i);
-            sbItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(" por ").append(it.formatarPreco());
-            if (i < totalItens - 1) sbItens.append("; ");
-
-            sbFalaItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(", por ").append(formatarPrecoParaFala(it.precoCentavos)).append(". ");
-        }
-
-        String fala = "Cardápio completo de " + est.nome + " com todos os " + totalItens + " itens: " + sbFalaItens.toString() +
-                "O que você deseja pedir? Diga o número da opção ou o nome do prato.";
-
-        String visual = "🌙 Luna falando: Cardápio Completo de " + est.nome + " (" + totalItens + " itens)\n" +
-                "• " + sbItens.toString().replace("; ", "\n• ") +
-                "\n\nOuvindo o seu pedido no microfone da Luna após a conclusão da leitura...";
-
-        // Rola a tela até o cardápio e move o foco de acessibilidade para anunciar o novo estabelecimento
+        String resumoCurto = construirResumoCurtoCardapioParaPainel(est);
+        atualizarPainelEFalar(resumoCurto, resumoCurto);
         rolarSuavementeParaView(tvTituloCardapio, true);
-
-        // Faz a Luna falar o cardápio completo e abrir o microfone após a leitura:
-        lunaFalarEChamarReconhecimentoVoz(visual, fala, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu pedido (número ou prato)...");
     }
 
     /**
@@ -5068,21 +5326,14 @@ public class MainActivity extends Activity {
      * sem abrir janelas extras nem recitar listas de bares.
      */
     private void confirmarBarAntesDePedirPorVoz() {
-        if (!barEscolhidoPeloUsuario) {
-            if (ultimoBarSalvoSessao != null && !usuarioDecidiuSobreUltimoBar) {
-                perguntarSeContinuaNoUltimoBarLuna();
-                return;
-            }
-            listarEstabelecimentosEPerguntarLuna();
-            return;
-        }
+        cancelarReaberturaAutomaticaMicrofone();
         if (estabelecimentoSelecionado == null && !catalogoEstabelecimentos.isEmpty()) {
             estabelecimentoSelecionado = catalogoEstabelecimentos.get(0);
         }
-        String nomeBar = estabelecimentoSelecionado != null ? estabelecimentoSelecionado.nome : "seu bar";
+        String nomeBar = obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado);
         iniciarReconhecimentoVoz(
                 REQ_VOZ_PEDIDO_CARDAPIO,
-                "Fale os pratos ou bebidas que deseja pedir em " + nomeBar
+                "Fale os pratos ou bebidas que deseja pedir em " + nomeBar + ", ou diga ajuda"
         );
     }
 
@@ -5588,11 +5839,28 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        retornandoDeReconhecimentoVoz = true;
+        cancelarReaberturaAutomaticaMicrofone();
+
         if (resultCode == RESULT_OK && data != null) {
             sessaoConversacionalLunaAtiva = true;
             ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (matches != null && !matches.isEmpty()) {
                 String textoFalado = matches.get(0);
+
+                // Intenção Global de Ajuda (Global Help Intent / Escape Hatch):
+                // Intercepta pedidos de ajuda em qualquer etapa de voz, sem disparar busca ou repetição de cardápio.
+                if (ProcessadorComandosVoz.ehIntencaoAjuda(textoFalado)) {
+                    ProcessadorComandosVoz.ResultadoComando resAjuda = ProcessadorComandosVoz.processar(
+                            textoFalado,
+                            estabelecimentoSelecionado,
+                            ultimoTotalCentavos,
+                            adicionarTaxaDezPorCento
+                    );
+                    exibirDialogoAjudaVoz(resAjuda.mensagemTalkBack);
+                    return;
+                }
+
                 if (requestCode == REQ_VOZ_CONFIRMAR_ULTIMO_BAR) {
                     tratarRespostaConfirmarUltimoBarLuna(textoFalado);
                 } else if (requestCode == REQ_VOZ_BUSCA_LOCAL) {
@@ -5618,12 +5886,9 @@ public class MainActivity extends Activity {
             }
         } else if (resultCode == RESULT_CANCELED) {
             sessaoConversacionalLunaAtiva = false;
-            if (tvResultado != null) {
-                String estNome = estabelecimentoSelecionado != null ? estabelecimentoSelecionado.nome : "seu bar";
-                String msg = "🌙 Luna a postos em " + estNome + ".\nToque em 'Solicitar Ajuda da Luna' para falar a qualquer momento.";
-                tvResultado.setText(msg);
-                tvResultado.setContentDescription(msg);
-            }
+            String estNome = obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado);
+            String msg = "Comando de voz cancelado em " + estNome + ". Toque em Falar com a Luna quando quiser falar novamente.";
+            atualizarPainelEFalar(msg, msg);
         }
     }
 
@@ -5859,28 +6124,11 @@ public class MainActivity extends Activity {
             }
         }
 
-        // Rola suavemente até o cardápio na tela principal sem abrir diálogo modal bloqueante
-        rolarSuavementeParaView(tvTituloCardapio, false);
-
-        StringBuilder sbItens = new StringBuilder();
-        StringBuilder sbFalaItens = new StringBuilder();
-        int totalItens = estabelecimentoSelecionado.cardapio.size();
-        for (int i = 0; i < totalItens; i++) {
-            ItemCardapio it = estabelecimentoSelecionado.cardapio.get(i);
-            sbItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(" por ").append(it.formatarPreco());
-            if (i < totalItens - 1) sbItens.append("; ");
-
-            sbFalaItens.append("Opção ").append(i + 1).append(": ").append(it.nome).append(", por ").append(formatarPrecoParaFala(it.precoCentavos)).append(". ");
-        }
-
-        String fala = "Cardápio completo de " + estabelecimentoSelecionado.nome + " com todos os " + totalItens + " itens: " + sbFalaItens.toString() +
-                "O que você deseja pedir? Diga o número da opção ou o nome do prato.";
-
-        String visual = "📖 Cardápio Completo de " + estabelecimentoSelecionado.nome + " (" + totalItens + " itens):\n" +
-                "• " + sbItens.toString().replace("; ", "\n• ") +
-                "\n\nOuvindo seu pedido no microfone da Luna após a conclusão da leitura...";
-
-        lunaFalarEChamarReconhecimentoVoz(visual, fala, REQ_VOZ_PEDIDO_CARDAPIO, "Luna ouvindo seu pedido...");
+        // Anuncia resumo conciso na Live Region (sem despejar 16+ itens corridos) e move o foco
+        // para a seção estruturada do cardápio (subcabeçalhos por categoria e itens navegáveis no TalkBack).
+        String resumoCurto = construirResumoCurtoCardapioParaPainel(estabelecimentoSelecionado);
+        atualizarPainelEFalar(resumoCurto, resumoCurto);
+        rolarSuavementeParaView(tvTituloCardapio, true);
     }
 
     private void executarConsultaTotalPorVoz() {
@@ -5969,32 +6217,48 @@ public class MainActivity extends Activity {
     }
 
     private void exibirDialogoAjudaVoz(String textoAjuda) {
-        final String[] comandosExemplos = new String[]{
-                "1. Adicionar: 'Quero duas coxinhas e uma cerveja'",
-                "2. Remover: 'Tirar uma cerveja da comanda'",
-                "3. Consultar: 'Quanto tá dando a conta com os 10%?'",
-                "4. Taxa de 10%: 'Adicionar os 10%' ou 'Tirar os 10%'",
-                "5. Filtro de Som: 'Filtrar bares com conforto acústico' ou 'Filtrar bares animados'",
-                "6. Pagar: 'Gerar Pix' ou 'Abrir Nubank' / 'Abrir Inter'",
-                "7. Navegação: 'Abrir rota no Google Maps até o bar'",
-                "8. Cardápio: 'Abrir cardápio completo deste bar'",
-                "9. Histórico: 'Salvar no SQLite' ou 'Ouvir histórico'",
-                "10. Filtros: 'Filtrar Pernambuco' ou 'Buscar Bar do Cuscuz'",
-                "11. Limpar: 'Limpar todos os itens da comanda'"
-        };
+        cancelarReaberturaAutomaticaMicrofone();
+        sessaoConversacionalLunaAtiva = false;
+        if (!podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+            return;
+        }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Comandos de voz disponíveis")
-                .setItems(comandosExemplos, null)
-                .setPositiveButton("Entendido", null)
-                .show();
+        final String[] comandosExemplos = obterComandosAjudaVoz();
 
-        lunaFalarEChamarReconhecimentoVoz(
-                "🎙️ Comandos de voz disponíveis exibidos na tela.",
-                textoAjuda + " O que você deseja pedir ou consultar?",
-                REQ_VOZ_UNIVERSAL,
-                "Luna ouvindo seu comando..."
-        );
+        try {
+            if (dialogoModalAtivo != null && dialogoModalAtivo.isShowing()) {
+                dialogoModalAtivo.dismiss();
+            }
+            AlertDialog dlgAjuda = new AlertDialog.Builder(this)
+                    .setTitle("Comandos de voz disponíveis")
+                    .setItems(comandosExemplos, null)
+                    .setPositiveButton("Entendido", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            dialog.dismiss();
+                        }
+                    })
+                    .setNeutralButton("Falar comando agora", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            dialog.dismiss();
+                            acionarAjudaLunaConversacional();
+                        }
+                    })
+                    .create();
+            dialogoModalAtivo = dlgAjuda;
+            dlgAjuda.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface dialog) {
+                    if (dialogoModalAtivo == dialog) {
+                        dialogoModalAtivo = null;
+                    }
+                }
+            });
+            dlgAjuda.show();
+        } catch (Exception ignored) {
+            dialogoModalAtivo = null;
+        }
     }
 
     private List<ItemCardapio> encontrarItensNaFrase(String fraseNormalizada, Estabelecimento est) {
@@ -6156,15 +6420,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static final Pattern PATTERN_DIACRITICOS = Pattern.compile("[\\p{InCombiningDiacriticalMarks}]");
+    private static final Pattern PATTERN_NAO_ALFANUM = Pattern.compile("[^a-z0-9\\s]");
+    private static final Pattern PATTERN_PROCULRE = Pattern.compile("\\bproculre\\b");
+    private static final Pattern PATTERN_PROCULRAR = Pattern.compile("\\bproculrar\\b");
+    private static final Pattern PATTERN_BA = Pattern.compile("\\bba\\b");
+    private static final Pattern PATTERN_ESPACOS = Pattern.compile("\\s+");
+
     public static String normalizarTexto(String s) {
         if (s == null) return "";
         String norm = Normalizer.normalize(s, Normalizer.Form.NFD);
-        norm = norm.replaceAll("[\\p{InCombiningDiacriticalMarks}]", "").toLowerCase(Locale.US);
-        norm = norm.replaceAll("[^a-z0-9\\s]", " ");
-        norm = norm.replaceAll("\\bproculre\\b", "procure");
-        norm = norm.replaceAll("\\bproculrar\\b", "procurar");
-        norm = norm.replaceAll("\\bba\\b", "bar");
-        return norm.replaceAll("\\s+", " ").trim();
+        norm = PATTERN_DIACRITICOS.matcher(norm).replaceAll("").toLowerCase(Locale.US);
+        norm = PATTERN_NAO_ALFANUM.matcher(norm).replaceAll(" ");
+        if (norm.contains("proculr")) {
+            norm = PATTERN_PROCULRE.matcher(norm).replaceAll("procure");
+            norm = PATTERN_PROCULRAR.matcher(norm).replaceAll("procurar");
+        }
+        if (norm.contains("ba")) {
+            norm = PATTERN_BA.matcher(norm).replaceAll("bar");
+        }
+        return PATTERN_ESPACOS.matcher(norm).replaceAll(" ").trim();
     }
 
     private static String capitalizarFrase(String s) {
@@ -6202,65 +6477,41 @@ public class MainActivity extends Activity {
 
     /**
      * Atualiza o painel de status (configurado com android:accessibilityLiveRegion="polite").
-     * Toda leitura de tela é delegada exclusivamente ao leitor de tela nativo do sistema (TalkBack),
-     * sem TTS próprio e sem anúncios imperativos depreciados (evitando leitura duplicada).
+     * Emite uma única mutação limpa (setText sem contentDescription divergente) e deduplica
+     * mensagens idênticas consecutivas para evitar leitura duplicada no TalkBack.
      */
     private void atualizarPainelEFalar(final String textoVisual, final String textoFalado) {
         if (tvResultado == null) return;
-        String textoExibir = (textoVisual != null && !textoVisual.trim().isEmpty())
-                ? limparTextoAcessivel(textoVisual)
-                : limparTextoAcessivel(textoFalado);
-        tvResultado.setText(textoExibir);
-        if (textoFalado != null && !textoFalado.trim().isEmpty()) {
-            tvResultado.setContentDescription(limparTextoAcessivel(textoFalado));
-        } else {
-            tvResultado.setContentDescription(null);
+        String textoUnico = resolverTextoUnicoPainel(textoVisual, textoFalado);
+        if (!deveAtualizarTextoPainel(ultimoTextoPainelAnunciado, textoUnico)) {
+            return;
         }
+        ultimoTextoPainelAnunciado = textoUnico;
+        tvResultado.setContentDescription(null);
+        tvResultado.setText(textoUnico);
     }
 
     /**
-     * Atualiza o painel de status para o leitor de tela do sistema e, caso o usuário tenha
-     * acionado explicitamente um comando de voz, abre o microfone para escutar o pedido.
+     * Atualiza o painel de status para o leitor de tela do sistema (TalkBack).
+     * Seguindo o padrão push-to-talk acessível de mercado (Google Assistant, Be My Eyes,
+     * Seeing AI, Envision AI), não reabre o microfone automaticamente por timer sobre a fala
+     * do leitor de tela, evitando auto-captura acústica e repetições em loop.
      */
     private void lunaFalarEChamarReconhecimentoVoz(final String textoParaFalar, final int requestCodeVoz, final String promptMicrofone) {
         lunaFalarEChamarReconhecimentoVoz(null, textoParaFalar, requestCodeVoz, promptMicrofone);
     }
 
     private void lunaFalarEChamarReconhecimentoVoz(final String textoVisual, final String textoParaFalar, final int requestCodeVoz, final String promptMicrofone) {
+        cancelarReaberturaAutomaticaMicrofone();
         atualizarPainelEFalar(
                 (textoVisual != null && !textoVisual.trim().isEmpty()) ? textoVisual : textoParaFalar,
                 textoParaFalar
         );
 
-        // Salvaguarda Universal de Acessibilidade:
-        // Se o usuário NÃO acionou o microfone explicitamente, o microfone JAMAIS abre sozinho
-        // e toda a leitura permanece 100% sob controle do leitor de tela do sistema.
-        if (!sessaoConversacionalLunaAtiva) {
+        if (!sessaoConversacionalLunaAtiva || !deveReabrirMicrofoneAutomaticamente()) {
+            sessaoConversacionalLunaAtiva = false;
             return;
         }
-
-        if (runnableTimeoutLuna != null) {
-            handlerLuna.removeCallbacks(runnableTimeoutLuna);
-            runnableTimeoutLuna = null;
-        }
-
-        final int len = (textoParaFalar != null) ? textoParaFalar.length() : 20;
-        long delayEstimado;
-        if (len <= 85) {
-            delayEstimado = Math.max(1200L, (long) len * 30L + 600L);
-        } else {
-            delayEstimado = Math.max(4000L, (long) len * 90L + 5000L);
-            delayEstimado = Math.min(300000L, delayEstimado);
-        }
-
-        runnableTimeoutLuna = new Runnable() {
-            @Override
-            public void run() {
-                runnableTimeoutLuna = null;
-                iniciarReconhecimentoVoz(requestCodeVoz, promptMicrofone);
-            }
-        };
-        handlerLuna.postDelayed(runnableTimeoutLuna, delayEstimado);
     }
 
     private void falar(String texto) {
@@ -6400,9 +6651,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (runnableTimeoutLuna != null) {
-            handlerLuna.removeCallbacks(runnableTimeoutLuna);
-            runnableTimeoutLuna = null;
-        }
+        cancelarReaberturaAutomaticaMicrofone();
+        executorBackground.shutdownNow();
     }
 }

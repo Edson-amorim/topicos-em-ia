@@ -12,6 +12,7 @@ if (-not (Test-Path $testBin)) {
 
 $javaFiles = Get-ChildItem -Recurse -Include *.java "$srcDir", "$appDir\build\gen" | ForEach-Object { $_.FullName }
 & "$javaDir\javac.exe" -encoding UTF-8 -cp "$platformJar;$srcDir" -d $testBin $javaFiles
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "`n>>> [TESTE 1] EXECUTANDO TESTE GERAL COMPLETO..."
 & "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.TesteGeralCompleto
@@ -35,4 +36,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "`n>>> [TESTE 6] EXECUTANDO SUÍTE TDD LAYOUT COMPETITIVO, WCAG 2.1 AAA E INTEGRIDADE..."
 & "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.LayoutAcessibilidadeCompetitivoTddTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "`n>>> [TESTE 7] EXECUTANDO SUÍTE TDD COMANDO DE VOZ AJUDA & ANTI-REPETIÇÃO NO TALKBACK..."
+& "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.ComandoVozAjudaTalkBackTddTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

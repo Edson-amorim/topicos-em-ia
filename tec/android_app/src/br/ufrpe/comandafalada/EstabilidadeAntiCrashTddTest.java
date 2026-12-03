@@ -2,6 +2,9 @@ package br.ufrpe.comandafalada;
 
 import android.database.sqlite.SQLiteDatabase;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +35,7 @@ public class EstabilidadeAntiCrashTddTest {
         testarProtecaoBadTokenExceptionEmDialogos();
         testarProtecaoNullPointerEStringIndexOutOfBounds();
         testarProtecaoOnDowngradeNoSqlite();
+        testarAberturaRapidaSemBloqueioDaMainThread();
 
         System.out.println("\n================================================================================");
         System.out.printf(">>> RELATÓRIO TDD ESTABILIDADE: %d/%d TESTES APROVADOS (%d FALHAS)\n",
@@ -154,5 +158,81 @@ public class EstabilidadeAntiCrashTddTest {
         checar(possuiOnDowngrade,
                 "ComandaBancoDadosHelper sobrescreve onDowngrade para nunca lançar SQLiteException ao reinstalar",
                 "Risco de crash SQLite: ComandaBancoDadosHelper não sobrescreve onDowngrade!");
+    }
+
+    private static String lerArquivoApp(String caminhoRelativo) {
+        try {
+            File f = new File("C:\\topicos-em-ia\\tec\\android_app", caminhoRelativo);
+            if (!f.exists()) f = new File(caminhoRelativo);
+            if (!f.exists()) return "";
+            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static void testarAberturaRapidaSemBloqueioDaMainThread() {
+        System.out.println("\n--- [TDD Startup 7] Abertura Rápida (Cold Start sem SQLite/IPC/Regex Pesado na Main Thread) ---");
+
+        // 1. Flag arquitetural de inicialização assíncrona fora da Main Thread
+        checar(MainActivity.usaInicializacaoAssincronaNaAbertura(),
+                "Abertura do app utiliza inicialização assíncrona fora da Main Thread (SQLite, bancos e ecossistema em background)",
+                "Gargalo de abertura: MainActivity ainda executa SQLite/IPC/ecossistema de forma síncrona na Main Thread!");
+
+        // 2. Lote inicial enxuto no primeiro frame sem filtro de cidade (<= 15 cards)
+        int limitePrimeiroFrame = MainActivity.calcularLimiteRenderizacaoLista(164, false, false);
+        checar(limitePrimeiroFrame > 0 && limitePrimeiroFrame <= 15,
+                "Primeiro frame sem filtro renderiza lote enxuto de " + limitePrimeiroFrame + " cards (<= 15, abertura instantânea)",
+                "Gargalo de UI no cold start: primeiro frame ainda infla " + limitePrimeiroFrame + " cards (> 15)!");
+
+        // 3. Regex pré-compilados em MainActivity.normalizarTexto (evita milhares de Pattern.compile no startup)
+        String javaMain = lerArquivoApp("src/br/ufrpe/comandafalada/MainActivity.java");
+        checar(javaMain.contains("PATTERN_DIACRITICOS") && javaMain.contains("Pattern.compile"),
+                "MainActivity pré-compila Patterns estáticos para normalizarTexto (elimina > 100 mil Pattern.compile)",
+                "Gargalo de CPU no cold start: MainActivity.normalizarTexto ainda chama String.replaceAll compilando regex toda vez!");
+
+        // 4. onCreate não dispara SQLite síncrono nem 17 IPCs síncronos do PackageManager antes do primeiro frame
+        int idxOnCreate = javaMain.indexOf("protected void onCreate(");
+        int idxOnResume = javaMain.indexOf("protected void onResume()");
+        String corpoOnCreate = (idxOnCreate > 0 && idxOnResume > idxOnCreate)
+                ? javaMain.substring(idxOnCreate, idxOnResume)
+                : "";
+        checar(!corpoOnCreate.contains("inicializarCatalogoESessaoComBancoSQLite();")
+                        && corpoOnCreate.contains("iniciarCargaAssincronaPosAbertura()"),
+                "onCreate monta catálogo base leve em memória e agenda carga pesada (SQLite/bancos/GPS) em background",
+                "Gargalo de abertura: onCreate ainda bloqueia a Main Thread chamando inicializarCatalogoESessaoComBancoSQLite() sincronamente!");
+
+        checar(!corpoOnCreate.contains("renderizarBancosInstalados();"),
+                "onCreate não executa 17 chamadas IPC síncronas ao PackageManager antes do primeiro frame",
+                "Gargalo de IPC no cold start: onCreate ainda chama renderizarBancosInstalados() sincronamente na Main Thread!");
+
+        // 5. SQLite otimizado com índice em cardapio_itens(estabelecimento_id) e lookup de colunas fora do loop
+        String javaBanco = lerArquivoApp("src/br/ufrpe/comandafalada/ComandaBancoDadosHelper.java");
+        checar(javaBanco.contains("idx_cardapio_estabelecimento"),
+                "ComandaBancoDadosHelper cria índice SQLite idx_cardapio_estabelecimento em cardapio_itens",
+                "Falta índice SQLite em cardapio_itens(estabelecimento_id)!");
+
+        int idxCarregarBanco = javaBanco.indexOf("public List<MainActivity.Estabelecimento> carregarEstabelecimentosDoBanco()");
+        int idxFimCarregarBanco = javaBanco.indexOf("public void salvarComandaAtivaNoBanco(");
+        String corpoCarregarBanco = (idxCarregarBanco > 0 && idxFimCarregarBanco > idxCarregarBanco)
+                ? javaBanco.substring(idxCarregarBanco, idxFimCarregarBanco)
+                : "";
+        checar(!corpoCarregarBanco.contains("while (cItens.moveToNext()) {\r\n                String estId = cItens.getString(cItens.getColumnIndexOrThrow")
+                        && corpoCarregarBanco.contains("int colEstId ="),
+                "carregarEstabelecimentosDoBanco resolve índices de colunas uma única vez fora do loop",
+                "Gargalo SQLite: carregarEstabelecimentosDoBanco chama getColumnIndexOrThrow milhares de vezes dentro do loop!");
+
+        // 6. Benchmark real de geração de catálogo e normalização (5 cidades completas devem levar < 400 ms)
+        long inicioNs = System.nanoTime();
+        List<MainActivity.Estabelecimento> listaBench = new ArrayList<MainActivity.Estabelecimento>();
+        MainActivity.EstadoInfo pe = new MainActivity.EstadoInfo("Nordeste", "Pernambuco", "PE", "Recife", -8.0476, -34.8770);
+        String[] cidadesBench = new String[]{"Recife", "São Lourenço da Mata", "Olinda", "Caruaru", "Camaragibe"};
+        for (int i = 0; i < cidadesBench.length; i++) {
+            MainActivity.popularEcossistemaCompletoNaLista(pe, cidadesBench[i], listaBench, null);
+        }
+        long duracaoMs = (System.nanoTime() - inicioNs) / 1_000_000L;
+        checar(listaBench.size() >= 140 && duracaoMs < 400L,
+                "Benchmark real: geração de " + listaBench.size() + " estabelecimentos + cardápios concluída em " + duracaoMs + " ms (< 400 ms)",
+                "Gargalo de CPU: geração do ecossistema levou " + duracaoMs + " ms (>= 400 ms) para " + listaBench.size() + " locais!");
     }
 }

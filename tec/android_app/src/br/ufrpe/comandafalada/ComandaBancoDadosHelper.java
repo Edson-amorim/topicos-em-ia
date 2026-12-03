@@ -117,6 +117,9 @@ public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
                         "palavras_chave TEXT NOT NULL" +
                         ")"
         );
+        db.execSQL(
+                "CREATE INDEX IF NOT EXISTS idx_cardapio_estabelecimento ON cardapio_itens (estabelecimento_id, ordem)"
+        );
 
         db.execSQL(
                 "CREATE TABLE IF NOT EXISTS comanda_ativa (" +
@@ -285,23 +288,39 @@ public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
 
         Cursor cEst = db.rawQuery("SELECT * FROM estabelecimentos", null);
         try {
+            int colId = cEst.getColumnIndexOrThrow("id");
+            int colNome = cEst.getColumnIndexOrThrow("nome");
+            int colTipo = cEst.getColumnIndexOrThrow("tipo");
+            int colRegiao = cEst.getColumnIndexOrThrow("regiao");
+            int colEstado = cEst.getColumnIndexOrThrow("estado");
+            int colUf = cEst.getColumnIndexOrThrow("uf");
+            int colCidade = cEst.getColumnIndexOrThrow("cidade");
+            int colBairro = cEst.getColumnIndexOrThrow("bairro");
+            int colPix = cEst.getColumnIndexOrThrow("chave_pix");
+            int colLat = cEst.getColumnIndexOrThrow("latitude");
+            int colLon = cEst.getColumnIndexOrThrow("longitude");
+            int colDb = cEst.getColumnIndexOrThrow("decibeis_medio");
+            int colRuido = cEst.getColumnIndexOrThrow("nivel_ruido");
+            int colSom = cEst.getColumnIndexOrThrow("tipo_som");
+            int colAcess = cEst.getColumnIndexOrThrow("acessibilidade");
+
             while (cEst.moveToNext()) {
                 MainActivity.Estabelecimento est = new MainActivity.Estabelecimento(
-                        cEst.getString(cEst.getColumnIndexOrThrow("id")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("nome")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("tipo")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("regiao")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("estado")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("uf")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("cidade")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("bairro")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("chave_pix")),
-                        cEst.getDouble(cEst.getColumnIndexOrThrow("latitude")),
-                        cEst.getDouble(cEst.getColumnIndexOrThrow("longitude")),
-                        cEst.getInt(cEst.getColumnIndexOrThrow("decibeis_medio")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("nivel_ruido")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("tipo_som")),
-                        cEst.getString(cEst.getColumnIndexOrThrow("acessibilidade"))
+                        cEst.getString(colId),
+                        cEst.getString(colNome),
+                        cEst.getString(colTipo),
+                        cEst.getString(colRegiao),
+                        cEst.getString(colEstado),
+                        cEst.getString(colUf),
+                        cEst.getString(colCidade),
+                        cEst.getString(colBairro),
+                        cEst.getString(colPix),
+                        cEst.getDouble(colLat),
+                        cEst.getDouble(colLon),
+                        cEst.getInt(colDb),
+                        cEst.getString(colRuido),
+                        cEst.getString(colSom),
+                        cEst.getString(colAcess)
                 );
                 resultado.add(est);
                 mapaPorId.put(est.id, est);
@@ -316,15 +335,22 @@ public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
 
         Cursor cItens = db.rawQuery("SELECT * FROM cardapio_itens ORDER BY ordem ASC", null);
         try {
+            int colEstId = cItens.getColumnIndexOrThrow("estabelecimento_id");
+            int colItemId = cItens.getColumnIndexOrThrow("id");
+            int colItemNome = cItens.getColumnIndexOrThrow("nome");
+            int colItemCat = cItens.getColumnIndexOrThrow("categoria");
+            int colItemPreco = cItens.getColumnIndexOrThrow("preco_centavos");
+            int colItemKw = cItens.getColumnIndexOrThrow("palavras_chave");
+
             while (cItens.moveToNext()) {
-                String estId = cItens.getString(cItens.getColumnIndexOrThrow("estabelecimento_id"));
+                String estId = cItens.getString(colEstId);
                 MainActivity.Estabelecimento alvo = mapaPorId.get(estId);
                 if (alvo != null) {
-                    String idItem = cItens.getString(cItens.getColumnIndexOrThrow("id"));
-                    String nomeItem = cItens.getString(cItens.getColumnIndexOrThrow("nome"));
-                    String catItem = cItens.getString(cItens.getColumnIndexOrThrow("categoria"));
-                    int preco = cItens.getInt(cItens.getColumnIndexOrThrow("preco_centavos"));
-                    String kwBruto = cItens.getString(cItens.getColumnIndexOrThrow("palavras_chave"));
+                    String idItem = cItens.getString(colItemId);
+                    String nomeItem = cItens.getString(colItemNome);
+                    String catItem = cItens.getString(colItemCat);
+                    int preco = cItens.getInt(colItemPreco);
+                    String kwBruto = cItens.getString(colItemKw);
                     String[] kws = separarPalavrasChave(kwBruto, nomeItem);
                     alvo.cardapio.add(new MainActivity.ItemCardapio(idItem, nomeItem, catItem, preco, kws));
                 }
