@@ -267,9 +267,14 @@ public class EngineIALocalizacao {
     }
 
     /**
-     * Cálculo da Distância Geodésica de Haversine em Quilômetros.
+     * Cálculo da Distância Geodésica de Haversine em Quilômetros,
+     * com clamping de segurança anti-NaN (padrão googlemaps/android-maps-utils).
      */
     public static double calcularDistanciaHaversineKm(double lat1, double lon1, double lat2, double lon2) {
+        if (Double.isNaN(lat1) || Double.isNaN(lon1) || Double.isNaN(lat2) || Double.isNaN(lon2)
+                || Double.isInfinite(lat1) || Double.isInfinite(lon1) || Double.isInfinite(lat2) || Double.isInfinite(lon2)) {
+            return 0.0;
+        }
         double rTerra = 6371.0;
         double phi1 = Math.toRadians(lat1);
         double phi2 = Math.toRadians(lat2);
@@ -279,6 +284,7 @@ public class EngineIALocalizacao {
         double a = Math.sin(deltaPhi / 2.0) * Math.sin(deltaPhi / 2.0) +
                 Math.cos(phi1) * Math.cos(phi2) *
                         Math.sin(deltaLambda / 2.0) * Math.sin(deltaLambda / 2.0);
+        a = Math.max(0.0, Math.min(1.0, a));
 
         double c = 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
         return rTerra * c;

@@ -22,6 +22,7 @@ import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognizerIntent;
@@ -41,6 +42,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -49,6 +51,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
@@ -379,6 +382,9 @@ public class MainActivity extends Activity {
     private final Handler handlerLuna = new Handler(Looper.getMainLooper());
     private final ExecutorService executorBackground = Executors.newSingleThreadExecutor();
     private List<BancoAppInfo> bancosInstaladosCache = null;
+    private LocationManager locationManagerAtivo = null;
+    private LocationListener locationListenerAtivo = null;
+    private CancellationSignal cancellationSignalLocalizacao = null;
     private Runnable runnableTimeoutLuna;
     private ComandaBancoDadosHelper bancoDados;
     public final List<Estabelecimento> catalogoEstabelecimentos = new ArrayList<Estabelecimento>();
@@ -457,7 +463,7 @@ public class MainActivity extends Activity {
         btnLiberarPreparoGps = findViewById(R.id.btnLiberarPreparoGps);
 
         accessibilityManager = (AccessibilityManager) getSystemService(Context.ACCESSIBILITY_SERVICE);
-        bancoDados = new ComandaBancoDadosHelper(this);
+        bancoDados = ComandaBancoDadosHelper.getInstance(this);
 
         inicializarCatalogoBaseInstantaneo();
 
@@ -973,6 +979,44 @@ public class MainActivity extends Activity {
         return !finishing && !destroyed;
     }
 
+    /**
+     * Fecha um AlertDialog com segurança (padrão oficial Android anti-WindowLeaked / IllegalArgumentException).
+     */
+    private void fecharDialogoComSeguranca(AlertDialog dialogo) {
+        if (dialogo == null) return;
+        try {
+            if (dialogo.isShowing()) {
+                dialogo.dismiss();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Exibe um AlertDialog com proteção contra BadTokenException e rastreamento em dialogoModalAtivo.
+     */
+    private void exibirDialogoSeguro(AlertDialog.Builder builder) {
+        if (builder == null || !podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+            return;
+        }
+        try {
+            fecharDialogoComSeguranca(dialogoModalAtivo);
+            AlertDialog dlg = builder.create();
+            dialogoModalAtivo = dlg;
+            dlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface dialog) {
+                    if (dialogoModalAtivo == dialog) {
+                        dialogoModalAtivo = null;
+                    }
+                }
+            });
+            dlg.show();
+        } catch (Exception ignored) {
+            dialogoModalAtivo = null;
+        }
+    }
+
     public static int calcularLimiteRenderizacaoLista(int totalVisiveis, boolean temFiltroCidade, boolean exibirTodosExpandido) {
         if (totalVisiveis <= 0) return 0;
         if (temFiltroCidade || exibirTodosExpandido) {
@@ -1141,7 +1185,7 @@ public class MainActivity extends Activity {
 
     /**
      * Obtém a localização atual do dispositivo via GPS / Network e aciona o Modelo de IA
-     * Geoespacial On-Device para classificar a cidade atual (ex.: São Lourenço da Mata).
+     * Geoespacial On-Device em background (zero risco de ANR no Geocoder e zero leak de LocationListener).
      */
     public void obterLocalizacaoAtualViaIa(final boolean interativo) {
         boolean temPermissao = checkCallingOrSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -1159,53 +1203,110 @@ public class MainActivity extends Activity {
 
         Location loc = EngineIALocalizacao.obterUltimaLocalizacaoConhecida(this);
         if (loc != null) {
-            EngineIALocalizacao.ResultadoLocalizacao res = EngineIALocalizacao.classificarCoordenadas(
-                    loc.getLatitude(),
-                    loc.getLongitude(),
-                    this
-            );
-            aplicarLocalizacaoDetectada(res, interativo);
+            classificarCoordenadasEmBackground(loc.getLatitude(), loc.getLongitude(), interativo);
         } else {
             final LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
             if (lm != null) {
+                cancelarLocalizacaoPendente();
+                locationManagerAtivo = lm;
+                String provedor = null;
                 try {
-                    LocationListener listenerTemp = new LocationListener() {
-                        @Override
-                        public void onLocationChanged(Location location) {
-                            if (location != null && podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
-                                try {
-                                    EngineIALocalizacao.ResultadoLocalizacao res = EngineIALocalizacao.classificarCoordenadas(
-                                            location.getLatitude(),
-                                            location.getLongitude(),
-                                            MainActivity.this
-                                    );
-                                    aplicarLocalizacaoDetectada(res, interativo);
-                                } catch (Exception ignored) {
-                                }
-                                try {
-                                    lm.removeUpdates(this);
-                                } catch (Exception ignored) {}
-                            }
-                        }
-                        @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
-                        @Override public void onProviderEnabled(String provider) {}
-                        @Override public void onProviderDisabled(String provider) {}
-                    };
-
                     if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                        lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, listenerTemp, Looper.getMainLooper());
+                        provedor = LocationManager.GPS_PROVIDER;
                     } else if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                        lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, listenerTemp, Looper.getMainLooper());
+                        provedor = LocationManager.NETWORK_PROVIDER;
                     }
-                } catch (SecurityException ignored) {
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
+
+                if (provedor != null) {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 30) {
+                            // Padrão Android 11+ (androidx LocationManagerCompat): one-shot seguro com CancellationSignal
+                            cancellationSignalLocalizacao = new CancellationSignal();
+                            lm.getCurrentLocation(
+                                    provedor,
+                                    cancellationSignalLocalizacao,
+                                    getMainExecutor(),
+                                    new Consumer<Location>() {
+                                        @Override
+                                        public void accept(Location location) {
+                                            cancellationSignalLocalizacao = null;
+                                            if (location != null && podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+                                                classificarCoordenadasEmBackground(location.getLatitude(), location.getLongitude(), interativo);
+                                            }
+                                        }
+                                    }
+                            );
+                        } else {
+                            // Fallback seguro para API 26-29 com remoção garantida em onDestroy()
+                            locationListenerAtivo = new LocationListener() {
+                                @Override
+                                public void onLocationChanged(Location location) {
+                                    cancelarLocalizacaoPendente();
+                                    if (location != null && podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+                                        classificarCoordenadasEmBackground(location.getLatitude(), location.getLongitude(), interativo);
+                                    }
+                                }
+                                @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
+                                @Override public void onProviderEnabled(String provider) {}
+                                @Override public void onProviderDisabled(String provider) {}
+                            };
+                            lm.requestSingleUpdate(provedor, locationListenerAtivo, Looper.getMainLooper());
+                        }
+                    } catch (SecurityException ignored) {
+                    } catch (Exception ignored) {
+                    }
+                }
             }
 
             if (interativo) {
                 String msgAviso = "Buscando sinal do GPS... Enquanto isso, você pode escolher qualquer cidade no filtro.";
-                atualizarPainelEFalar("📍 " + msgAviso, msgAviso);
+                atualizarPainelEFalar(msgAviso, msgAviso);
             }
         }
+    }
+
+    private void classificarCoordenadasEmBackground(final double lat, final double lon, final boolean interativo) {
+        final Context appCtx = getApplicationContext();
+        try {
+            executorBackground.execute(new Runnable() {
+                @Override
+                public void run() {
+                    final EngineIALocalizacao.ResultadoLocalizacao res =
+                            EngineIALocalizacao.classificarCoordenadas(lat, lon, appCtx);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (podeExibirDialogoNaActivity(isFinishing(), isDestroyed())) {
+                                aplicarLocalizacaoDetectada(res, interativo);
+                            }
+                        }
+                    });
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void cancelarLocalizacaoPendente() {
+        if (cancellationSignalLocalizacao != null) {
+            try {
+                if (!cancellationSignalLocalizacao.isCanceled()) {
+                    cancellationSignalLocalizacao.cancel();
+                }
+            } catch (Exception ignored) {
+            }
+            cancellationSignalLocalizacao = null;
+        }
+        if (locationManagerAtivo != null && locationListenerAtivo != null) {
+            try {
+                locationManagerAtivo.removeUpdates(locationListenerAtivo);
+            } catch (Exception ignored) {
+            }
+        }
+        locationListenerAtivo = null;
+        locationManagerAtivo = null;
     }
 
     /**
@@ -6279,6 +6380,7 @@ public class MainActivity extends Activity {
     // --- 3 CASOS DE DEMONSTRAÇÃO ACADÊMICA (TEC.MD) ---
 
     private void executarCaso1() {
+        if (catalogoEstabelecimentos.isEmpty()) return;
         regiaoFiltroAtual = "Nordeste";
         ufFiltroAtual = "PE";
         cidadeFiltroAtual = "Recife";
@@ -6296,6 +6398,7 @@ public class MainActivity extends Activity {
     }
 
     private void executarCaso2() {
+        if (catalogoEstabelecimentos.isEmpty()) return;
         regiaoFiltroAtual = "Nordeste";
         ufFiltroAtual = "PE";
         cidadeFiltroAtual = "Recife";
@@ -6321,6 +6424,7 @@ public class MainActivity extends Activity {
     }
 
     private void executarCaso3() {
+        if (catalogoEstabelecimentos.isEmpty()) return;
         regiaoFiltroAtual = "Nordeste";
         ufFiltroAtual = "PE";
         cidadeFiltroAtual = "Recife";
@@ -6345,6 +6449,10 @@ public class MainActivity extends Activity {
     // --- UTILITÁRIOS DETERMINÍSTICOS (HAVERSINE, PIX BR CODE CRC16, TEXTO) ---
 
     public static double calcularDistanciaHaversine(double lat1, double lon1, double lat2, double lon2) {
+        if (Double.isNaN(lat1) || Double.isNaN(lon1) || Double.isNaN(lat2) || Double.isNaN(lon2)
+                || Double.isInfinite(lat1) || Double.isInfinite(lon1) || Double.isInfinite(lat2) || Double.isInfinite(lon2)) {
+            return 0.0;
+        }
         double rTerra = 6371000.0;
         double phi1 = Math.toRadians(lat1);
         double phi2 = Math.toRadians(lat2);
@@ -6353,32 +6461,67 @@ public class MainActivity extends Activity {
 
         double a = Math.sin(dPhi / 2.0) * Math.sin(dPhi / 2.0) +
                 Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2.0) * Math.sin(dLambda / 2.0);
+        a = Math.max(0.0, Math.min(1.0, a));
         double c = 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
         return rTerra * c;
     }
 
+    /**
+     * Sanitiza o TXID do Pix conforme especificação EMV/BCB (apenas alfanumérico, até 25 chars, ou '***').
+     */
+    public static String sanitizarTxidPix(String txid) {
+        if (txid == null) return "***";
+        String limpo = Normalizer.normalize(txid, Normalizer.Form.NFD);
+        limpo = PATTERN_DIACRITICOS.matcher(limpo).replaceAll("");
+        limpo = limpo.replaceAll("[^A-Za-z0-9]", "");
+        if (limpo.isEmpty()) {
+            return "***";
+        }
+        if (limpo.length() > 25) {
+            limpo = limpo.substring(0, 25);
+        }
+        return limpo;
+    }
+
+    private static String formatarCampoTlvEmv(String tag, String valor) {
+        String seguro = valor != null ? valor : "";
+        int tamanhoBytes = seguro.getBytes(StandardCharsets.UTF_8).length;
+        return String.format(Locale.US, "%s%02d%s", tag, tamanhoBytes, seguro);
+    }
+
     public static String gerarPayloadPix(String chavePix, String nomeRecebedor, String cidade, double valor, String txid) {
-        String valorStr = String.format(Locale.US, "%.2f", valor);
+        String chaveSegura = (chavePix != null && !chavePix.trim().isEmpty())
+                ? chavePix.trim()
+                : "pix@comandafalada.com.br";
+        if (chaveSegura.length() > 77) {
+            chaveSegura = chaveSegura.substring(0, 77);
+        }
+
+        double valorSeguro = (Double.isNaN(valor) || Double.isInfinite(valor) || valor < 0.0) ? 0.0 : valor;
+        String valorStr = String.format(Locale.US, "%.2f", valorSeguro);
+
         String p00 = "000201";
-        String gui = "0014br.gov.bcb.pix";
-        String chave = String.format(Locale.US, "01%02d%s", chavePix.length(), chavePix);
-        String payload26 = gui + chave;
-        String p26 = String.format(Locale.US, "26%02d%s", payload26.length(), payload26);
+        String gui = formatarCampoTlvEmv("00", "br.gov.bcb.pix");
+        String chave = formatarCampoTlvEmv("01", chaveSegura);
+        String p26 = formatarCampoTlvEmv("26", gui + chave);
         String p52 = "52040000";
         String p53 = "5303986";
-        String p54 = String.format(Locale.US, "54%02d%s", valorStr.length(), valorStr);
+        String p54 = valorSeguro > 0.0 ? formatarCampoTlvEmv("54", valorStr) : "";
         String p58 = "5802BR";
 
         String nomeLimpo = normalizarTexto(nomeRecebedor).toUpperCase(Locale.US);
+        if (nomeLimpo.isEmpty()) nomeLimpo = "ESTABELECIMENTO";
         if (nomeLimpo.length() > 25) nomeLimpo = nomeLimpo.substring(0, 25).trim();
-        String p59 = String.format(Locale.US, "59%02d%s", nomeLimpo.length(), nomeLimpo);
+        String p59 = formatarCampoTlvEmv("59", nomeLimpo);
 
         String cidadeLimpa = normalizarTexto(cidade).toUpperCase(Locale.US);
+        if (cidadeLimpa.isEmpty()) cidadeLimpa = "BRASIL";
         if (cidadeLimpa.length() > 15) cidadeLimpa = cidadeLimpa.substring(0, 15).trim();
-        String p60 = String.format(Locale.US, "60%02d%s", cidadeLimpa.length(), cidadeLimpa);
+        String p60 = formatarCampoTlvEmv("60", cidadeLimpa);
 
-        String campoTxid = String.format(Locale.US, "05%02d%s", txid.length(), txid);
-        String p62 = String.format(Locale.US, "62%02d%s", campoTxid.length(), campoTxid);
+        String txidSeguro = sanitizarTxidPix(txid);
+        String campoTxid = formatarCampoTlvEmv("05", txidSeguro);
+        String p62 = formatarCampoTlvEmv("62", campoTxid);
 
         String semCrc = p00 + p26 + p52 + p53 + p54 + p58 + p59 + p60 + p62 + "6304";
         String crc = calcularCrc16(semCrc);
@@ -6388,7 +6531,7 @@ public class MainActivity extends Activity {
     private static String calcularCrc16(String payload) {
         int polinomio = 0x1021;
         int resultado = 0xFFFF;
-        byte[] bytes = payload.getBytes();
+        byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
         for (int i = 0; i < bytes.length; i++) {
             resultado ^= ((bytes[i] & 0xFF) << 8);
             for (int b = 0; b < 8; b++) {
@@ -6650,8 +6793,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        fecharDialogoComSeguranca(dialogoAvisoGoogleMaps);
+        dialogoAvisoGoogleMaps = null;
+        fecharDialogoComSeguranca(dialogoModalAtivo);
+        dialogoModalAtivo = null;
         cancelarReaberturaAutomaticaMicrofone();
+        cancelarLocalizacaoPendente();
         executorBackground.shutdownNow();
+        super.onDestroy();
     }
 }

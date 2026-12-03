@@ -76,10 +76,32 @@ public class ComandaBancoDadosHelper extends SQLiteOpenHelper {
         }
     }
 
+    private static ComandaBancoDadosHelper instanciaUnica;
+
+    /**
+     * Singleton thread-safe com ApplicationContext (padrão oficial Android SQLiteOpenHelper),
+     * evitando vazamento de referência da Activity e conflitos entre threads.
+     */
+    public static synchronized ComandaBancoDadosHelper getInstance(Context context) {
+        if (instanciaUnica == null && context != null) {
+            instanciaUnica = new ComandaBancoDadosHelper(context.getApplicationContext());
+        }
+        return instanciaUnica;
+    }
+
     public ComandaBancoDadosHelper(Context context) {
-        super(context, NOME_BANCO, null, VERSAO_BANCO);
+        super(context != null ? context.getApplicationContext() : null, NOME_BANCO, null, VERSAO_BANCO);
         try {
             setWriteAheadLoggingEnabled(true);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        try {
+            db.enableWriteAheadLogging();
         } catch (Exception ignored) {
         }
     }
