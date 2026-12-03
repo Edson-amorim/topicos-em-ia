@@ -5,7 +5,7 @@
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v10.3 (Auditoria Preventiva de Bugs Baseada em Repositórios Públicos do GitHub: Pix EMV UTF-8 + Sanitização TXID + Haversine Anti-NaN + GPS API 30+ `getCurrentLocation`/`CancellationSignal` sem Leak + Geocoder Assíncrono + `AlertDialog` Anti-`WindowLeaked`/`BadTokenException` + `SQLiteOpenHelper` Singleton com `ApplicationContext` + Abertura Rápida / Cold Start Otimizado + Correção Definitiva de Comando de Voz Ajuda e Anti-Repetição no TalkBack + Acessibilidade Nativa Android 100% Delegada ao Leitor de Tela do Sistema + Layout Material Dark WCAG 2.1 AAA + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório). `versionCode=16` (`versionName=10.3`). Bateria completa com 358/358 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 21 `EstabilidadeAntiCrashTddTest`, 37 `LayoutAcessibilidadeCompetitivoTddTest`, 57 `ComandoVozAjudaTalkBackTddTest` e 19 `AuditoriaBugsRobustezTddTest`). APK sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
+**Status Atual:** **APK Android v10.4 (Arquitetura Modularizada com 4 Novos Módulos Coesos: `CatalogoEstabelecimentosRepositorio`, `ComandaPixUtilitarios`, `AcessibilidadeTalkBackHelper` e `IntegracaoGoogleMapsParser`, reduzindo `MainActivity.java` de 6.805 para 4.585 linhas sem quebrar nenhum contrato + Auditoria Preventiva de Bugs Baseada no GitHub + Abertura Rápida Assíncrona + Correção Definitiva de Comando de Voz Ajuda no TalkBack + Acessibilidade Nativa Android 100% Delegada ao Leitor de Tela do Sistema + Layout Material Dark WCAG 2.1 AAA + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório). `versionCode=17` (`versionName=10.4`). Bateria completa com 377/377 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 21 `EstabilidadeAntiCrashTddTest`, 37 `LayoutAcessibilidadeCompetitivoTddTest`, 57 `ComandoVozAjudaTalkBackTddTest`, 19 `AuditoriaBugsRobustezTddTest` e 19 `ArquiteturaModularTddTest`). APK sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
 
 ---
@@ -19,6 +19,16 @@
 5. **Publicação Obrigatória do APK no Google Drive:** Toda compilação do APK via `tec/compilar_apk.ps1` copia automaticamente `comanda-falada.apk` para `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk` para compartilhamento e instalação no celular.
 
 ---
+
+## 0.0.0.0.3 Versão 10.4 (03/12/2026): Modularização do Aplicativo Android para Manutenibilidade (4 Novos Módulos Coesos)
+
+- **Objetivo:** Dividir o arquivo monolítico `MainActivity.java` (~6.805 linhas) em módulos especializados e fáceis de manter, preservando 100% dos contratos públicos via fachadas delegadoras e zero regressão nos testes existentes.
+- **Módulos Extraídos com TDD (`ArquiteturaModularTddTest.java` — 19/19 aprovados):**
+  1. `CatalogoEstabelecimentosRepositorio.java` (1.640 linhas): catálogo base nacional (24 locais), dados geográficos do Brasil (regiões, 27 estados e 185 cidades de PE), geração do ecossistema multi-cidade (28 perfis especializados + assinatura local única), cardápios completos, filtros, busca por consulta, matching do Google Maps e busca por número/similaridade.
+  2. `AcessibilidadeTalkBackHelper.java` (263 linhas): regras de foco no `onResume`, resumo curto do cardápio na Live Region, deduplicação de anúncios, comandos de ajuda por voz sem emojis, frases de fallback, barra inferior fixa, paleta WCAG AAA de conforto acústico, subcabeçalhos e cartão GPS/senha.
+  3. `ComandaPixUtilitarios.java` (257 linhas): geração de Pix EMV BR Code UTF-8 com CRC16-CCITT e sanitização de TXID, Haversine anti-NaN, formatação de moeda visual e fonética, normalização com `Pattern` pré-compilados e fast-path ASCII, limpeza acessível e detecção dos 17 bancos instalados.
+  4. `IntegracaoGoogleMapsParser.java` (215 linhas): parsing de compartilhamentos e links do Google Maps (`geo:`, `maps.app.goo.gl`, subject/text/parênteses), validação de UF e detecção de categoria.
+- **Resultado Arquitetural e Validação:** `MainActivity.java` reduzida de 6.805 para **4.585 linhas** (-2.220 linhas extraídas + remoção de método legado morto e código duplicado). Bateria completa **377/377 testes aprovados (9 suítes, exit code 0)**. APK v10.4 (`versionCode=17`, `227.164` bytes) compilado, assinado e sincronizado em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.
 
 ## 0.0.0.0.2 Versão 10.3 (03/12/2026): Auditoria Preventiva de Bugs Baseada em Repositórios Públicos do GitHub
 

@@ -16,7 +16,7 @@ Este diretório contém a implementação demonstrável do **Comanda Falada · P
 - `comanda-falada.apk`: Aplicativo demonstrativo compilado para dispositivos Android.
 - `android_app/`: Código-fonte da aplicação Android (layout acessível e Text-to-Speech).
 - `compilar_apk.ps1`: Script PowerShell autônomo de compilação do APK usando o Android SDK.
-- `executar_testes.ps1`: Script PowerShell que compila e executa todas as suítes de testes automatizados (`TesteGeralCompleto`, `LunaTempoAcessibilidadeTest`, `CardapioEstabelecimentoTddTest`, `PopupAvisoGoogleMapsTddTest`, `EstabilidadeAntiCrashTddTest`, `LayoutAcessibilidadeCompetitivoTddTest`, `ComandoVozAjudaTalkBackTddTest` e `AuditoriaBugsRobustezTddTest`).
+- `executar_testes.ps1`: Script PowerShell que compila e executa todas as suítes de testes automatizados (`TesteGeralCompleto`, `LunaTempoAcessibilidadeTest`, `CardapioEstabelecimentoTddTest`, `PopupAvisoGoogleMapsTddTest`, `EstabilidadeAntiCrashTddTest`, `LayoutAcessibilidadeCompetitivoTddTest`, `ComandoVozAjudaTalkBackTddTest`, `AuditoriaBugsRobustezTddTest` e `ArquiteturaModularTddTest`).
 
 ## Política de TDD Obrigatório, Qualidade Multi-Cidade, Google Drive e Handoff
 

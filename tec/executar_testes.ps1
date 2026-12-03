@@ -45,3 +45,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "`n>>> [TESTE 8] EXECUTANDO SUÍTE TDD AUDITORIA PREVENTIVA DE BUGS E ROBUSTEZ (GITHUB)..."
 & "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.AuditoriaBugsRobustezTddTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "`n>>> [TESTE 9] EXECUTANDO SUÍTE TDD ARQUITETURA MODULAR E MANUTENIBILIDADE..."
+& "$javaDir\java.exe" -cp "$platformJar;$testBin" br.ufrpe.comandafalada.ArquiteturaModularTddTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

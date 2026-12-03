@@ -115,10 +115,10 @@ public class AuditoriaBugsRobustezTddTest {
                 "sanitizarTxidPix não retornou '***' para entrada vazia: \"" + txidFallback + "\"");
 
         // 1.4 Código-fonte usa StandardCharsets.UTF_8 explícito no CRC16 (não getBytes() sem charset)
-        String javaMain = lerArquivo("src/br/ufrpe/comandafalada/MainActivity.java");
-        int idxCrc = javaMain.indexOf("private static String calcularCrc16(");
-        int idxFimCrc = javaMain.indexOf("public static String formatarMoedaCentavos(");
-        String corpoCrc = (idxCrc > 0 && idxFimCrc > idxCrc) ? javaMain.substring(idxCrc, idxFimCrc) : "";
+        String javaUtil = lerArquivo("src/br/ufrpe/comandafalada/ComandaPixUtilitarios.java");
+        int idxCrc = javaUtil.indexOf("public static String calcularCrc16(");
+        int idxFimCrc = javaUtil.indexOf("public static String formatarMoedaCentavos(");
+        String corpoCrc = (idxCrc > 0 && idxFimCrc > idxCrc) ? javaUtil.substring(idxCrc, idxFimCrc) : "";
         checar(corpoCrc.contains("StandardCharsets.UTF_8") && !corpoCrc.contains("payload.getBytes()"),
                 "calcularCrc16 usa StandardCharsets.UTF_8 explícito (padrão mvallim/emv-qrcode no GitHub)",
                 "BUG PIX: calcularCrc16 ainda chama payload.getBytes() sem charset UTF-8 explícito!");
@@ -139,14 +139,14 @@ public class AuditoriaBugsRobustezTddTest {
                 "BUG HAVERSINE: calcularDistanciaHaversineKm retornou NaN/inválido em antípodas: " + distAntipodaKm);
 
         // 2.2 Clamping explícito no código (Math.min(1.0, ...) em ambas as classes)
-        String javaMain = lerArquivo("src/br/ufrpe/comandafalada/MainActivity.java");
+        String javaUtil = lerArquivo("src/br/ufrpe/comandafalada/ComandaPixUtilitarios.java");
         String javaGeo = lerArquivo("src/br/ufrpe/comandafalada/EngineIALocalizacao.java");
-        int idxHavMain = javaMain.indexOf("public static double calcularDistanciaHaversine(");
-        int idxFimHavMain = javaMain.indexOf("public static String gerarPayloadPix(");
-        String corpoHavMain = (idxHavMain > 0 && idxFimHavMain > idxHavMain) ? javaMain.substring(idxHavMain, idxFimHavMain) : "";
+        int idxHavMain = javaUtil.indexOf("public static double calcularDistanciaHaversine(");
+        int idxFimHavMain = javaUtil.indexOf("public static String sanitizarTxidPix(");
+        String corpoHavMain = (idxHavMain > 0 && idxFimHavMain > idxHavMain) ? javaUtil.substring(idxHavMain, idxFimHavMain) : "";
         checar(corpoHavMain.contains("Math.min(1.0"),
-                "MainActivity.calcularDistanciaHaversine aplica clamping de segurança em 'a' (anti-NaN)",
-                "BUG HAVERSINE: MainActivity.calcularDistanciaHaversine não faz clamp de 'a' em [0, 1]!");
+                "ComandaPixUtilitarios.calcularDistanciaHaversine aplica clamping de segurança em 'a' (anti-NaN)",
+                "BUG HAVERSINE: calcularDistanciaHaversine não faz clamp de 'a' em [0, 1]!");
 
         int idxHavGeo = javaGeo.indexOf("public static double calcularDistanciaHaversineKm(");
         String corpoHavGeo = idxHavGeo > 0 ? javaGeo.substring(idxHavGeo, Math.min(javaGeo.length(), idxHavGeo + 900)) : "";

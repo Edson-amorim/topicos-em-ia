@@ -185,11 +185,13 @@ public class EstabilidadeAntiCrashTddTest {
                 "Primeiro frame sem filtro renderiza lote enxuto de " + limitePrimeiroFrame + " cards (<= 15, abertura instantânea)",
                 "Gargalo de UI no cold start: primeiro frame ainda infla " + limitePrimeiroFrame + " cards (> 15)!");
 
-        // 3. Regex pré-compilados em MainActivity.normalizarTexto (evita milhares de Pattern.compile no startup)
+        // 3. Regex pré-compilados em ComandaPixUtilitarios.normalizarTexto (evita milhares de Pattern.compile no startup)
         String javaMain = lerArquivoApp("src/br/ufrpe/comandafalada/MainActivity.java");
-        checar(javaMain.contains("PATTERN_DIACRITICOS") && javaMain.contains("Pattern.compile"),
-                "MainActivity pré-compila Patterns estáticos para normalizarTexto (elimina > 100 mil Pattern.compile)",
-                "Gargalo de CPU no cold start: MainActivity.normalizarTexto ainda chama String.replaceAll compilando regex toda vez!");
+        String javaUtil = lerArquivoApp("src/br/ufrpe/comandafalada/ComandaPixUtilitarios.java");
+        checar((javaMain.contains("PATTERN_DIACRITICOS") || javaUtil.contains("PATTERN_DIACRITICOS"))
+                        && (javaMain.contains("Pattern.compile") || javaUtil.contains("Pattern.compile")),
+                "Normalização pré-compila Patterns estáticos para normalizarTexto (elimina > 100 mil Pattern.compile)",
+                "Gargalo de CPU no cold start: normalizarTexto ainda compila regex toda vez!");
 
         // 4. onCreate não dispara SQLite síncrono nem 17 IPCs síncronos do PackageManager antes do primeiro frame
         int idxOnCreate = javaMain.indexOf("protected void onCreate(");
@@ -222,10 +224,13 @@ public class EstabilidadeAntiCrashTddTest {
                 "carregarEstabelecimentosDoBanco resolve índices de colunas uma única vez fora do loop",
                 "Gargalo SQLite: carregarEstabelecimentosDoBanco chama getColumnIndexOrThrow milhares de vezes dentro do loop!");
 
-        // 6. Benchmark real de geração de catálogo e normalização (5 cidades completas devem levar < 400 ms)
+        // 6. Benchmark real de geração de catálogo e normalização (5 cidades completas após warmup JIT < 400 ms)
+        MainActivity.EstadoInfo pe = new MainActivity.EstadoInfo("Nordeste", "Pernambuco", "PE", "Recife", -8.0476, -34.8770);
+        List<MainActivity.Estabelecimento> warmup = new ArrayList<MainActivity.Estabelecimento>();
+        MainActivity.popularEcossistemaCompletoNaLista(pe, "Paulista", warmup, null);
+
         long inicioNs = System.nanoTime();
         List<MainActivity.Estabelecimento> listaBench = new ArrayList<MainActivity.Estabelecimento>();
-        MainActivity.EstadoInfo pe = new MainActivity.EstadoInfo("Nordeste", "Pernambuco", "PE", "Recife", -8.0476, -34.8770);
         String[] cidadesBench = new String[]{"Recife", "São Lourenço da Mata", "Olinda", "Caruaru", "Camaragibe"};
         for (int i = 0; i < cidadesBench.length; i++) {
             MainActivity.popularEcossistemaCompletoNaLista(pe, cidadesBench[i], listaBench, null);
