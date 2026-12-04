@@ -507,6 +507,22 @@
                     android:layout_marginBottom="10dp" />
 
                 <Button
+                    android:id="@+id/btnFecharCardapio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Fechar Cardápio (Voltar à Tela Inicial)"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Fechar cardápio e voltar para o início da tela principal"
+                    android:layout_marginBottom="8dp" />
+
+                <Button
                     android:id="@+id/btnAbrirCardapioPopUp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -583,6 +599,22 @@
                     android:textColor="@color/cf_text_accent_green"
                     android:accessibilityHeading="true"
                     android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/btnFecharComanda"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Fechar Comanda (Voltar à Tela Inicial)"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Fechar comanda e voltar para o início da tela principal"
+                    android:layout_marginBottom="8dp" />
 
                 <TextView
                     android:id="@+id/tvResumoComanda"
@@ -729,6 +761,105 @@
                     android:layout_marginBottom="10dp" />
 
                 <Button
+                    android:id="@+id/btnFecharPagamento"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textAllCaps="false"
+                    android:text="Fechar Pagamento (Voltar à Tela Inicial)"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cf_text_primary"
+                    android:background="@drawable/bg_btn_secundario"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:contentDescription="Fechar pagamento e voltar para o início da tela principal"
+                    android:layout_marginBottom="10dp" />
+
+                <!-- Assistente de Pagamento Pix e QR Code da IA -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
+
+                    <Button
+                        android:id="@+id/btnLerQrCodePix"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="54dp"
+                        android:textAllCaps="false"
+                        android:text="Ler QR Code Pix"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_luna"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:contentDescription="Abrir câmera acessível para ler e conferir QR Code Pix"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/btnConferirPixColado"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="54dp"
+                        android:textAllCaps="false"
+                        android:text="Conferir Pix Colado"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_primario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:contentDescription="Conferir código Pix copiado na área de transferência contra o total da comanda"
+                        android:layout_marginStart="2dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="10dp">
+
+                    <Button
+                        android:id="@+id/btnInformarChavePix"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="Informar Chave Pix"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:contentDescription="Informar ou salvar a chave Pix oficial do estabelecimento"
+                        android:layout_marginEnd="6dp" />
+
+                    <Button
+                        android:id="@+id/btnDividirConta"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="52dp"
+                        android:textAllCaps="false"
+                        android:text="Dividir Conta"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cf_text_primary"
+                        android:background="@drawable/bg_btn_secundario"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:contentDescription="Dividir o valor total da comanda por número de pessoas"
+                        android:layout_marginStart="2dp" />
+                </LinearLayout>
+
+                <Button
                     android:id="@+id/btnPagarBanco"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -825,55 +956,79 @@
         android:id="@+id/dockComandaFixa"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:orientation="vertical"
         android:background="@drawable/bg_dock_inferior"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
-        android:paddingTop="10dp"
+        android:paddingTop="8dp"
         android:paddingBottom="10dp">
 
         <TextView
             android:id="@+id/tvDockResumoComanda"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="Comanda: 0 itens • R$ 0,00"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/cf_text_accent_gold"
-            android:layout_marginEnd="8dp" />
+            android:layout_marginBottom="8dp" />
 
-        <Button
-            android:id="@+id/btnDockComanda"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:textAllCaps="false"
-            android:text="Ver Comanda"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:textColor="@color/cf_text_primary"
-            android:background="@drawable/bg_btn_primario"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:contentDescription="Ir para o resumo completo da comanda"
-            android:layout_marginEnd="6dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <Button
-            android:id="@+id/btnDockPagar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:textAllCaps="false"
-            android:text="Pagar Pix"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:textColor="@color/cf_text_primary"
-            android:background="@drawable/bg_btn_sucesso"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:contentDescription="Pagar a comanda atual via Pix no banco do celular" />
+            <Button
+                android:id="@+id/btnDockFechar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:textAllCaps="false"
+                android:text="Fechar"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/cf_text_primary"
+                android:background="@drawable/bg_btn_secundario"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:contentDescription="Fechar seção atual e voltar para a tela inicial do Comanda Falada"
+                android:layout_marginEnd="6dp" />
+
+            <Button
+                android:id="@+id/btnDockComanda"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:textAllCaps="false"
+                android:text="Ver Comanda"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/cf_text_primary"
+                android:background="@drawable/bg_btn_primario"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:contentDescription="Ir para o resumo completo da comanda"
+                android:layout_marginEnd="6dp" />
+
+            <Button
+                android:id="@+id/btnDockPagar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:textAllCaps="false"
+                android:text="Pagar Pix"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/cf_text_primary"
+                android:background="@drawable/bg_btn_sucesso"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:contentDescription="Pagar a comanda atual via Pix no banco do celular" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>

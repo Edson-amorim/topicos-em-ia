@@ -224,20 +224,20 @@ public class EstabilidadeAntiCrashTddTest {
                 "carregarEstabelecimentosDoBanco resolve índices de colunas uma única vez fora do loop",
                 "Gargalo SQLite: carregarEstabelecimentosDoBanco chama getColumnIndexOrThrow milhares de vezes dentro do loop!");
 
-        // 6. Benchmark real de geração de catálogo e normalização (5 cidades completas após warmup JIT < 400 ms)
-        MainActivity.EstadoInfo pe = new MainActivity.EstadoInfo("Nordeste", "Pernambuco", "PE", "Recife", -8.0476, -34.8770);
-        List<MainActivity.Estabelecimento> warmup = new ArrayList<MainActivity.Estabelecimento>();
-        MainActivity.popularEcossistemaCompletoNaLista(pe, "Paulista", warmup, null);
+        // 6. Benchmark real de carregamento e filtragem do catálogo real verificado (5 ciclos completos < 400 ms)
+        List<MainActivity.Estabelecimento> warmup = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
+        CatalogoEstabelecimentosRepositorio.filtrarEstabelecimentos(warmup, "Nordeste", "PE", "São Lourenço da Mata", "Todas as Categorias", MainActivity.ModoFiltroAcustico.TODOS, "");
 
         long inicioNs = System.nanoTime();
-        List<MainActivity.Estabelecimento> listaBench = new ArrayList<MainActivity.Estabelecimento>();
-        String[] cidadesBench = new String[]{"Recife", "São Lourenço da Mata", "Olinda", "Caruaru", "Camaragibe"};
-        for (int i = 0; i < cidadesBench.length; i++) {
-            MainActivity.popularEcossistemaCompletoNaLista(pe, cidadesBench[i], listaBench, null);
+        int totalProcessados = 0;
+        for (int i = 0; i < 5; i++) {
+            List<MainActivity.Estabelecimento> cat = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
+            totalProcessados += cat.size();
+            CatalogoEstabelecimentosRepositorio.filtrarEstabelecimentos(cat, "Todas as Regiões", "TODOS", "TODAS", "Todas as Categorias", MainActivity.ModoFiltroAcustico.TODOS, "");
         }
         long duracaoMs = (System.nanoTime() - inicioNs) / 1_000_000L;
-        checar(listaBench.size() >= 140 && duracaoMs < 400L,
-                "Benchmark real: geração de " + listaBench.size() + " estabelecimentos + cardápios concluída em " + duracaoMs + " ms (< 400 ms)",
-                "Gargalo de CPU: geração do ecossistema levou " + duracaoMs + " ms (>= 400 ms) para " + listaBench.size() + " locais!");
+        checar(totalProcessados >= 125 && duracaoMs < 400L,
+                "Benchmark real: carga e filtragem de " + totalProcessados + " estabelecimentos reais concluída em " + duracaoMs + " ms (< 400 ms)",
+                "Gargalo de CPU: carga do catálogo real levou " + duracaoMs + " ms (>= 400 ms) para " + totalProcessados + " locais!");
     }
 }

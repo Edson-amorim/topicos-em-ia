@@ -28,16 +28,30 @@ Write-Host "[2/6] Vinculando recursos e gerando R.java..."
 # 3. Compilar classes Java
 Write-Host "[3/6] Compilando classes Java com javac..."
 $javaFiles = Get-ChildItem -Recurse -Include *.java "$appDir\src", "$appDir\build\gen" | ForEach-Object { $_.FullName }
-& "$javaDir\javac.exe" -encoding UTF-8 -source 8 -target 8 -cp $platformJar -d build\obj $javaFiles
+$libsJars = @()
+if (Test-Path "$appDir\libs") {
+    $libsJars = Get-ChildItem -Path "$appDir\libs" -Filter *.jar | ForEach-Object { $_.FullName }
+}
+$javacCp = (@($platformJar) + $libsJars) -join ";"
+& "$javaDir\javac.exe" -encoding UTF-8 -source 8 -target 8 -cp $javacCp -d build\obj $javaFiles
+if ($LASTEXITCODE -ne 0) { throw "Falha na compilação Java (javac)." }
 
-# 4. Converter bytecode Java em Dalvik DEX com D8
+# 4. Converter bytecode Java em Dalvik DEX com D8 (empacotando em JAR para evitar estouro de linha de comando no Windows)
 Write-Host "[4/6] Convertendo para DEX com d8..."
-$classFiles = Get-ChildItem -Recurse -Path "build\obj" -Filter *.class | Resolve-Path -Relative
-& "$buildToolsDir\d8.bat" --lib $platformJar --output build\dex $classFiles
+$appClassesJar = "$appDir\build\app-classes.jar"
+& "$javaDir\jar.exe" cf $appClassesJar -C "$appDir\build\obj" .
+if ($LASTEXITCODE -ne 0) { throw "Falha ao empacotar classes compiladas em JAR." }
 
-# Adicionar classes.dex ao APK base usando jar/zip
+& "$buildToolsDir\d8.bat" --min-api 26 --lib $platformJar --output "$appDir\build\dex" $appClassesJar $libsJars
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$appDir\build\dex\classes.dex")) {
+    throw "Falha na conversão para DEX (classes.dex não foi gerado pelo d8)."
+}
+
+# Adicionar classes.dex (e eventuais classes2.dex) ao APK base usando jar/zip
 Set-Location "$appDir\build\dex"
-& "$javaDir\jar.exe" -uf "$appDir\build\bin\app-unaligned.apk" classes.dex
+$dexFiles = Get-ChildItem -Filter "*.dex" | ForEach-Object { $_.Name }
+& "$javaDir\jar.exe" -uf "$appDir\build\bin\app-unaligned.apk" $dexFiles
+if ($LASTEXITCODE -ne 0) { throw "Falha ao inserir DEX no APK." }
 Set-Location $appDir
 
 # 5. Alinhar APK com zipalign

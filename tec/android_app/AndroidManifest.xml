@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="br.ufrpe.comandafalada"
-    android:versionCode="17"
-    android:versionName="10.4">
+    android:versionCode="21"
+    android:versionName="10.8">
 
     <uses-sdk
         android:minSdkVersion="26"
         android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Visibilidade de pacotes no Android 11+ para Google Maps e Bancos instalados no celular -->
     <queries>
@@ -113,5 +117,11 @@
                 <data android:host="google.com.br" android:pathPrefix="/maps" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".LeitorQrPixActivity"
+            android:exported="false"
+            android:label="Leitor de QR Code Pix"
+            android:screenOrientation="portrait" />
     </application>
 </manifest>

@@ -1,306 +1,293 @@
 {
   "bares": [
     {
-      "id": "bar_cais_antigo",
-      "nome": "Bar Cais do Sertão & Chopp",
-      "tipo": "Bar & Petiscaria",
+      "id": "real_rec_restaurante_leite",
+      "nome": "Restaurante Leite",
+      "tipo": "Restaurante Luso-Brasileiro",
       "regiao": "Nordeste",
       "estado": "Pernambuco",
       "uf": "PE",
       "cidade": "Recife",
-      "bairro": "Recife Antigo",
-      "chave_pix": "pix@barcaisdosertao.com.br",
-      "coordenadas": {"latitude": -8.0617, "longitude": -34.8711},
+      "bairro": "Santo Antônio",
+      "endereco": "Praça Joaquim Nabuco, 147 - Santo Antônio, Recife - PE",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -8.0631, "longitude": -34.8794},
       "conforto_acustico": {
         "nivel_ruido": "baixo",
-        "decibeis_medio": 58,
-        "tipo_som": "musica instrumental ambiente baixa",
-        "acessibilidade": "calcada acessivel, espaco amplo entre mesas, garcom atencioso com pessoas cegas"
+        "decibeis_medio": 52,
+        "tipo_som": "salao historico climatizado com piano acustico suave",
+        "acessibilidade": "salao terreo amplo, atendimento tradicional na mesa"
       },
       "cardapio": [
-        {"item": "caldinho de feijao", "preco": 12.00, "categoria": "entrada"},
-        {"item": "suco de laranja natural", "preco": 10.00, "categoria": "bebida"},
-        {"item": "chope gelado", "preco": 11.50, "categoria": "bebida"},
-        {"item": "macaxeira frita com queijo coalho", "preco": 34.00, "categoria": "petisco"},
-        {"item": "coca gelada", "preco": 8.00, "categoria": "bebida"},
-        {"item": "carne de sol com fritas", "preco": 48.00, "categoria": "prato principal"},
-        {"item": "agua mineral sem gas", "preco": 6.00, "categoria": "bebida"}
+        {"item": "bolinho de bacalhau tradicional", "preco": 34.00, "categoria": "entrada"},
+        {"item": "bacalhau a manoel leite", "preco": 148.00, "categoria": "prato principal"},
+        {"item": "arroz de camarao a portuguesa", "preco": 118.00, "categoria": "prato principal"},
+        {"item": "menu executivo da casa", "preco": 85.00, "categoria": "prato principal"},
+        {"item": "cartola pernambucana classica", "preco": 26.00, "categoria": "sobremesa"},
+        {"item": "suco natural de laranja", "preco": 12.00, "categoria": "bebida"}
       ]
     },
     {
-      "id": "rest_sabor_agreste",
-      "nome": "Restaurante Sabor do Agreste",
+      "id": "real_rec_parraxaxa",
+      "nome": "Parraxaxá",
       "tipo": "Restaurante Regional",
       "regiao": "Nordeste",
       "estado": "Pernambuco",
       "uf": "PE",
       "cidade": "Recife",
-      "bairro": "Graças",
-      "chave_pix": "pagamento@sabordagreste.com.br",
-      "coordenadas": {"latitude": -8.0482, "longitude": -34.9012},
+      "bairro": "Boa Viagem",
+      "endereco": "Av. Fernando Simões Barbosa, 1200 - Boa Viagem, Recife - PE",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -8.1173, "longitude": -34.9046},
       "conforto_acustico": {
         "nivel_ruido": "baixo",
-        "decibeis_medio": 54,
-        "tipo_som": "ambiente climatizado silencioso sem caixa de som",
-        "acessibilidade": "rampa de entrada, mesas espacadas, atendimento prioritario na mesa"
+        "decibeis_medio": 58,
+        "tipo_som": "musica regional nordestina em volume moderado",
+        "acessibilidade": "salao amplo, atendimento assistido na mesa"
       },
       "cardapio": [
-        {"item": "arrumadinho de charque completo", "preco": 38.00, "categoria": "prato principal"},
-        {"item": "escondidinho de carne de sol", "preco": 36.00, "categoria": "prato principal"},
-        {"item": "bolinho de bacalhau (6 unid)", "preco": 28.00, "categoria": "entrada"},
-        {"item": "caldo verde com torradas", "preco": 15.00, "categoria": "entrada"},
-        {"item": "suco de acerola com laranja", "preco": 10.50, "categoria": "bebida"},
-        {"item": "cafe expresso com bolo de rolo", "preco": 16.50, "categoria": "sobremesa"}
+        {"item": "caldinho de feijao regional", "preco": 15.50, "categoria": "entrada"},
+        {"item": "carne de sol desfiada com macaxeira e queijo coalho", "preco": 46.00, "categoria": "prato principal"},
+        {"item": "escondidinho nordestino de macaxeira", "preco": 38.50, "categoria": "prato principal"},
+        {"item": "tapioca recheada de carne de sol na nata", "preco": 24.50, "categoria": "tapiocaria"},
+        {"item": "cuscuz recheado com queijo do reino", "preco": 22.00, "categoria": "regional"},
+        {"item": "bolo de rolo pernambucano", "preco": 15.00, "categoria": "sobremesa"}
       ]
     },
     {
-      "id": "bar_jardim_boa_viagem",
-      "nome": "Restaurante Varanda Jardim da Praia",
-      "tipo": "Restaurante & Frutos do Mar",
+      "id": "real_rec_bar_central",
+      "nome": "Bar Central",
+      "tipo": "Bar & Boteco",
       "regiao": "Nordeste",
       "estado": "Pernambuco",
       "uf": "PE",
       "cidade": "Recife",
-      "bairro": "Boa Viagem",
-      "chave_pix": "pix@varandajardim.com.br",
-      "coordenadas": {"latitude": -8.1256, "longitude": -34.9015},
+      "bairro": "Santo Amaro",
+      "endereco": "Rua Mamede Simões, 144 - Santo Amaro, Recife - PE",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -8.0539, "longitude": -34.8856},
       "conforto_acustico": {
-        "nivel_ruido": "medio",
-        "decibeis_medio": 65,
-        "tipo_som": "som de brisa e mpb suave ao fundo",
-        "acessibilidade": "rampa de acesso, piso tatil ate a entrada"
+        "nivel_ruido": "alto",
+        "decibeis_medio": 72,
+        "tipo_som": "radiola de fichas e ambiente boemio movimentado",
+        "acessibilidade": "salao terreo no centro, horario noturno movimentado"
       },
       "cardapio": [
-        {"item": "caldinho de camarao", "preco": 16.00, "categoria": "entrada"},
-        {"item": "suco de laranja natural", "preco": 11.00, "categoria": "bebida"},
-        {"item": "isca de peixe com molho tartaro", "preco": 42.00, "categoria": "petisco"},
-        {"item": "moqueca pernambucana individual", "preco": 54.00, "categoria": "prato principal"},
-        {"item": "agua de coco gelada", "preco": 9.00, "categoria": "bebida"},
-        {"item": "pudim de leite condensado", "preco": 14.00, "categoria": "sobremesa"}
+        {"item": "falafel artesanal com molho tahine", "preco": 29.00, "categoria": "entrada"},
+        {"item": "homus e babaganuche com pao sirio", "preco": 32.00, "categoria": "entrada"},
+        {"item": "samosas e vareniques da casa", "preco": 34.00, "categoria": "petisco"},
+        {"item": "arrumadinho do central", "preco": 48.00, "categoria": "prato principal"},
+        {"item": "file com fritas no prato", "preco": 59.00, "categoria": "prato principal"},
+        {"item": "chope gelado 300ml", "preco": 11.00, "categoria": "bebida"}
       ]
     },
     {
-      "id": "bar_pelourinho_bahia",
-      "nome": "Bar & Restaurante Solar do Pelourinho",
-      "tipo": "Bar & Culinária Baiana",
+      "id": "real_slm_terraco",
+      "nome": "Terraço Restaurante",
+      "tipo": "Restaurante Regional",
       "regiao": "Nordeste",
-      "estado": "Bahia",
-      "uf": "BA",
-      "cidade": "Salvador",
-      "bairro": "Pelourinho",
-      "chave_pix": "pix@solardopelourinho.com.br",
-      "coordenadas": {"latitude": -12.9714, "longitude": -38.5086},
+      "estado": "Pernambuco",
+      "uf": "PE",
+      "cidade": "São Lourenço da Mata",
+      "bairro": "Muribara",
+      "endereco": "Região de Muribara (próximo à Arena de Pernambuco), São Lourenço da Mata - PE",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -8.0218, "longitude": -35.0086},
       "conforto_acustico": {
         "nivel_ruido": "baixo",
-        "decibeis_medio": 60,
-        "tipo_som": "violao voz e mpb suave",
-        "acessibilidade": "salao terreo acessivel, cardapio falado e mesas largas"
+        "decibeis_medio": 58,
+        "tipo_som": "ambiente amplo com som moderado",
+        "acessibilidade": "salao amplo e mesas espacadas"
       },
       "cardapio": [
-        {"item": "acaraje completo no prato", "preco": 24.00, "categoria": "entrada"},
-        {"item": "moqueca baiana de camarao e peixe", "preco": 58.00, "categoria": "prato principal"},
-        {"item": "bobó de camarao com arroz", "preco": 52.00, "categoria": "prato principal"},
-        {"item": "suco de cacau natural", "preco": 12.00, "categoria": "bebida"},
-        {"item": "cerveja artesanal gelada", "preco": 14.00, "categoria": "bebida"}
+        {"item": "galeto completo na brasa", "preco": 78.00, "categoria": "prato principal"},
+        {"item": "parmegiana de carne", "preco": 69.00, "categoria": "prato principal"},
+        {"item": "carne de sol na nata com macaxeira", "preco": 65.00, "categoria": "prato principal"},
+        {"item": "charque na brasa", "preco": 62.00, "categoria": "prato principal"},
+        {"item": "arrumadinho regional completo", "preco": 44.00, "categoria": "petisco"}
       ]
     },
     {
-      "id": "bar_beira_mar_ceara",
-      "nome": "Boteco Brisa de Iracema",
-      "tipo": "Bar & Petiscaria Praiana",
+      "id": "real_oli_oficina_do_sabor",
+      "nome": "Oficina do Sabor",
+      "tipo": "Restaurante & Frutos do Mar",
       "regiao": "Nordeste",
-      "estado": "Ceará",
-      "uf": "CE",
-      "cidade": "Fortaleza",
-      "bairro": "Meireles",
-      "chave_pix": "pix@brisadeiracema.com.br",
-      "coordenadas": {"latitude": -3.7258, "longitude": -38.4984},
+      "estado": "Pernambuco",
+      "uf": "PE",
+      "cidade": "Olinda",
+      "bairro": "Cidade Alta",
+      "endereco": "Rua do Amparo, 335 - Cidade Alta, Olinda - PE",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -8.0152, "longitude": -34.8531},
       "conforto_acustico": {
-        "nivel_ruido": "medio",
-        "decibeis_medio": 62,
-        "tipo_som": "som do mar e musica instrumental",
-        "acessibilidade": "rampa de acesso na orla, piso tatil e atendimento guia"
+        "nivel_ruido": "baixo",
+        "decibeis_medio": 55,
+        "tipo_som": "ambiente acolhedor no sitio historico",
+        "acessibilidade": "atendimento na mesa em casarao historico"
       },
       "cardapio": [
-        {"item": "baiao de dois cremoso com carne de sol", "preco": 44.00, "categoria": "prato principal"},
-        {"item": "patinha de caranguejo empanada", "preco": 32.00, "categoria": "petisco"},
-        {"item": "caldinho de peixe", "preco": 14.00, "categoria": "entrada"},
-        {"item": "cajuina gelada", "preco": 9.50, "categoria": "bebida"},
-        {"item": "chope pilsen gelado", "preco": 11.00, "categoria": "bebida"}
+        {"item": "jerimum recheado com camarao e lagostim", "preco": 179.00, "categoria": "prato principal"},
+        {"item": "jerimum recheado com charque ao coco", "preco": 89.00, "categoria": "prato principal"},
+        {"item": "baiao de dois do mar", "preco": 194.00, "categoria": "prato principal"},
+        {"item": "moqueca de peixe e camarao", "preco": 152.00, "categoria": "prato principal"},
+        {"item": "baba de moca com quero mais neguinho", "preco": 24.00, "categoria": "sobremesa"}
       ]
     },
     {
-      "id": "bar_vila_madalena_sp",
-      "nome": "Bar & Bistrô Esquina Paulista",
-      "tipo": "Bar & Gastronomia",
+      "id": "real_sp_bar_brahma",
+      "nome": "Bar Brahma",
+      "tipo": "Bar & Musica ao Vivo",
       "regiao": "Sudeste",
       "estado": "São Paulo",
       "uf": "SP",
       "cidade": "São Paulo",
-      "bairro": "Vila Madalena",
-      "chave_pix": "pix@esquinapaulista.com.br",
-      "coordenadas": {"latitude": -23.5558, "longitude": -46.6896},
+      "bairro": "Centro Histórico",
+      "endereco": "Av. São João, 677 - Centro, São Paulo - SP",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -23.5427, "longitude": -46.6396},
       "conforto_acustico": {
-        "nivel_ruido": "baixo",
-        "decibeis_medio": 57,
-        "tipo_som": "jazz e bossa nova em volume baixo",
-        "acessibilidade": "entrada nivelada sem degraus, banheiro adaptado e garcom treinado"
+        "nivel_ruido": "alto",
+        "decibeis_medio": 78,
+        "tipo_som": "samba e mpb ao vivo",
+        "acessibilidade": "acesso terreo no centro historico"
       },
       "cardapio": [
-        {"item": "coxinha cremosa de frango com catupiry (4 unid)", "preco": 26.00, "categoria": "entrada"},
-        {"item": "picanha na chapa com mandioca", "preco": 64.00, "categoria": "prato principal"},
-        {"item": "sanduiche de pernil paulistano", "preco": 31.00, "categoria": "petisco"},
-        {"item": "chope artesanal ipa", "preco": 16.00, "categoria": "bebida"},
-        {"item": "suco de laranja natural", "preco": 12.00, "categoria": "bebida"}
+        {"item": "chopp brahma claro", "preco": 13.90, "categoria": "bebida"},
+        {"item": "chopp brahma black", "preco": 15.90, "categoria": "bebida"},
+        {"item": "caneca de chopp brahma 600ml", "preco": 33.90, "categoria": "bebida"},
+        {"item": "cupim assado executivo", "preco": 59.00, "categoria": "prato principal"},
+        {"item": "galeto do dia", "preco": 52.00, "categoria": "prato principal"}
       ]
     },
     {
-      "id": "bar_lapa_rj",
-      "nome": "Boteco Bossa de Copacabana",
-      "tipo": "Boteco Tradicional Carioca",
+      "id": "real_rj_bar_urca",
+      "nome": "Bar Urca",
+      "tipo": "Bar & Boteco",
       "regiao": "Sudeste",
       "estado": "Rio de Janeiro",
       "uf": "RJ",
       "cidade": "Rio de Janeiro",
-      "bairro": "Copacabana",
-      "chave_pix": "pix@bossacopacabana.com.br",
-      "coordenadas": {"latitude": -22.9711, "longitude": -43.1825},
+      "bairro": "Urca",
+      "endereco": "Rua Cândido Gaffrée, 205 - Urca, Rio de Janeiro - RJ",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -22.9478, "longitude": -43.1636},
       "conforto_acustico": {
-        "nivel_ruido": "baixo",
-        "decibeis_medio": 59,
-        "tipo_som": "bossa nova acustica suave",
-        "acessibilidade": "calcada com piso tatil, mesas externas acessiveis"
+        "nivel_ruido": "medio",
+        "decibeis_medio": 64,
+        "tipo_som": "movimento de calçada na mureta da baia de guanabara",
+        "acessibilidade": "balcao terreo e salao superior"
       },
       "cardapio": [
-        {"item": "bolinho de feijoada (6 unid)", "preco": 29.00, "categoria": "entrada"},
-        {"item": "filé oswaldo aranha completo", "preco": 56.00, "categoria": "prato principal"},
-        {"item": "pastel de camarao com catupiry", "preco": 14.00, "categoria": "petisco"},
-        {"item": "chope carioca na regua", "preco": 11.00, "categoria": "bebida"},
-        {"item": "mate gelado com limao", "preco": 9.00, "categoria": "bebida"}
+        {"item": "empada de camarao da mureta", "preco": 15.00, "categoria": "petisco"},
+        {"item": "empada de siri", "preco": 15.00, "categoria": "petisco"},
+        {"item": "bolinho de bacalhau", "preco": 14.00, "categoria": "petisco"},
+        {"item": "sardinha frita", "preco": 9.00, "categoria": "petisco"},
+        {"item": "camarao na moranga do salao", "preco": 285.00, "categoria": "prato principal"},
+        {"item": "chopp brahma 300ml", "preco": 11.00, "categoria": "bebida"}
       ]
     },
     {
-      "id": "bar_savassi_mg",
-      "nome": "Bar & Prosa da Savassi",
+      "id": "real_mg_cafe_palhares",
+      "nome": "Café Palhares",
       "tipo": "Bar Mineiro",
       "regiao": "Sudeste",
       "estado": "Minas Gerais",
       "uf": "MG",
       "cidade": "Belo Horizonte",
-      "bairro": "Savassi",
-      "chave_pix": "pix@prosadasavassi.com.br",
-      "coordenadas": {"latitude": -19.9386, "longitude": -43.9352},
+      "bairro": "Centro",
+      "endereco": "Rua dos Tupinambás, 638 - Centro, Belo Horizonte - MG",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -19.9182, "longitude": -43.9398},
       "conforto_acustico": {
-        "nivel_ruido": "baixo",
-        "decibeis_medio": 55,
-        "tipo_som": "clube da esquina instrumental baixo",
-        "acessibilidade": "acesso plano, mesas amplas e atendimento imediato"
+        "nivel_ruido": "medio",
+        "decibeis_medio": 63,
+        "tipo_som": "balcao tradicional mineiro sem caixa de som alta",
+        "acessibilidade": "acesso terreo no centro de belo horizonte"
       },
       "cardapio": [
-        {"item": "feijao tropeiro mineiro completo", "preco": 42.00, "categoria": "prato principal"},
-        {"item": "porcao de pao de queijo recheado com pernil", "preco": 28.00, "categoria": "entrada"},
-        {"item": "torresmo de barriga crocante", "preco": 32.00, "categoria": "petisco"},
-        {"item": "limonada suica", "preco": 10.00, "categoria": "bebida"},
-        {"item": "doce de leite com queijo canastra", "preco": 18.00, "categoria": "sobremesa"}
+        {"item": "kaol tradicional com linguica", "preco": 28.00, "categoria": "prato principal"},
+        {"item": "kaol com carne cozida", "preco": 29.00, "categoria": "prato principal"},
+        {"item": "kaol com lingua de boi", "preco": 29.00, "categoria": "prato principal"},
+        {"item": "kaol com dobradinha", "preco": 29.00, "categoria": "prato principal"},
+        {"item": "kaol especial com pernil", "preco": 34.00, "categoria": "prato principal"}
       ]
     },
     {
-      "id": "bar_cidade_baixa_rs",
-      "nome": "Galpão & Chopp Gaúcho",
-      "tipo": "Bar & Parrilla",
+      "id": "real_rs_gambrinus",
+      "nome": "Gambrinus",
+      "tipo": "Restaurante & Mercado Gastronômico",
       "regiao": "Sul",
       "estado": "Rio Grande do Sul",
       "uf": "RS",
       "cidade": "Porto Alegre",
-      "bairro": "Cidade Baixa",
-      "chave_pix": "pix@galpaogaucho.com.br",
-      "coordenadas": {"latitude": -30.0392, "longitude": -51.2214},
+      "bairro": "Centro Histórico",
+      "endereco": "Mercado Público, Loja 85 - Centro Histórico, Porto Alegre - RS",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -30.0277, "longitude": -51.2279},
       "conforto_acustico": {
         "nivel_ruido": "baixo",
-        "decibeis_medio": 56,
-        "tipo_som": "musica acustica ambiente",
-        "acessibilidade": "rampa de acesso e iluminacao/espaco confortavel"
+        "decibeis_medio": 59,
+        "tipo_som": "salao historico dentro do mercado publico",
+        "acessibilidade": "terreo plano no mercado publico"
       },
       "cardapio": [
-        {"item": "entrecot grelhado com batata rustica", "preco": 59.00, "categoria": "prato principal"},
-        {"item": "polenta frita com queijo parmesao", "preco": 24.00, "categoria": "entrada"},
-        {"item": "linguica campeira aperitivo", "preco": 34.00, "categoria": "petisco"},
-        {"item": "chope artesanal pilsen", "preco": 12.00, "categoria": "bebida"},
-        {"item": "suco de uva integral", "preco": 11.00, "categoria": "bebida"}
+        {"item": "bolinho de bacalhau classico", "preco": 36.00, "categoria": "entrada"},
+        {"item": "linguado ao molho de camarao", "preco": 112.00, "categoria": "prato principal"},
+        {"item": "bacalhau a gomes de sa", "preco": 132.00, "categoria": "prato principal"},
+        {"item": "tainha recheada com camarao", "preco": 118.00, "categoria": "prato principal"},
+        {"item": "pastel de nata portugues", "preco": 16.00, "categoria": "sobremesa"}
       ]
     },
     {
-      "id": "bar_asa_sul_df",
-      "nome": "Varanda do Cerrado Bar & Cozinha",
+      "id": "real_df_bar_beirute",
+      "nome": "Bar Beirute",
       "tipo": "Bar & Restaurante",
       "regiao": "Centro-Oeste",
       "estado": "Distrito Federal",
       "uf": "DF",
       "cidade": "Brasília",
       "bairro": "Asa Sul",
-      "chave_pix": "pix@varandadocerrado.com.br",
-      "coordenadas": {"latitude": -15.8195, "longitude": -47.9022},
+      "endereco": "CLS 109, Bloco A - Asa Sul, Brasília - DF",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -15.8188, "longitude": -47.9056},
       "conforto_acustico": {
-        "nivel_ruido": "baixo",
-        "decibeis_medio": 55,
-        "tipo_som": "mpb instrumental em volume de conversa",
-        "acessibilidade": "quadra plana com rampa e piso tatil completo"
+        "nivel_ruido": "medio",
+        "decibeis_medio": 63,
+        "tipo_som": "conversa de salao na asa sul",
+        "acessibilidade": "quadra plana na asa sul com acesso terreo"
       },
       "cardapio": [
-        {"item": "galinhada goiana com pequi opcional", "preco": 41.00, "categoria": "prato principal"},
-        {"item": "pastelzinho de carne seca (6 unid)", "preco": 25.00, "categoria": "entrada"},
-        {"item": "tilapia grelhada com legumes", "preco": 46.00, "categoria": "prato principal"},
-        {"item": "suco de maracuja natural", "preco": 10.50, "categoria": "bebida"},
-        {"item": "chope claro gelado", "preco": 12.00, "categoria": "bebida"}
+        {"item": "sanduiche beirute classico", "preco": 42.00, "categoria": "lanche"},
+        {"item": "kibe frito artesanal com coalhada", "preco": 26.00, "categoria": "entrada"},
+        {"item": "file a parmegiana executivo", "preco": 62.50, "categoria": "prato principal"},
+        {"item": "peixe com alcaparras executivo", "preco": 58.90, "categoria": "prato principal"},
+        {"item": "frango a brasileira executivo", "preco": 51.90, "categoria": "prato principal"}
       ]
     },
     {
-      "id": "bar_estacao_docas_pa",
-      "nome": "Restaurante & Bar Estação Amazônia",
-      "tipo": "Bar & Culinária Amazônica",
+      "id": "real_pa_point_do_acai",
+      "nome": "Point do Açaí",
+      "tipo": "Restaurante Amazônico & Açaí",
       "regiao": "Norte",
       "estado": "Pará",
       "uf": "PA",
       "cidade": "Belém",
-      "bairro": "Campina",
-      "chave_pix": "pix@estacaoamazonia.com.br",
-      "coordenadas": {"latitude": -1.4485, "longitude": -48.5002},
+      "bairro": "Cidade Velha",
+      "endereco": "Rua Veiga Cabral, 450 - Cidade Velha, Belém - PA",
+      "chave_pix": "",
+      "coordenadas": {"latitude": -1.4566, "longitude": -48.5042},
       "conforto_acustico": {
         "nivel_ruido": "baixo",
-        "decibeis_medio": 58,
-        "tipo_som": "som ambiente da baia e violao regional suave",
-        "acessibilidade": "corredores largos, rampa de acesso e atendimento guiado"
+        "decibeis_medio": 59,
+        "tipo_som": "ambiente regional acolhedor na cidade velha",
+        "acessibilidade": "salao terreo com atendimento na mesa"
       },
       "cardapio": [
-        {"item": "tacaca tradicional na cuia", "preco": 26.00, "categoria": "entrada"},
-        {"item": "filhote grelhado com arroz de jambu", "preco": 62.00, "categoria": "prato principal"},
-        {"item": "unha de caranguejo paraense", "preco": 22.00, "categoria": "petisco"},
-        {"item": "suco de cupuacu gelado", "preco": 11.00, "categoria": "bebida"},
-        {"item": "creme de acai com tapioca", "preco": 18.00, "categoria": "sobremesa"}
-      ]
-    },
-    {
-      "id": "bar_boemia_ruidoso",
-      "nome": "Boteco do Galo Frito",
-      "tipo": "Boteco Boêmio",
-      "regiao": "Nordeste",
-      "estado": "Pernambuco",
-      "uf": "PE",
-      "cidade": "Recife",
-      "bairro": "Recife Antigo",
-      "chave_pix": "pix@botecogalofrito.com.br",
-      "coordenadas": {"latitude": -8.0635, "longitude": -34.8732},
-      "conforto_acustico": {
-        "nivel_ruido": "alto",
-        "decibeis_medio": 84,
-        "tipo_som": "musica ao vivo com percussao alta e caixas de som no corredor",
-        "acessibilidade": "mesas apertadas, barulho dificulta comunicacao e leitor de telas"
-      },
-      "cardapio": [
-        {"item": "chope gelado", "preco": 10.00, "categoria": "bebida"},
-        {"item": "espetinho de carne com farofa", "preco": 15.00, "categoria": "petisco"},
-        {"item": "porcao de pastel de festa (8 unid)", "preco": 26.00, "categoria": "petisco"},
-        {"item": "cerveja lata", "preco": 8.00, "categoria": "bebida"}
+        {"item": "chapa mista paraense", "preco": 115.00, "categoria": "prato principal"},
+        {"item": "peixe filhote frito com acai tradicional", "preco": 78.00, "categoria": "prato principal"},
+        {"item": "pirarucu frito com acai", "preco": 72.00, "categoria": "prato principal"},
+        {"item": "manicoba paraense tradicional", "preco": 54.00, "categoria": "prato principal"},
+        {"item": "tacaca quentinho na cuia", "preco": 28.00, "categoria": "entrada"}
       ]
     }
   ]

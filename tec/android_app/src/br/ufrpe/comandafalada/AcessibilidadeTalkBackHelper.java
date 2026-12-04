@@ -103,13 +103,24 @@ public final class AcessibilidadeTalkBackHelper {
                 "3. Consultar conta: diga Quanto está dando a conta",
                 "4. Taxa de 10%: diga Adicionar os 10% ou Tirar os 10%",
                 "5. Filtro acústico: diga Filtrar bares com conforto acústico",
-                "6. Pagamento Pix: diga Pagar com Pix ou Abrir Nubank",
-                "7. Rota no mapa: diga Abrir rota no Google Maps até o bar",
-                "8. Explorar opções: diga Ver pratos ou navegue pela seção Cardápio",
-                "9. Histórico: diga Salvar no histórico ou Ouvir histórico",
-                "10. Localização e bares: diga Minha localização, Listar bares ou nome da cidade",
-                "11. Limpar comanda: diga Limpar todos os itens da comanda"
+                "6. Pagamento Pix: diga Pagar com Pix, Ler QR Code Pix ou Conferir Pix colado",
+                "7. Chave Pix e Divisão: diga Informar chave Pix ou Dividir conta por 3 pessoas",
+                "8. Rota no mapa: diga Abrir rota no Google Maps até o bar",
+                "9. Explorar opções: diga Ver pratos ou navegue pela seção Cardápio",
+                "10. Histórico: diga Salvar no histórico ou Ouvir histórico",
+                "11. Localização e bares: diga Minha localização, Listar bares ou nome da cidade",
+                "12. Limpar comanda: diga Limpar todos os itens da comanda",
+                "13. Voltar ao início: diga Fechar ou Voltar para a tela inicial"
         };
+    }
+
+    public static String formatarMensagemVoltaTelaInicial(String nomeLocal) {
+        if (nomeLocal != null && !nomeLocal.trim().isEmpty() && !"Estabelecimento".equalsIgnoreCase(nomeLocal.trim())) {
+            return ComandaPixUtilitarios.limparTextoAcessivel(
+                    "Você voltou para a tela inicial do Comanda Falada. Local selecionado: " + nomeLocal.trim() + "."
+            );
+        }
+        return "Você voltou para a tela inicial do Comanda Falada.";
     }
 
     public static String formatarResumoBarraInferior(int totalItens, int totalCentavos, int tetoCentavos) {

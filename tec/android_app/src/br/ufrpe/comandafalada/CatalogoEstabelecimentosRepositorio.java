@@ -395,123 +395,26 @@ public final class CatalogoEstabelecimentosRepositorio {
         return true;
     }
 
+    /**
+     * Política de Veracidade Absoluta (v10.6):
+     * NÃO fabrica estabelecimentos fictícios por cidade. Apenas estabelecimentos reais verificados
+     * (carregados em carregarEstabelecimentosBase()) podem aparecer no catálogo do aplicativo.
+     */
     public static void popularEcossistemaCompletoNaLista(
             EstadoInfo st,
             String cidade,
             List<Estabelecimento> catalogo,
             ComandaBancoDadosHelper banco
     ) {
-        if (st == null || cidade == null || cidade.trim().isEmpty() || catalogo == null) return;
+        // Intencionalmente vazio: nunca inventar bares fictícios para cidades sem locais verificados.
+    }
 
-        // 1. Contar quantos estabelecimentos já existem para essa cidade e UF
-        int existentes = 0;
-        String normCidade = normalizarTexto(cidade);
-        for (int i = 0; i < catalogo.size(); i++) {
-            Estabelecimento e = catalogo.get(i);
-            if (e.uf.equalsIgnoreCase(st.uf) && normalizarTexto(e.cidade).equals(normCidade)) {
-                existentes++;
-            }
-        }
-
-        // Se a cidade já possui 24 ou mais estabelecimentos, ecossistema está completo e abundante
-        if (existentes >= 24) {
-            return;
-        }
-
-        // Centróide geoespacial da cidade para integração contínua com o Google Maps
-        EngineIALocalizacao.CidadeCentroid centroid = EngineIALocalizacao.buscarCentroidCidade(cidade, st.uf);
-        double latBase = centroid != null ? centroid.latitude : st.lat;
-        double lonBase = centroid != null ? centroid.longitude : st.lon;
-
-        PerfilBarEcossistema[] perfis = new PerfilBarEcossistema[]{
-                // Bares, Botecos e Petiscarias
-                new PerfilBarEcossistema("Boteco & Petiscaria Tradição", "Bares, Botecos e Petiscarias", "Centro Histórico", 58, "Baixo (Confortável)", 0.0021, 0.0018),
-                new PerfilBarEcossistema("Bar & Cervejaria Som Ao Vivo", "Bares, Botecos e Petiscarias", "Vila Boêmia", 78, "Animado (Com Som)", 0.0045, -0.0031),
-                new PerfilBarEcossistema("Bodega Tradicional & Petiscos", "Bares, Botecos e Petiscarias", "Rua do Comércio", 63, "Baixo (Confortável)", 0.0025, -0.0048),
-                new PerfilBarEcossistema("Botequim da Esquina & Choperia", "Bares, Botecos e Petiscarias", "Bairro Boêmio", 65, "Baixo (Confortável)", -0.0041, 0.0037),
-
-                // Restaurantes, Bistrôs e Self-Service
-                new PerfilBarEcossistema("Restaurante Sabor da Terra Regional", "Restaurantes, Bistrôs e Self-Service", "Polo Gastronômico", 52, "Silencioso", -0.0032, 0.0025),
-                new PerfilBarEcossistema("Bistrô das Artes & Cozinha Gourmet", "Restaurantes, Bistrôs e Self-Service", "Jardim das Artes", 46, "Silencioso", 0.0028, -0.0063),
-                new PerfilBarEcossistema("Restaurante Self-Service & Grelhados", "Restaurantes, Bistrôs e Self-Service", "Centro Empresarial", 55, "Baixo (Confortável)", -0.0011, 0.0029),
-                new PerfilBarEcossistema("Cantina & Cozinha Afetiva da Fazenda", "Restaurantes, Bistrôs e Self-Service", "Vila Verde", 48, "Silencioso", 0.0055, -0.0051),
-
-                // Pizzarias, Hamburguerias e Lanchonetes
-                new PerfilBarEcossistema("Forneria & Pizzaria Artesanal", "Pizzarias, Hamburguerias e Lanchonetes", "Avenida Principal", 54, "Baixo (Confortável)", -0.0028, -0.0042),
-                new PerfilBarEcossistema("Burguer na Brasa & Lanches", "Pizzarias, Hamburguerias e Lanchonetes", "Bairro Novo", 60, "Baixo (Confortável)", 0.0051, 0.0034),
-                new PerfilBarEcossistema("Pizzaria Napolitana Forno a Lenha", "Pizzarias, Hamburguerias e Lanchonetes", "Alameda dos Bosques", 56, "Baixo (Confortável)", -0.0019, -0.0061),
-                new PerfilBarEcossistema("Pastelaria & Lanchonete Central", "Pizzarias, Hamburguerias e Lanchonetes", "Calçadão dos Estudantes", 62, "Baixo (Confortável)", 0.0062, -0.0018),
-
-                // Churrascarias, Espetinhos e Peixarias
-                new PerfilBarEcossistema("Churrascaria Fogo Nobre & Espetos", "Churrascarias, Espetinhos e Peixarias", "Trevo Central", 62, "Baixo (Confortável)", -0.0063, 0.0015),
-                new PerfilBarEcossistema("Peixaria & Frutos das Águas", "Churrascarias, Espetinhos e Peixarias", "Beira Rio / Orla", 55, "Baixo (Confortável)", 0.0016, -0.0052),
-                new PerfilBarEcossistema("Espetinho do Chefe & Petiscos na Brasa", "Churrascarias, Espetinhos e Peixarias", "Esquina Universitária", 68, "Animado (Com Som)", -0.0035, -0.0039),
-                new PerfilBarEcossistema("Costelaria & Parrilla Fogo de Chão", "Churrascarias, Espetinhos e Peixarias", "Rodovia Gastronômica", 61, "Baixo (Confortável)", 0.0071, 0.0045),
-
-                // Padarias, Cafeterias e Confeitarias
-                new PerfilBarEcossistema("Panificadora Imperial & Café Colonial", "Padarias, Cafeterias e Confeitarias", "Praça Central", 48, "Silencioso", 0.0008, 0.0005),
-                new PerfilBarEcossistema("Padaria Pão Dourado & Empório", "Padarias, Cafeterias e Confeitarias", "Bairro Comercial", 50, "Silencioso", -0.0038, -0.0015),
-                new PerfilBarEcossistema("Cafeteria Gourmet & Doces da Vila", "Padarias, Cafeterias e Confeitarias", "Galeria Central", 47, "Silencioso", 0.0012, 0.0041),
-                new PerfilBarEcossistema("Confeitaria & Casa de Bolos Finos", "Padarias, Cafeterias e Confeitarias", "Avenida dos Ipês", 49, "Silencioso", -0.0045, 0.0033),
-
-                // Sorveterias, Açaí, Docerias e Tapiocarias
-                new PerfilBarEcossistema("Tapiocaria Raízes & Açaí Gelado", "Sorveterias, Açaí, Docerias e Tapiocarias", "Calçadão dos Sabores", 50, "Silencioso", -0.0015, 0.0038),
-                new PerfilBarEcossistema("Açaí Tropical & Frutas da Estação", "Sorveterias, Açaí, Docerias e Tapiocarias", "Perto da Praça", 53, "Baixo (Confortável)", 0.0031, -0.0022),
-                new PerfilBarEcossistema("Gelateria & Sorveteria Artesanal Italiana", "Sorveterias, Açaí, Docerias e Tapiocarias", "Polo Gastronômico", 49, "Silencioso", -0.0021, 0.0055),
-                new PerfilBarEcossistema("Casa da Tapioca & Delícias do Sertão", "Sorveterias, Açaí, Docerias e Tapiocarias", "Vila Histórica", 52, "Silencioso", 0.0048, 0.0019),
-
-                // Mercados Gastronômicos, Quiosques e Bistrôs Culturais
-                new PerfilBarEcossistema("Mercado Gastronômico Municipal", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Centro de Artesanato", 74, "Animado (Com Som)", 0.0036, 0.0062),
-                new PerfilBarEcossistema("Mirante Bar & Deck Choperia", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Alto da Colina / Mirante", 64, "Baixo (Confortável)", -0.0054, -0.0027),
-                new PerfilBarEcossistema("Quiosque Cultural & Sabores da Praça", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Parque Municipal", 58, "Baixo (Confortável)", 0.0019, 0.0065),
-                new PerfilBarEcossistema("Vila Gourmet & Espaço Gastronômico", "Mercados Gastronômicos, Quiosques e Bistrôs Culturais", "Vila Nova", 67, "Animado (Com Som)", -0.0062, -0.0048)
-        };
-
-        List<Estabelecimento> recemCriados = new ArrayList<Estabelecimento>();
-        for (int k = 0; k < perfis.length; k++) {
-            PerfilBarEcossistema p = perfis[k];
-            String nomeCompleto = p.nomeSufixo + " de " + cidade;
-            boolean jaExiste = false;
-            String normNome = normalizarTexto(nomeCompleto);
-            for (int i = 0; i < catalogo.size(); i++) {
-                Estabelecimento e = catalogo.get(i);
-                if (e.uf.equalsIgnoreCase(st.uf) && normalizarTexto(e.cidade).equals(normCidade)) {
-                    if (normalizarTexto(e.nome).equals(normNome)) {
-                        jaExiste = true;
-                        break;
-                    }
-                }
-            }
-            if (jaExiste) continue;
-
-            String idBar = "bar_eco_" + Math.abs((cidade + "_" + st.uf + "_" + k).hashCode());
-            double latBar = latBase + p.dLat;
-            double lonBar = lonBase + p.dLon;
-
-            Estabelecimento novo = criarEstabelecimentoPorCategoriaEGeo(
-                    idBar,
-                    nomeCompleto,
-                    p.categoria,
-                    st,
-                    cidade,
-                    p.bairro,
-                    latBar,
-                    lonBar,
-                    p.decibeis,
-                    p.nivelRuido
-            );
-
-            catalogo.add(novo);
-            recemCriados.add(novo);
-        }
-
-        // Salva todos os estabelecimentos criados em UMA única transação SQLite (evita ANR na Main Thread)
-        if (banco != null && !recemCriados.isEmpty()) {
-            try {
-                banco.sincronizarCatalogoNoBanco(recemCriados);
-            } catch (Exception ignored) {
-            }
-        }
+    /**
+     * Política de Veracidade Absoluta (v10.6):
+     * Estabelecimentos sem cadastro verificado NÃO recebem cardápio sintético inventado.
+     */
+    public static boolean deveInventarCardapioParaLocalSemCadastro() {
+        return false;
     }
 
     public static Estabelecimento criarEstabelecimentoPorCategoriaEGeo(
@@ -526,10 +429,8 @@ public final class CatalogoEstabelecimentosRepositorio {
             int decibeis,
             String nivelRuido
     ) {
-        String chavePix = "pix@" + normalizarTexto(nomeLocal).replaceAll("[^a-z0-9]", "") + ".com.br";
-        String cNorm = normalizarTexto(categoria);
-        String nLocal = normalizarTexto(nomeLocal);
-        Estabelecimento novo = new Estabelecimento(
+        if (st == null || nomeLocal == null || nomeLocal.trim().isEmpty()) return null;
+        return new Estabelecimento(
                 idPrefix,
                 nomeLocal,
                 categoria,
@@ -538,355 +439,14 @@ public final class CatalogoEstabelecimentosRepositorio {
                 st.uf,
                 cidade,
                 bairro,
-                chavePix,
+                "",
                 latitude,
                 longitude,
                 decibeis,
                 nivelRuido,
-                "Ambiente acolhedor e tranquilo para comer, conversar e visitar",
-                "Entrada acessível com rampa, integrado ao Google Maps, cardápio lido pelo TalkBack e pagamento Pix"
+                "Perfil acústico não avaliado (local sem cadastro oficial)",
+                "Estabelecimento sem cardápio verificado cadastrado"
         );
-
-        if (aplicarCardapioEspecializadoPorPerfil(novo, idPrefix, nLocal)) {
-            aplicarAssinaturaLocalNoCardapio(novo);
-            completarCardapioDoEstabelecimento(novo);
-            return novo;
-        }
-
-        if (cNorm.contains("padarias")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Café Expresso ou Café com Leite Grande", "Cafeteria", 850, "cafe", "expresso", "leite"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Cuscuz Recheado com Queijo Coalho e Carne de Sol", "Prato Regional", 2200, "cuscuz", "queijo", "carne"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Pão na Chapa / Tapioca Quentinha na Manteiga", "Padaria", 1100, "pao", "tapioca", "manteiga"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Fatia de Bolo de Rolo ou Torta Confeitada", "Confeitaria", 1500, "bolo", "torta", "doce"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco Natural de Laranja ou Acerola", "Bebida", 1000, "suco", "laranja", "acerola"));
-            aplicarAssinaturaLocalNoCardapio(novo);
-            completarCardapioDoEstabelecimento(novo);
-            return novo;
-        }
-        if (cNorm.contains("pizzarias")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Pizza Grande Artesanal (Calabresa / Marguerita / Frango)", "Pizzaria", 5200, "pizza", "calabresa", "frango"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Hambúrguer Artesanal na Brasa com Queijo e Fritas", "Hamburgueria", 3200, "hamburguer", "burger", "fritas"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Sanduíche Bauru / Pastel Especial Recheado", "Lanchonete", 2100, "sanduiche", "pastel", "lanche"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural ou Refrigerante Gelado", "Bebida", 950, "suco", "refrigerante", "coca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Petit Gateau ou Brownie com Sorvete", "Sobremesa", 1800, "brownie", "sorvete", "sobremesa"));
-            aplicarAssinaturaLocalNoCardapio(novo);
-            completarCardapioDoEstabelecimento(novo);
-            return novo;
-        }
-        if (cNorm.contains("churrascarias")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Picanha ou Carne de Sol na Brasa Completa", "Churrasco", 5900, "picanha", "carne", "churrasco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Peixe Inteiro Grelhado / Camarão ao Alho e Óleo", "Peixaria", 5400, "peixe", "camarao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Espetinho Completo com Baião de Dois e Macaxeira", "Espetinho", 2600, "espetinho", "baiao", "macaxeira"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural da Fruta Jarra / Copo", "Bebida", 1100, "suco", "jarra"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pudim de Leite ou Cartola Tradicional", "Sobremesa", 1600, "pudim", "cartola", "sobremesa"));
-            aplicarAssinaturaLocalNoCardapio(novo);
-            completarCardapioDoEstabelecimento(novo);
-            return novo;
-        }
-        if (cNorm.contains("sorveterias")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tigela de Açaí Completo com Frutas e Granola (500ml)", "Açaí", 2200, "acai", "tigela", "frutas"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Taça de Sorvete Artesanal Regional (2 bolas)", "Sorveteria", 1600, "sorvete", "taca", "gelato"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tapioca Recheada (Coco com Queijo ou Carne de Sol)", "Tapiocaria", 1800, "tapioca", "coco", "queijo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Doces Regionais / Bolo de Rolo com Sorvete", "Doceria", 1700, "doce", "bolo de rolo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Água de Coco ou Água Mineral Gelada", "Bebida", 700, "agua", "coco"));
-            aplicarAssinaturaLocalNoCardapio(novo);
-            completarCardapioDoEstabelecimento(novo);
-            return novo;
-        }
-        if (cNorm.contains("mercados")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Prato Típico Regional (Carne de Sol, Baião e Macaxeira)", "Almoço Regional", 3800, "prato", "almoco", "regional", "carne"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Tapioca Recheada de Queijo Coalho com Carne de Sol", "Tapiocaria", 1800, "tapioca", "queijo", "carne"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Pastel Especial Quentinho com Caldo de Cana / Suco", "Lanche Tradicional", 1600, "pastel", "caldo", "suco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Café Especial com Bolo de Rolo Pernambucano", "Cafeteria", 1500, "cafe", "bolo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Água de Coco Gelada ou Suco Natural da Fruta", "Bebida", 800, "agua", "coco", "suco"));
-            aplicarAssinaturaLocalNoCardapio(novo);
-            completarCardapioDoEstabelecimento(novo);
-            return novo;
-        }
-
-        return criarEstabelecimentoComCardapioRegionalEGeo(idPrefix, nomeLocal, st, cidade, bairro, latitude, longitude, decibeis, nivelRuido);
-    }
-
-    /**
-     * Garante que o primeiro prato (especialidade da casa) carregue a identidade própria
-     * do estabelecimento e de sua cidade, evitando cardápios clonados tanto entre locais
-     * dinâmicos/importados do Maps na mesma cidade quanto ao trocar entre cidades diferentes.
-     */
-    private static void aplicarAssinaturaLocalNoCardapio(Estabelecimento est) {
-        if (est == null || est.cardapio == null || est.cardapio.isEmpty()) return;
-        ItemCardapio primeiro = est.cardapio.get(0);
-        if (primeiro == null || primeiro.nome == null) return;
-
-        String nomeBaseLocal = est.nome != null ? est.nome.trim() : "";
-        String sufixoCidade = est.cidade != null ? (" de " + est.cidade.trim()) : "";
-        String identidade;
-        if (!sufixoCidade.trim().isEmpty() && nomeBaseLocal.toLowerCase(Locale.ROOT).endsWith(sufixoCidade.toLowerCase(Locale.ROOT))) {
-            // Estabelecimento do ecossistema da cidade: destaca a cidade no prato assinatura
-            identidade = "Especialidade de " + est.cidade.trim();
-        } else if (!nomeBaseLocal.isEmpty()) {
-            // Estabelecimento dinâmico / importado do Maps: destaca o nome próprio do estabelecimento
-            identidade = "Especialidade " + nomeBaseLocal;
-        } else {
-            return;
-        }
-
-        if (!primeiro.nome.contains(identidade)) {
-            int variacaoCentavos = (Math.abs((nomeBaseLocal + "_" + est.cidade).hashCode()) % 5) * 100;
-            ItemCardapio personalizado = new ItemCardapio(
-                    primeiro.id,
-                    primeiro.nome + " (" + identidade + ")",
-                    primeiro.categoria,
-                    primeiro.precoCentavos + variacaoCentavos,
-                    primeiro.palavrasChave
-            );
-            est.cardapio.set(0, personalizado);
-        }
-    }
-
-    /**
-     * Atribui especialidades exclusivas no topo do cardápio conforme o perfil específico do estabelecimento,
-     * garantindo que nenhum par de estabelecimentos na mesma cidade exiba um cardápio clonado/idêntico.
-     */
-    private static boolean aplicarCardapioEspecializadoPorPerfil(Estabelecimento novo, String idPrefix, String nLocal) {
-        // --- BARES, BOTECOS E PETISCARIAS ---
-        if (nLocal.contains("boteco") && nLocal.contains("tradicao")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Torresmo Pururuca Tradicional com Limão", "Petisco da Casa", 2600, "torresmo", "pururuca", "petisco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Bolinho de Macaxeira com Carne Seca (8 unid)", "Entrada", 2800, "bolinho", "macaxeira", "carne seca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Caldinho de Feijão Preto com Bacon Crocante", "Entrada", 1350, "caldinho", "feijao", "bacon"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Pilsen da Torneira 350ml", "Bebida", 1050, "chope", "chopp", "cerveja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco Natural de Cajá Gelado", "Bebida", 950, "suco", "caja"));
-            return true;
-        }
-        if (nLocal.contains("cervejaria") && nLocal.contains("som ao vivo")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tábua de Linguiça Artesanal na Brasa com Farofa", "Petisco da Casa", 4200, "tabua", "linguica", "brasa"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Cerveja IPA Artesanal Gelada 500ml", "Cervejaria", 1900, "ipa", "cerveja", "artesanal"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Isca de Tilápia Crocante com Molho Tártaro", "Petisco", 3800, "isca", "tilapia", "peixe"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Batata Rústica com Alecrim e Páprica", "Entrada", 2400, "batata", "rustica"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Caipirinha de Limão Siciliano", "Drinks", 1950, "caipirinha", "limao", "drink"));
-            return true;
-        }
-        if (nLocal.contains("bodega tradicional")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Sarapatel Regional na Cumbuca com Farinha", "Especialidade da Bodega", 2900, "sarapatel", "regional", "cumbuca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Charque Acebolada com Macaxeira e Farofa D'água", "Prato Principal", 4700, "charque", "acebolada", "macaxeira"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Queijo Coalho na Brasa com Mel de Engenho", "Petisco", 2150, "queijo", "coalho", "mel"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Cerveja 600ml Trincando no Balde", "Bebida", 1300, "cerveja", "600ml"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cajuína Nordestina Gelada", "Bebida", 850, "cajuina", "suco"));
-            return true;
-        }
-        if (nLocal.contains("botequim da esquina")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Frango à Passarinho Crocante ao Alho e Óleo", "Petisco do Botequim", 3500, "frango", "passarinho", "alho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pastelzinho de Camarão do Botequim (8 unid)", "Entrada", 3100, "pastel", "pastelzinho", "camarao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Caldinho de Sururu Temperado no Coco", "Entrada", 1600, "caldinho", "sururu"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Claro ou Escuro na Caneca Zero Grau", "Choperia", 1150, "chope", "escuro", "caneca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Gin Tônica Cítrica com Alecrim", "Drinks", 2400, "gin", "tonica", "drink"));
-            return true;
-        }
-
-        // --- RESTAURANTES, BISTRÔS E SELF-SERVICE ---
-        if (nLocal.contains("sabor da terra")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Carne de Sol na Nata com Macaxeira Cozida", "Prato Principal", 4800, "carne de sol", "nata", "macaxeira"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Arrumadinho de Charque com Feijão Verde", "Prato Regional", 3900, "arrumadinho", "charque", "feijao verde"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Baião de Dois Completo da Casa", "Prato Principal", 3600, "baiao", "dois"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural de Graviola 400ml", "Bebida", 1050, "suco", "graviola"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cartola Quente de Banana com Queijo Coalho", "Sobremesa", 1750, "cartola", "banana", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("bistro das artes")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Risoto de Camarão com Limão Siciliano", "Cozinha Gourmet", 6400, "risoto", "camarao", "limao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Filé Mignon ao Molho Poivre com Purê Trufado", "Prato Principal", 6900, "file", "mignon", "poivre"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Bruschetta de Tomate Confit com Manjericão", "Entrada", 2500, "bruschetta", "tomate", "entrada"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Soda Italiana de Frutas Vermelhas", "Bebida", 1400, "soda", "frutas vermelhas"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Petit Gateau de Chocolate Belga com Sorvete", "Sobremesa", 2200, "petit gateau", "chocolate", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("self service") || nLocal.contains("self-service")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Prato Executivo Grelhado (Alcatra ou Frango c/ Salada)", "Almoço", 2800, "executivo", "alcatra", "grelhado"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Buffet Livre Regional Completo com Sobremesa", "Self-Service", 4400, "buffet", "self service", "almoco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Filé de Peixe Grelhado com Legumes no Vapor", "Prato Leve", 3400, "peixe", "grelhado", "legumes"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural de Laranja Espremido 400ml", "Bebida", 950, "suco", "laranja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pudim de Leite Condensado Caseiro", "Sobremesa", 1200, "pudim", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("cantina") && nLocal.contains("fazenda")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Galinha Cabidela ou Guisada da Fazenda com Pirão", "Cozinha da Fazenda", 4500, "galinha", "cabidela", "pirao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Costelinha Suína Assada ao Molho Barbecue Caseiro", "Prato Principal", 4900, "costelinha", "suina", "barbecue"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Feijoada Completa de Panela de Barro", "Prato Principal", 4600, "feijoada", "panela"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco de Acerola Fresca 400ml", "Bebida", 900, "suco", "acerola"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Doce de Leite Artesanal com Queijo Minas", "Sobremesa", 1500, "doce de leite", "queijo", "sobremesa"));
-            return true;
-        }
-
-        // --- PIZZARIAS, HAMBURGUERIAS E LANCHONETES ---
-        if (nLocal.contains("forneria") && nLocal.contains("artesanal")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Pizza Grande Artesanal (Calabresa / Marguerita / Frango)", "Pizzaria", 5200, "pizza", "calabresa", "marguerita"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pizza Meia a Meia de Carne de Sol com Catupiry", "Pizzaria", 5800, "pizza", "carne de sol", "catupiry"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Focaccia de Alecrim com Azeite Extra Virgem", "Entrada", 2100, "focaccia", "alecrim", "entrada"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Refrigerante Lata Gelado 350ml", "Bebida", 800, "refrigerante", "coca", "guarana"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Calzone Doce de Nutella com Morango", "Sobremesa", 2900, "calzone", "nutella", "morango"));
-            return true;
-        }
-        if (nLocal.contains("burguer na brasa") || nLocal.contains("burger na brasa")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Hambúrguer Artesanal na Brasa 180g com Cheddar e Bacon", "Hamburgueria", 3400, "hamburguer", "burger", "cheddar", "bacon"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Duplo Smash Burger da Casa no Pão Brioche", "Hamburgueria", 3900, "smash", "burger", "brioche"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Anéis de Cebola Empanados com Molho Barbecue", "Entrada", 2200, "cebola", "onion rings", "barbecue"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Milkshake Cremoso de Ovomaltine 400ml", "Bebida", 1900, "milkshake", "ovomaltine"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Brownie Quente com Sorvete de Creme", "Sobremesa", 1850, "brownie", "sorvete", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("napolitana")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Pizza Napolitana Fermentação Natural (Margherita DOP)", "Forno a Lenha", 5900, "pizza", "napolitana", "margherita"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pizza Quattro Formaggi no Forno a Lenha", "Forno a Lenha", 6100, "pizza", "quatro queijos", "formaggi"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Corniccione Crocante de Alho e Parmesão", "Entrada", 2300, "corniccione", "alho", "parmesao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Artesanal Pilsen 400ml", "Bebida", 1300, "chope", "pilsen"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Tiramisù Clássico Italiano", "Sobremesa", 2400, "tiramisu", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("pastelaria")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Pastel Grande Recheado de Carne Seca com Catupiry", "Pastelaria", 1800, "pastel", "carne seca", "catupiry"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pastel Especial de Camarão com Cream Cheese", "Pastelaria", 2100, "pastel", "camarao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Combo 3 Mini Pastéis (Queijo, Frango e Carne)", "Lanche", 1600, "combo", "mini pastel", "pasteis"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Caldo de Cana Gelado com Limão 500ml", "Bebida", 900, "caldo de cana", "cana", "suco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pastel Doce de Romeu e Julieta (Goiabada e Queijo)", "Sobremesa", 1500, "pastel doce", "romeu e julieta"));
-            return true;
-        }
-
-        // --- CHURRASCARIAS, ESPETINHOS E PEIXARIAS ---
-        if (nLocal.contains("fogo nobre")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Picanha Nobre na Brasa com Arroz Biro-Biro", "Churrasco", 6200, "picanha", "churrasco", "biro biro"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Maminha na Manteiga de Garrafa com Farofa", "Churrasco", 5400, "maminha", "carne", "farofa"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Coração de Frango e Pão de Alho na Grelha", "Entrada", 2400, "coracao", "pao de alho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Jarra de Suco de Abacaxi com Hortelã", "Bebida", 1600, "suco", "abacaxi", "hortela"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Abacaxi Assado na Brasa com Canela e Sorvete", "Sobremesa", 1700, "abacaxi", "canela", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("peixaria")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Peixe Inteiro Assado na Brasa com Pirão e Arroz", "Peixaria", 5800, "peixe", "assado", "pirao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Moqueca de Peixe e Camarão no Leite de Coco", "Frutos do Mar", 6400, "moqueca", "peixe", "camarao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Casquinha de Siri e Camarão ao Alho e Óleo", "Entrada", 3400, "siri", "camarao", "alho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Água de Coco Natural Bem Gelada", "Bebida", 800, "agua de coco", "coco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cocada Cremosa de Forno com Sorvete", "Sobremesa", 1650, "cocada", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("espetinho do chefe")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Combo 4 Espetinhos na Brasa (Alcatra, Cupim, Frango e Coalho)", "Espetinhos", 3800, "espetinho", "espetinhos", "combo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Espetinho Especial de Camarão Empanado", "Espetinhos", 1900, "espetinho", "camarao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Jantinha Completa com Feijão Tropeiro e Vinagrete", "Prato Individual", 2700, "jantinha", "tropeiro", "vinagrete"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Cerveja Long Neck Ultra Gelada", "Bebida", 1100, "cerveja", "long neck"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Espetinho Doce de Morango com Chocolate", "Sobremesa", 1400, "morango", "chocolate", "sobremesa"));
-            return true;
-        }
-        if (nLocal.contains("costelaria") || nLocal.contains("parrilla")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Costela Bovina no Bafo 12 Horas com Mandioca", "Costelaria", 6600, "costela", "bafo", "mandioca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Bife de Chorizo na Parrilla com Chimichurri", "Parrilla", 5900, "chorizo", "parrilla", "chimichurri"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Provoleta Grelhada na Pedra com Orégano", "Entrada", 2900, "provoleta", "queijo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco de Uva Integral ou Taça de Vinho Tinto", "Bebida", 1800, "vinho", "uva", "suco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Panqueca de Doce de Leite Argentino", "Sobremesa", 1900, "panqueca", "doce de leite", "sobremesa"));
-            return true;
-        }
-
-        // --- PADARIAS, CAFETERIAS E CONFEITARIAS ---
-        if (nLocal.contains("panificadora imperial")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Café Colonial Completo (Pães, Frios, Bolos e Café)", "Café Colonial", 3600, "cafe colonial", "paes", "frios"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pão Francês Quentinho na Chapa com Manteiga", "Padaria", 750, "pao", "chapa", "manteiga"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Cuscuz Temperado com Ovo Caipira e Coalho", "Prato Regional", 1900, "cuscuz", "ovo", "coalho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco de Laranja Espremido na Hora", "Bebida", 950, "suco", "laranja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Sonho de Creme Confeitado", "Confeitaria", 900, "sonho", "creme", "doce"));
-            return true;
-        }
-        if (nLocal.contains("pao dourado")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Croissant Francês Recheado de Peito de Peru e Queijo", "Padaria", 1650, "croissant", "peru", "queijo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pão de Fermentação Natural com Requeijão Cremoso", "Empório", 1400, "pao", "fermentacao", "requeijao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Empada de Frango Cremoso ou Folhado Assado", "Salgado", 1050, "empada", "folhado", "salgado"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Café com Leite Grande Cremoso", "Cafeteria", 850, "cafe", "leite"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Fatia de Torta de Limão Siciliano", "Confeitaria", 1600, "torta", "limao", "doce"));
-            return true;
-        }
-        if (nLocal.contains("cafeteria gourmet")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Café Especial Coado no V60 ou Expresso Duplo", "Cafeteria Especial", 1100, "cafe", "v60", "expresso"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Cappuccino Artesanal com Canela e Chantilly", "Cafeteria Especial", 1450, "cappuccino", "canela"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Toast de Abacate com Ovo Pochê no Pão Italiano", "Brunch", 2600, "toast", "abacate", "ovo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Frappuccino Gelado de Caramelo", "Bebida Gelada", 1700, "frappuccino", "caramelo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cheesecake de Frutas Vermelhas", "Doces", 1950, "cheesecake", "frutas vermelhas"));
-            return true;
-        }
-        if (nLocal.contains("confeitaria") && nLocal.contains("bolos finos")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Fatia de Bolo de Rolo Tradicional de Goiabada", "Bolos Finos", 1400, "bolo de rolo", "goiabada", "bolo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Bolo Red Velvet ou Chocolate Belga Recheado (Fatia)", "Bolos Finos", 1850, "red velvet", "chocolate", "bolo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Kit 6 Brigadeiros Gourmet Sortidos", "Doceria", 2100, "brigadeiro", "brigadeiros", "doce"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chá Gelado de Pêssego ou Café Filtrado", "Bebida", 950, "cha", "pessego", "cafe"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pavê de Leite Ninho com Morangos Frescos", "Sobremesa", 1700, "pave", "ninho", "morango"));
-            return true;
-        }
-
-        // --- SORVETERIAS, AÇAÍ, DOCERIAS E TAPIOCARIAS ---
-        if (nLocal.contains("tapiocaria raizes")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tapioca Recheada de Carne de Sol com Queijo Coalho", "Tapiocaria", 2000, "tapioca", "carne de sol", "queijo"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Tapioca Doce de Coco Fresco com Leite Condensado", "Tapiocaria", 1500, "tapioca", "coco", "leite condensado"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tigela de Açaí Raízes 400ml com Paçoca e Banana", "Açaí", 1950, "acai", "pacoca", "banana"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Água de Coco Gelada 400ml", "Bebida", 750, "agua de coco", "coco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Beiju Crocante na Manteiga de Garrafa", "Regional", 1200, "beiju", "manteiga"));
-            return true;
-        }
-        if (nLocal.contains("acai tropical")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Barquinha de Açaí Tropical 600ml com Morango e Kiwi", "Açaí", 2800, "barquinha", "acai", "morango", "kiwi"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Creme de Cupuaçu com Açaí Casadinho 500ml", "Cremes", 2300, "cupuacu", "casadinho", "acai"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Salada de Frutas Frescas com Granola e Mel", "Frutas", 1600, "salada de frutas", "granola", "mel"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Vitamina Tropical de Açaí com Guaraná", "Bebida", 1500, "vitamina", "acai", "guarana"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Sorbet Natural de Manga", "Sorvete", 1400, "sorbet", "manga", "sorvete"));
-            return true;
-        }
-        if (nLocal.contains("gelateria")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Gelato Artesanal Italiano (2 Sabores: Pistache e Ninho)", "Gelateria", 1900, "gelato", "pistache", "sorvete"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Taça Affogato (Gelato de Baunilha com Café Expresso)", "Gelateria", 2200, "affogato", "gelato", "cafe"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Cascão Artesanal Crocante de Chocolate Amargo", "Sorveteria", 1750, "cascao", "chocolate", "sorvete"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Soda Limonada Siciliana Gelada", "Bebida", 1100, "soda", "limonada"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Paleta Mexicana Recheada de Morango com Leite Condensado", "Paletas", 1300, "paleta", "morango"));
-            return true;
-        }
-        if (nLocal.contains("casa da tapioca")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tapioca Invertida de Queijo Coalho Dourado com Charque", "Tapiocaria", 2250, "tapioca", "invertida", "charque"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Mungunzá Doce Quentinho ou Canjica Regional", "Delícias do Sertão", 1300, "mungunza", "canjica", "milho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Bolo de Macaxeira com Coco Ralado da Roça", "Regional", 1250, "bolo", "macaxeira", "coco"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural de Mangaba ou Cajá", "Bebida", 1000, "suco", "mangaba", "caja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Pamonha Doce Tradicional com Queijo", "Delícias do Sertão", 1400, "pamonha", "queijo"));
-            return true;
-        }
-
-        // --- MERCADOS GASTRONÔMICOS, QUIOSQUES E BISTRÔS CULTURAIS ---
-        if (nLocal.contains("mercado gastronomico")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Prato Típico do Mercado (Rubacão com Carne de Sol)", "Mercado Regional", 3900, "rubacao", "carne de sol", "mercado"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Pastel de Feira Recheado com Caldo de Cana", "Lanche do Mercado", 1650, "pastel", "feira", "caldo de cana"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tábua de Queijos Artesanais e Embutidos Regionais", "Petisco", 3400, "queijos", "tabua", "artesanais"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Suco Natural da Banca 500ml", "Bebida", 950, "suco", "banca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Rapadura Cremosa com Queijo Coalho", "Sobremesa", 1400, "rapadura", "queijo"));
-            return true;
-        }
-        if (nLocal.contains("mirante bar")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Camarão Crocante do Mirante com Molho de Maracujá", "Especialidade do Mirante", 4600, "camarao", "mirante", "maracuja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Chope Artesanal no Deck com Vista 400ml", "Choperia", 1350, "chope", "deck"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Filé Mignon em Cubos ao Molho Gorgonzola", "Petisco", 5200, "file", "gorgonzola"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Drink Pôr do Sol (Cítrico com ou sem Álcool)", "Drinks", 2200, "drink", "por do sol"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Brownie do Mirante com Sorvete de Creme", "Sobremesa", 1900, "brownie", "sorvete"));
-            return true;
-        }
-        if (nLocal.contains("quiosque cultural")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Espetinho de Queijo Coalho com Orégano da Praça", "Quiosque", 1200, "espetinho", "queijo", "coalho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Milho Cozido na Manteiga ou Caldinho da Praça", "Regional", 1000, "milho", "caldinho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Tapioca Cultural de Frango Desfiado com Milho", "Tapiocaria", 1700, "tapioca", "frango", "milho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Água de Coco Gelada no Coco Verde", "Bebida", 800, "agua de coco", "coco verde"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Cocada Puxa-Puxa Artesanal da Praça", "Doce Regional", 900, "cocada", "doce"));
-            return true;
-        }
-        if (nLocal.contains("vila gourmet")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Tábua Degustação Vila Gourmet (Mini Burgers e Coxinhas)", "Vila Gourmet", 4800, "tabua", "degustacao", "mini burger"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Escondidinho de Carne de Sol Gratinado no Forno", "Prato Principal", 3700, "escondidinho", "carne de sol"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Nachos Artesanais com Guacamole e Cheddar", "Petisco", 3200, "nachos", "guacamole", "cheddar"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Limonada Suíça Cremosa ou Spritz da Vila", "Bebida", 1300, "limonada", "spritz"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Churros Gourmet Recheados com Doce de Leite", "Sobremesa", 1800, "churros", "doce de leite"));
-            return true;
-        }
-
-        return false;
     }
 
     public static Estabelecimento criarEstabelecimentoComCardapioRegionalEGeo(
@@ -900,626 +460,568 @@ public final class CatalogoEstabelecimentosRepositorio {
             int decibeis,
             String nivelRuido
     ) {
-        String chavePix = "pix@" + normalizarTexto(nomeBar).replaceAll("[^a-z0-9]", "") + ".com.br";
-        Estabelecimento novo = new Estabelecimento(
-                idPrefix,
-                nomeBar,
-                "Bar & Gastronomia Regional",
-                st.regiao,
-                st.nome,
-                st.uf,
-                cidade,
-                bairro,
-                chavePix,
-                latitude,
-                longitude,
-                decibeis,
-                nivelRuido,
-                "Ambiente agradável com som acústico controlado e culinária típica",
-                "Entrada acessível, localizado no Google Maps, cardápio estruturado para TalkBack e Pix imediato"
+        return criarEstabelecimentoPorCategoriaEGeo(
+                idPrefix, nomeBar, "Bar & Restaurante", st, cidade, bairro, latitude, longitude, decibeis, nivelRuido
         );
-
-        if (st.regiao.equals("Nordeste")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Carne de Sol na Nata com Macaxeira", "Prato Principal", 4600, "carne", "sol", "macaxeira"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Caldinho Regional (Feijão ou Camarão)", "Entrada", 1400, "caldinho", "feijao", "camarao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Queijo Coalho Assado com Mel de Engenho", "Petisco", 2200, "queijo", "coalho", "mel"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Pilsen Gelado 350ml", "Bebida", 1100, "chope", "chopp", "cerveja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco Natural da Fruta (Cajá / Laranja)", "Bebida", 1000, "suco", "caja", "laranja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_6", "Cartola ou Bolo de Rolo com Café", "Sobremesa", 1700, "cartola", "bolo", "sobremesa"));
-        } else if (st.regiao.equals("Sudeste")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Picanha Fatiada na Chapa com Mandioca", "Prato Principal", 5800, "picanha", "chapa", "mandioca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Porção de Bolinho de Bacalhau / Feijoada", "Entrada", 2900, "bolinho", "bacalhau", "feijoada"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Pastel Artesanal Recheado (6 unid)", "Petisco", 2600, "pastel", "porcao"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Artesanal Gelado", "Bebida", 1300, "chope", "chopp", "cerveja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco de Laranja Natural", "Bebida", 1100, "suco", "laranja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_6", "Pudim de Leite ou Doce de Leite Mineiro", "Sobremesa", 1600, "pudim", "doce", "sobremesa"));
-        } else if (st.regiao.equals("Sul")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Entrecot Grelhado na Brasa com Polenta", "Prato Principal", 5900, "entrecot", "churrasco", "polenta"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Tábua de Linguiça Campeira e Queijos", "Petisco", 3600, "linguica", "queijo", "tabua"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Porção de Polenta Frita com Parmesão", "Entrada", 2400, "polenta", "frita"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Artesanal Weiss / Pilsen", "Bebida", 1300, "chope", "chopp", "cerveja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco de Uva Integral da Serra", "Bebida", 1150, "suco", "uva"));
-        } else if (st.regiao.equals("Centro-Oeste")) {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Filé de Pintado na Brasa com Mandioca", "Prato Principal", 5400, "pintado", "peixe", "mandioca"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Empadão Goiano Tradicional", "Entrada", 2400, "empadao", "goiano"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Porção de Pastelzinho de Carne Seca", "Petisco", 2700, "pastel", "carne"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Claro Bem Gelado", "Bebida", 1150, "chope", "chopp", "cerveja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco Natural do Cerrado / Laranja", "Bebida", 1050, "suco", "laranja"));
-        } else {
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_1", "Peixe Amazônico Grelhado (Tambaqui / Filhote)", "Prato Principal", 5600, "tambaqui", "filhote", "peixe"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_2", "Tacacá Tradicional ou Caldinho Regional", "Entrada", 2500, "tacaca", "caldinho"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_3", "Bolinho de Pirarucu com Macaxeira", "Petisco", 3100, "bolinho", "pirarucu", "macaxeira"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_4", "Chope Gelado na Caneca", "Bebida", 1150, "chope", "chopp", "cerveja"));
-            novo.cardapio.add(new ItemCardapio(idPrefix + "_5", "Suco de Cupuaçu ou Açaí na Tigela", "Bebida", 1400, "cupuacu", "acai", "suco"));
-        }
-
-        aplicarAssinaturaLocalNoCardapio(novo);
-        completarCardapioDoEstabelecimento(novo);
-        return novo;
     }
 
+    /**
+     * Carrega exclusivamente os 27 estabelecimentos REAIS e VERIFICADOS nas 5 regiões do Brasil,
+     * com endereços reais, coordenadas reais, pratos reais publicados por cada casa e zero chaves Pix falsas.
+     */
     public static List<Estabelecimento> carregarEstabelecimentosBase() {
-        List<Estabelecimento> catalogoEstabelecimentos = new ArrayList<Estabelecimento>();
+        List<Estabelecimento> lista = new ArrayList<Estabelecimento>();
 
-        // 1. Pernambuco (PE) - Recife Antigo
-        Estabelecimento barCais = new Estabelecimento(
-                "bar_cais_antigo",
-                "Bar Cais do Sertão & Chopp",
-                "Bar & Petiscaria",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Recife Antigo",
-                "pix@barcaisdosertao.com.br",
-                -8.0617, -34.8711, 58, "Baixo (Confortável)",
-                "Música instrumental ambiente baixa",
-                "Calçada acessível, espaço amplo entre mesas e garçom atencioso"
-        );
-        barCais.cardapio.add(new ItemCardapio("cais_caldinho", "Caldinho de Feijão", "Entrada", 1200, "caldinho", "feijao"));
-        barCais.cardapio.add(new ItemCardapio("cais_suco", "Suco de Laranja Natural", "Bebida", 1000, "suco", "laranja"));
-        barCais.cardapio.add(new ItemCardapio("cais_chope", "Chope Artesanal Gelado", "Bebida", 1150, "chope", "chopp"));
-        barCais.cardapio.add(new ItemCardapio("cais_macaxeira", "Macaxeira Frita com Queijo Coalho", "Petisco", 3400, "macaxeira", "queijo", "coalho"));
-        barCais.cardapio.add(new ItemCardapio("cais_carne_sol", "Carne de Sol com Fritas", "Prato Principal", 4800, "carne de sol", "fritas", "carne"));
-        barCais.cardapio.add(new ItemCardapio("cais_coca", "Coca-Cola Gelada Lata", "Bebida", 800, "coca", "refrigerante"));
-        barCais.cardapio.add(new ItemCardapio("cais_agua", "Água Mineral sem Gás", "Bebida", 600, "agua", "mineral"));
-        catalogoEstabelecimentos.add(barCais);
+        // =========================================================================
+        // PERNAMBUCO — SÃO LOURENÇO DA MATA (4 estabelecimentos reais verificados)
+        // =========================================================================
 
-        // 2. Pernambuco (PE) - Recife Graças
-        Estabelecimento restAgreste = new Estabelecimento(
-                "rest_sabor_agreste",
-                "Restaurante Sabor do Agreste",
-                "Restaurante Regional",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Graças",
-                "pagamento@sabordagreste.com.br",
-                -8.0482, -34.9012, 54, "Muito Baixo (Silencioso)",
-                "Ambiente climatizado silencioso sem caixa de som",
-                "Rampa de entrada, mesas espaçadas e atendimento prioritário na mesa"
+        // 1. Terraço Restaurante (São Lourenço da Mata - PE)
+        Estabelecimento terracoSlm = new Estabelecimento(
+                "real_slm_terraco",
+                "Terraço Restaurante",
+                "Restaurantes, Bistrôs e Self-Service",
+                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Muribara (próximo à Arena de Pernambuco)",
+                "",
+                -8.0218, -35.0086, 58, "Baixo (Confortável)",
+                "Ambiente amplo com música ambiente moderada",
+                "Endereço real: Região de Muribara, São Lourenço da Mata - PE. Preços de referência."
         );
-        restAgreste.cardapio.add(new ItemCardapio("agr_arrumadinho", "Arrumadinho de Charque Completo", "Prato Principal", 3800, "arrumadinho", "charque"));
-        restAgreste.cardapio.add(new ItemCardapio("agr_escondidinho", "Escondidinho de Carne de Sol", "Prato Principal", 3600, "escondidinho", "carne de sol"));
-        restAgreste.cardapio.add(new ItemCardapio("agr_bacalhau", "Bolinho de Bacalhau (6 unid)", "Entrada", 2800, "bolinho", "bacalhau"));
-        restAgreste.cardapio.add(new ItemCardapio("agr_caldo_verde", "Caldo Verde com Torradas", "Entrada", 1500, "caldo verde", "torradas", "caldo"));
-        restAgreste.cardapio.add(new ItemCardapio("agr_suco_acerola", "Suco de Acerola com Laranja", "Bebida", 1050, "acerola", "suco"));
-        restAgreste.cardapio.add(new ItemCardapio("agr_bolo_rolo", "Café Expresso com Bolo de Rolo", "Sobremesa", 1650, "cafe", "bolo de rolo", "sobremesa"));
-        catalogoEstabelecimentos.add(restAgreste);
+        terracoSlm.cardapio.add(new ItemCardapio("tslm_galeto", "Galeto Completo na Brasa (Arroz, Feijão, Fritas, Vinagrete e Farofa)", "Prato Principal", 7800, "galeto", "brasa", "frango"));
+        terracoSlm.cardapio.add(new ItemCardapio("tslm_parmegiana", "Parmegiana de Carne com Macarrão ao Molho de Tomate e Purê", "Prato Principal", 6900, "parmegiana", "carne", "macarrao"));
+        terracoSlm.cardapio.add(new ItemCardapio("tslm_carnesol", "Carne de Sol na Nata com Macaxeira", "Prato Regional", 6500, "carne de sol", "nata", "macaxeira"));
+        terracoSlm.cardapio.add(new ItemCardapio("tslm_charque", "Charque na Brasa com Acompanhamentos", "Prato Regional", 6200, "charque", "brasa"));
+        terracoSlm.cardapio.add(new ItemCardapio("tslm_arrumadinho", "Arrumadinho Regional Completo", "Petisco", 4400, "arrumadinho", "petisco"));
+        terracoSlm.cardapio.add(new ItemCardapio("tslm_suco", "Suco Natural da Fruta (Copo)", "Bebida", 1000, "suco", "bebida"));
+        lista.add(terracoSlm);
 
-        // 3. Pernambuco (PE) - Recife Boa Viagem
-        Estabelecimento restVaranda = new Estabelecimento(
-                "bar_jardim_boa_viagem",
-                "Restaurante Varanda Jardim da Praia",
-                "Restaurante & Frutos do Mar",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Boa Viagem",
-                "pix@varandajardim.com.br",
-                -8.1256, -34.9015, 65, "Médio (Agradável)",
-                "Som de brisa do mar e MPB suave ao fundo",
-                "Rampa de acesso e piso tátil até a entrada"
-        );
-        restVaranda.cardapio.add(new ItemCardapio("var_camarao", "Caldinho de Camarão", "Entrada", 1600, "caldinho", "camarao"));
-        restVaranda.cardapio.add(new ItemCardapio("var_peixe", "Isca de Peixe com Molho Tártaro", "Petisco", 4200, "isca", "peixe", "tartaro"));
-        restVaranda.cardapio.add(new ItemCardapio("var_moqueca", "Moqueca Pernambucana Individual", "Prato Principal", 5400, "moqueca", "pernambucana"));
-        restVaranda.cardapio.add(new ItemCardapio("var_suco", "Suco de Laranja Natural", "Bebida", 1100, "suco", "laranja"));
-        restVaranda.cardapio.add(new ItemCardapio("var_coco", "Água de Coco Gelada", "Bebida", 900, "agua de coco", "coco"));
-        restVaranda.cardapio.add(new ItemCardapio("var_pudim", "Pudim de Leite Condensado", "Sobremesa", 1400, "pudim", "sobremesa"));
-        catalogoEstabelecimentos.add(restVaranda);
-
-        // 4. Pernambuco (PE) - Olinda
-        Estabelecimento barOlinda = new Estabelecimento(
-                "bar_alto_da_se_olinda",
-                "Mirante & Tapioquinha do Alto da Sé",
-                "Bar & Mirante Regional",
-                "Nordeste", "Pernambuco", "PE", "Olinda", "Alto da Sé",
-                "pix@mirantealtodase.com.br",
-                -8.0138, -34.8492, 59, "Baixo (Confortável)",
-                "Brisa do alto e chorinho pernambucano baixo",
-                "Acesso ao terraço térreo, mesas espaçadas e garçom guia"
-        );
-        barOlinda.cardapio.add(new ItemCardapio("oli_tapioca", "Tapioca de Carne de Sol com Queijo Coalho", "Entrada", 1800, "tapioca", "queijo", "carne"));
-        barOlinda.cardapio.add(new ItemCardapio("oli_caldinho", "Caldinho de Sururu e Feijão", "Entrada", 1400, "caldinho", "sururu", "feijao"));
-        barOlinda.cardapio.add(new ItemCardapio("oli_peixe", "Peixada Pernambucana Completa", "Prato Principal", 5200, "peixada", "peixe"));
-        barOlinda.cardapio.add(new ItemCardapio("oli_chope", "Chope Artesanal de Olinda", "Bebida", 1200, "chope", "chopp"));
-        barOlinda.cardapio.add(new ItemCardapio("oli_suco", "Suco de Mangaba Natural", "Bebida", 1100, "suco", "mangaba"));
-        catalogoEstabelecimentos.add(barOlinda);
-
-        // 5. Pernambuco (PE) - Caruaru
-        Estabelecimento barCaruaru = new Estabelecimento(
-                "bar_alto_do_moura_caruaru",
-                "Bodega & Bar Mestre Vitalino",
-                "Bar & Carne de Sol",
-                "Nordeste", "Pernambuco", "PE", "Caruaru", "Alto do Moura",
-                "pix@bodegavitalino.com.br",
-                -8.2842, -36.0125, 57, "Baixo (Confortável)",
-                "Forró pé de serra instrumental suave",
-                "Rampa de acesso na entrada e salão amplo"
-        );
-        barCaruaru.cardapio.add(new ItemCardapio("car_carne", "Carne de Sol do Agreste com Queijo Manteiga", "Prato Principal", 4900, "carne de sol", "queijo"));
-        barCaruaru.cardapio.add(new ItemCardapio("car_buchada", "Porção de Sarapatel / Petisco Regional", "Entrada", 2400, "sarapatel", "porcao"));
-        barCaruaru.cardapio.add(new ItemCardapio("car_macaxeira", "Macaxeira Cozida na Manteiga de Garrafa", "Petisco", 1800, "macaxeira", "manteiga"));
-        barCaruaru.cardapio.add(new ItemCardapio("car_suco", "Suco de Graviola Natural", "Bebida", 1000, "suco", "graviola"));
-        barCaruaru.cardapio.add(new ItemCardapio("car_chope", "Cerveja Gelada / Chope", "Bebida", 1100, "cerveja", "chope"));
-        catalogoEstabelecimentos.add(barCaruaru);
-
-        // 5.1 Pernambuco (PE) - Igarassu
-        Estabelecimento barIgarassu = new Estabelecimento(
-                "bar_sitio_marcos_igarassu",
-                "Bar & Restaurante Histórico do Sítio dos Marcos",
-                "Bar & Petiscaria",
-                "Nordeste", "Pernambuco", "PE", "Igarassu", "Sítio Histórico",
-                "pix@sitiodosmarcosigarassu.com.br",
-                -7.8341, -34.9064, 56, "Baixo (Confortável)",
-                "Música acústica ambiente ao ar livre",
-                "Rampa de acesso ao centro histórico, mesas espaçosas e garçom acolhedor"
-        );
-        barIgarassu.cardapio.add(new ItemCardapio("iga_peixada", "Peixada Pernambucana com Pirão", "Prato Principal", 4800, "peixada", "peixe", "pirao"));
-        barIgarassu.cardapio.add(new ItemCardapio("iga_caldinho", "Caldinho de Sururu e Feijão", "Entrada", 1200, "caldinho", "sururu", "feijao"));
-        barIgarassu.cardapio.add(new ItemCardapio("iga_macaxeira", "Macaxeira Cozida com Manteiga de Garrafa", "Petisco", 2200, "macaxeira", "manteiga"));
-        barIgarassu.cardapio.add(new ItemCardapio("iga_chope", "Chope Artesanal Igarassu", "Bebida", 1000, "chope", "chopp", "cerveja"));
-        barIgarassu.cardapio.add(new ItemCardapio("iga_suco", "Suco Natural de Caju", "Bebida", 800, "suco", "caju"));
-        barIgarassu.cardapio.add(new ItemCardapio("iga_agua", "Água Mineral", "Bebida", 500, "agua", "mineral"));
-        catalogoEstabelecimentos.add(barIgarassu);
-
-        // 5.2 Pernambuco (PE) - Camaragibe
-        Estabelecimento barCamaragibe = new Estabelecimento(
-                "bar_aldeia_camaragibe",
-                "Bar & Espetaria Aldeia Camaragibe",
-                "Bar & Petiscaria",
-                "Nordeste", "Pernambuco", "PE", "Camaragibe", "Aldeia dos Camarás (km 9)",
-                "pix@espetariaaldeiacamaragibe.com.br",
-                -7.9897, -34.9814, 52, "Muito Baixo (Silencioso)",
-                "Brisa fresca da mata e canto de pássaros",
-                "Acesso plano, área verde ampla e atendimento assistivo dedicado"
-        );
-        barCamaragibe.cardapio.add(new ItemCardapio("cam_espeto", "Espetinho Gourmet de Picanha com Farofa", "Petisco", 2400, "espetinho", "picanha", "espeto"));
-        barCamaragibe.cardapio.add(new ItemCardapio("cam_caldinho", "Caldinho de Feijão Preto Tradicional", "Entrada", 1100, "caldinho", "feijao"));
-        barCamaragibe.cardapio.add(new ItemCardapio("cam_macaxeira", "Macaxeira Frita Crocante com Queijo Coalho", "Petisco", 2600, "macaxeira", "queijo", "coalho"));
-        barCamaragibe.cardapio.add(new ItemCardapio("cam_chope", "Chope IPA Artesanal Gelado", "Bebida", 1300, "chope", "chopp", "cerveja"));
-        barCamaragibe.cardapio.add(new ItemCardapio("cam_suco", "Suco de Graviola Natural", "Bebida", 900, "suco", "graviola"));
-        barCamaragibe.cardapio.add(new ItemCardapio("cam_refrigerante", "Refrigerante Lata", "Bebida", 750, "refrigerante", "coca", "guarana"));
-        catalogoEstabelecimentos.add(barCamaragibe);
-
-        // 5.3 Pernambuco (PE) - São Lourenço da Mata
-        Estabelecimento barSaoLourenco = new Estabelecimento(
-                "boteco_arena_grill_slm",
-                "Boteco & Restaurante Arena Grill",
-                "Bar & Petiscaria",
-                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Penedo / Perto da Arena",
-                "pix@arenagrillslm.com.br",
-                -8.0089, -35.0181, 58, "Baixo (Confortável)",
-                "Ambiente climatizado e MPB acústica suave",
-                "Rampa com piso antiderrapante, mesas acessíveis e cardápio por voz"
-        );
-        barSaoLourenco.cardapio.add(new ItemCardapio("slm_picanha", "Picanha na Chapa com Queijo Coalho", "Prato Principal", 5600, "picanha", "carne", "queijo"));
-        barSaoLourenco.cardapio.add(new ItemCardapio("slm_caldinho", "Caldinho de Feijão com Ovo de Codorna", "Entrada", 1200, "caldinho", "feijao"));
-        barSaoLourenco.cardapio.add(new ItemCardapio("slm_isca", "Isca de Frango Empanada com Molho da Casa", "Petisco", 2800, "isca", "frango"));
-        barSaoLourenco.cardapio.add(new ItemCardapio("slm_chope", "Chope Pilsen Gelado da Casa", "Bebida", 1050, "chope", "chopp", "cerveja"));
-        barSaoLourenco.cardapio.add(new ItemCardapio("slm_suco", "Suco Natural de Maracujá", "Bebida", 900, "suco", "maracuja"));
-        barSaoLourenco.cardapio.add(new ItemCardapio("slm_refrigerante", "Refrigerante Guaraná Antárctica", "Bebida", 700, "guarana", "refrigerante"));
-        catalogoEstabelecimentos.add(barSaoLourenco);
-
-        // 6. Bahia (BA) - Salvador
-        Estabelecimento barBahia = new Estabelecimento(
-                "bar_pelourinho_bahia",
-                "Bar & Restaurante Solar do Pelourinho",
-                "Bar & Culinária Baiana",
-                "Nordeste", "Bahia", "BA", "Salvador", "Pelourinho",
-                "pix@solardopelourinho.com.br",
-                -12.9714, -38.5086, 60, "Baixo (Confortável)",
-                "Violão e MPB suave",
-                "Salão térreo acessível, cardápio falado e mesas largas"
-        );
-        barBahia.cardapio.add(new ItemCardapio("ba_acaraje", "Acarajé Completo no Prato", "Entrada", 2400, "acaraje", "vatapa"));
-        barBahia.cardapio.add(new ItemCardapio("ba_moqueca", "Moqueca Baiana de Camarão e Peixe", "Prato Principal", 5800, "moqueca", "camarao", "peixe"));
-        barBahia.cardapio.add(new ItemCardapio("ba_bobo", "Bobó de Camarão com Arroz", "Prato Principal", 5200, "bobo", "camarao"));
-        barBahia.cardapio.add(new ItemCardapio("ba_suco", "Suco de Cacau Natural", "Bebida", 1200, "suco", "cacau"));
-        barBahia.cardapio.add(new ItemCardapio("ba_cerveja", "Cerveja Artesanal Gelada", "Bebida", 1400, "cerveja", "chope"));
-        catalogoEstabelecimentos.add(barBahia);
-
-        // 7. Ceará (CE) - Fortaleza
-        Estabelecimento barCeara = new Estabelecimento(
-                "bar_beira_mar_ceara",
-                "Boteco Brisa de Iracema",
-                "Bar & Petiscaria Praiana",
-                "Nordeste", "Ceará", "CE", "Fortaleza", "Meireles",
-                "pix@brisadeiracema.com.br",
-                -3.7258, -38.4984, 62, "Médio (Agradável)",
-                "Som do mar e música instrumental",
-                "Rampa de acesso na orla, piso tátil e atendimento guia"
-        );
-        barCeara.cardapio.add(new ItemCardapio("ce_baiao", "Baião de Dois Cremoso com Carne de Sol", "Prato Principal", 4400, "baiao", "carne de sol"));
-        barCeara.cardapio.add(new ItemCardapio("ce_caranguejo", "Patinha de Caranguejo Empanada", "Petisco", 3200, "patinha", "caranguejo"));
-        barCeara.cardapio.add(new ItemCardapio("ce_caldinho", "Caldinho de Peixe", "Entrada", 1400, "caldinho", "peixe"));
-        barCeara.cardapio.add(new ItemCardapio("ce_cajuina", "Cajuína Gelada", "Bebida", 950, "cajuina", "suco"));
-        barCeara.cardapio.add(new ItemCardapio("ce_chope", "Chope Pilsen Gelado", "Bebida", 1100, "chope", "chopp"));
-        catalogoEstabelecimentos.add(barCeara);
-
-        // 8. São Paulo (SP)
-        Estabelecimento barSp = new Estabelecimento(
-                "bar_vila_madalena_sp",
-                "Bar & Bistrô Esquina Paulista",
-                "Bar & Gastronomia",
-                "Sudeste", "São Paulo", "SP", "São Paulo", "Vila Madalena",
-                "pix@esquinapaulista.com.br",
-                -23.5558, -46.6896, 57, "Baixo (Confortável)",
-                "Jazz e Bossa Nova em volume baixo",
-                "Entrada nivelada sem degraus, banheiro adaptado e garçom treinado"
-        );
-        barSp.cardapio.add(new ItemCardapio("sp_coxinha", "Coxinha Cremosa de Frango c/ Catupiry (4 unid)", "Entrada", 2600, "coxinha", "frango"));
-        barSp.cardapio.add(new ItemCardapio("sp_picanha", "Picanha na Chapa com Mandioca", "Prato Principal", 6400, "picanha", "mandioca"));
-        barSp.cardapio.add(new ItemCardapio("sp_pernil", "Sanduíche de Pernil Paulistano", "Petisco", 3100, "sanduiche", "pernil"));
-        barSp.cardapio.add(new ItemCardapio("sp_chope", "Chope Artesanal IPA", "Bebida", 1600, "chope", "ipa"));
-        barSp.cardapio.add(new ItemCardapio("sp_suco", "Suco de Laranja Natural", "Bebida", 1200, "suco", "laranja"));
-        catalogoEstabelecimentos.add(barSp);
-
-        // 9. Rio de Janeiro (RJ)
-        Estabelecimento barRj = new Estabelecimento(
-                "bar_lapa_rj",
-                "Boteco Bossa de Copacabana",
-                "Boteco Tradicional Carioca",
-                "Sudeste", "Rio de Janeiro", "RJ", "Rio de Janeiro", "Copacabana",
-                "pix@bossacopacabana.com.br",
-                -22.9711, -43.1825, 59, "Baixo (Confortável)",
-                "Bossa Nova acústica suave",
-                "Calçada com piso tátil e mesas externas acessíveis"
-        );
-        barRj.cardapio.add(new ItemCardapio("rj_feijoada", "Bolinho de Feijoada (6 unid)", "Entrada", 2900, "bolinho", "feijoada"));
-        barRj.cardapio.add(new ItemCardapio("rj_oswaldo", "Filé Oswaldo Aranha Completo", "Prato Principal", 5600, "file", "oswaldo"));
-        barRj.cardapio.add(new ItemCardapio("rj_pastel", "Pastel de Camarão com Catupiry", "Petisco", 1400, "pastel", "camarao"));
-        barRj.cardapio.add(new ItemCardapio("rj_chope", "Chope Carioca na Régua", "Bebida", 1100, "chope", "chopp"));
-        barRj.cardapio.add(new ItemCardapio("rj_mate", "Mate Gelado da Praia com Limão", "Bebida", 900, "mate", "limao"));
-        catalogoEstabelecimentos.add(barRj);
-
-        // 10. Minas Gerais (MG)
-        Estabelecimento barMg = new Estabelecimento(
-                "bar_savassi_mg",
-                "Bar & Prosa da Savassi",
-                "Bar Mineiro",
-                "Sudeste", "Minas Gerais", "MG", "Belo Horizonte", "Savassi",
-                "pix@prosadasavassi.com.br",
-                -19.9386, -43.9352, 55, "Muito Baixo (Silencioso)",
-                "Clube da Esquina instrumental baixo",
-                "Acesso plano, mesas amplas e atendimento imediato"
-        );
-        barMg.cardapio.add(new ItemCardapio("mg_tropeiro", "Feijão Tropeiro Mineiro Completo", "Prato Principal", 4200, "feijao", "tropeiro"));
-        barMg.cardapio.add(new ItemCardapio("mg_paoqueijo", "Pão de Queijo Recheado com Pernil", "Entrada", 2800, "pao de queijo", "pernil"));
-        barMg.cardapio.add(new ItemCardapio("mg_torresmo", "Torresmo de Barriga Crocante", "Petisco", 3200, "torresmo", "barriga"));
-        barMg.cardapio.add(new ItemCardapio("mg_limonada", "Limonada Suíça Cremosa", "Bebida", 1000, "limonada", "suco"));
-        barMg.cardapio.add(new ItemCardapio("mg_doce", "Doce de Leite com Queijo Canastra", "Sobremesa", 1800, "doce de leite", "queijo"));
-        catalogoEstabelecimentos.add(barMg);
-
-        // 11. Rio Grande do Sul (RS)
-        Estabelecimento barRs = new Estabelecimento(
-                "bar_cidade_baixa_rs",
-                "Galpão & Chopp Gaúcho",
-                "Bar & Parrilla",
-                "Sul", "Rio Grande do Sul", "RS", "Porto Alegre", "Cidade Baixa",
-                "pix@galpaogaucho.com.br",
-                -30.0392, -51.2214, 56, "Baixo (Confortável)",
-                "Música acústica ambiente",
-                "Rampa de acesso e iluminação/espaço confortável"
-        );
-        barRs.cardapio.add(new ItemCardapio("rs_entrecot", "Entrecot Grelhado com Batata Rústica", "Prato Principal", 5900, "entrecot", "churrasco"));
-        barRs.cardapio.add(new ItemCardapio("rs_polenta", "Polenta Frita com Parmesão", "Entrada", 2400, "polenta", "queijo"));
-        barRs.cardapio.add(new ItemCardapio("rs_linguica", "Linguiça Campeira Aperitivo", "Petisco", 3400, "linguica", "campeira"));
-        barRs.cardapio.add(new ItemCardapio("rs_chope", "Chope Artesanal Pilsen", "Bebida", 1200, "chope", "chopp"));
-        barRs.cardapio.add(new ItemCardapio("rs_uva", "Suco de Uva Integral", "Bebida", 1100, "suco", "uva"));
-        catalogoEstabelecimentos.add(barRs);
-
-        // 12. Distrito Federal (DF)
-        Estabelecimento barDf = new Estabelecimento(
-                "bar_asa_sul_df",
-                "Varanda do Cerrado Bar & Cozinha",
-                "Bar & Restaurante",
-                "Centro-Oeste", "Distrito Federal", "DF", "Brasília", "Asa Sul",
-                "pix@varandadocerrado.com.br",
-                -15.8195, -47.9022, 55, "Muito Baixo (Silencioso)",
-                "MPB instrumental em volume de conversa",
-                "Quadra plana com rampa e piso tátil completo"
-        );
-        barDf.cardapio.add(new ItemCardapio("df_galinhada", "Galinhada Goiana Tradicional", "Prato Principal", 4100, "galinhada", "frango"));
-        barDf.cardapio.add(new ItemCardapio("df_pastel", "Pastelzinho de Carne Seca (6 unid)", "Entrada", 2500, "pastel", "carne"));
-        barDf.cardapio.add(new ItemCardapio("df_tilapia", "Tilápia Grelhada com Legumes", "Prato Principal", 4600, "tilapia", "peixe"));
-        barDf.cardapio.add(new ItemCardapio("df_suco", "Suco de Maracujá Natural", "Bebida", 1050, "suco", "maracuja"));
-        barDf.cardapio.add(new ItemCardapio("df_chope", "Chope Claro Gelado", "Bebida", 1200, "chope", "chopp"));
-        catalogoEstabelecimentos.add(barDf);
-
-        // 13. Pará (PA)
-        Estabelecimento barPa = new Estabelecimento(
-                "bar_estacao_docas_pa",
-                "Restaurante & Bar Estação Amazônia",
-                "Bar & Culinária Amazônica",
-                "Norte", "Pará", "PA", "Belém", "Campina",
-                "pix@estacaoamazonia.com.br",
-                -1.4485, -48.5002, 58, "Baixo (Confortável)",
-                "Som ambiente da baía e violão regional suave",
-                "Corredores largos, rampa de acesso e atendimento guiado"
-        );
-        barPa.cardapio.add(new ItemCardapio("pa_tacaca", "Tacacá Tradicional na Cuia", "Entrada", 2600, "tacaca", "jambu"));
-        barPa.cardapio.add(new ItemCardapio("pa_filhote", "Filhote Grelhado com Arroz de Jambu", "Prato Principal", 6200, "filhote", "peixe", "jambu"));
-        barPa.cardapio.add(new ItemCardapio("pa_unha", "Unha de Caranguejo Paraense", "Petisco", 2200, "unha", "caranguejo"));
-        barPa.cardapio.add(new ItemCardapio("pa_cupuacu", "Suco de Cupuaçu Gelado", "Bebida", 1100, "cupuacu", "suco"));
-        barPa.cardapio.add(new ItemCardapio("pa_acai", "Creme de Açaí com Tapioca", "Sobremesa", 1800, "acai", "tapioca"));
-        catalogoEstabelecimentos.add(barPa);
-
-        // 14. Boteco do Galo Frito (PE - Ruidoso para Caso 3)
-        Estabelecimento botecoGalo = new Estabelecimento(
-                "bar_boemia_ruidoso",
-                "Boteco do Galo Frito",
-                "Boteco Boêmio",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Recife Antigo",
-                "pix@botecogalofrito.com.br",
-                -8.0635, -34.8732, 84, "Alto (Ruidoso ⚠️)",
-                "Música ao vivo com percussão alta e caixas no corredor",
-                "Mesas próximas; barulho elevado exige atenção ao usar leitor de telas"
-        );
-        botecoGalo.cardapio.add(new ItemCardapio("galo_espetinho", "Espetinho de Carne com Farofa", "Petisco", 1500, "espetinho", "farofa", "carne"));
-        botecoGalo.cardapio.add(new ItemCardapio("galo_pastel", "Porção de Pastel de Festa (8 unid)", "Petisco", 2600, "pastel", "porcao"));
-        botecoGalo.cardapio.add(new ItemCardapio("galo_chope", "Chope Gelado Caneca", "Bebida", 1000, "chope", "chopp"));
-        botecoGalo.cardapio.add(new ItemCardapio("galo_cerveja", "Cerveja Lata 350ml", "Bebida", 800, "cerveja", "lata"));
-        catalogoEstabelecimentos.add(botecoGalo);
-        // 15. Padaria, Cafeteria e Confeitaria (PE)
-        Estabelecimento padariaRecife = new Estabelecimento(
-                "padaria_cafe_jaqueira",
-                "Padaria, Confeitaria & Café Colonial do Parque",
-                "Padarias, Cafeterias e Confeitarias",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Jaqueira",
-                "pix@padariacolonial.com.br",
-                -8.0372, -34.9041, 52, "Muito Baixo (Silencioso)",
-                "Ambiente silencioso de cafeteria e leitura",
-                "Rampa de entrada, balcão rebaixado e atendimento na mesa"
-        );
-        padariaRecife.cardapio.add(new ItemCardapio("pad_cuscuz", "Cuscuz Pernambucano com Queijo Coalho e Carne de Sol", "Cafeteria", 2200, "cuscuz", "queijo", "carne"));
-        padariaRecife.cardapio.add(new ItemCardapio("pad_cafe", "Café Expresso Duplo ou Cappuccino Cremoso", "Bebida", 950, "cafe", "expresso", "cappuccino"));
-        padariaRecife.cardapio.add(new ItemCardapio("pad_bolo", "Fatia de Bolo de Rolo Tradicional com Queijo do Reino", "Confeitaria", 1600, "bolo", "rolo", "queijo"));
-        padariaRecife.cardapio.add(new ItemCardapio("pad_pao", "Cesta de Pães Quentinhos na Manteiga e Suco Natural", "Padaria", 1800, "pao", "manteiga", "suco"));
-        catalogoEstabelecimentos.add(padariaRecife);
-
-        // 16. Pizzaria, Hamburgueria e Lanchonete (PE)
-        Estabelecimento pizzariaRecife = new Estabelecimento(
-                "pizzaria_forno_artesanal",
-                "Pizzaria & Hamburgueria Forno de Pedra",
-                "Pizzarias, Hamburguerias e Lanchonetes",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Espinheiro",
-                "pix@fornodepedra.com.br",
-                -8.0421, -34.8920, 56, "Baixo (Confortável)",
-                "Som ambiente suave",
-                "Entrada acessível sem degraus e mesas largas"
-        );
-        pizzariaRecife.cardapio.add(new ItemCardapio("piz_grande", "Pizza Grande no Forno a Lenha (Calabresa / Marguerita)", "Pizzaria", 5400, "pizza", "calabresa", "marguerita"));
-        pizzariaRecife.cardapio.add(new ItemCardapio("piz_burger", "Hambúrguer Artesanal na Brasa com Queijo Cheddar e Fritas", "Hamburgueria", 3400, "hamburguer", "burger", "fritas"));
-        pizzariaRecife.cardapio.add(new ItemCardapio("piz_suco", "Jarra de Suco Natural ou Refrigerante", "Bebida", 1400, "suco", "jarra", "refrigerante"));
-        pizzariaRecife.cardapio.add(new ItemCardapio("piz_brownie", "Brownie de Chocolate Quente com Sorvete", "Sobremesa", 1900, "brownie", "sorvete"));
-        catalogoEstabelecimentos.add(pizzariaRecife);
-
-        // 17. Bistrô e Cafeteria do Jardim (PE - Visitar para Comer e Consumir)
-        Estabelecimento bistroJardim = new Estabelecimento(
-                "bistro_cafe_jardim_recife",
-                "Bistrô & Cafeteria Jardim da Várzea",
-                "Mercados Gastronômicos, Quiosques e Bistrôs Culturais",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Várzea",
-                "pix@bistrojardimvarzea.com.br",
-                -8.0531, -34.9628, 50, "Muito Baixo (Silencioso)",
-                "Jardim silencioso com mesas ao ar livre",
-                "Acessibilidade completa, rampa e atendimento prioritário na mesa"
-        );
-        bistroJardim.cardapio.add(new ItemCardapio("bis_quiche", "Quiche de Queijo do Reino com Salada e Grelhado", "Almoço", 3200, "quiche", "salada", "almoco"));
-        bistroJardim.cardapio.add(new ItemCardapio("bis_sanduiche", "Sanduíche Artesanal no Pão Ciabatta com Carne de Sol", "Lanche", 2600, "sanduiche", "carne", "pao"));
-        bistroJardim.cardapio.add(new ItemCardapio("bis_cafe", "Café Especial Moído na Hora com Bolo de Noiva Pernambucano", "Cafeteria", 1900, "cafe", "bolo"));
-        bistroJardim.cardapio.add(new ItemCardapio("bis_suco", "Suco de Frutas Vermelhas ou Água de Coco Gelada", "Bebida", 1200, "suco", "agua", "coco"));
-        catalogoEstabelecimentos.add(bistroJardim);
-
-        // 18. Mercado Gastronômico de São José (PE)
-        Estabelecimento mercadoSaoJose = new Estabelecimento(
-                "mercado_sao_jose_recife",
-                "Boxes Gastronômicos do Mercado de São José",
-                "Mercados Gastronômicos, Quiosques e Bistrôs Culturais",
-                "Nordeste", "Pernambuco", "PE", "Recife", "São José",
-                "pix@mercadosaojose.com.br",
-                -8.0684, -34.8781, 63, "Médio (Agradável)",
-                "Ambiente tradicional de boxes gastronômicos regionais",
-                "Corredores térreos e boxes de culinária típica pernambucana"
-        );
-        mercadoSaoJose.cardapio.add(new ItemCardapio("mer_macaxeira", "Macaxeira Cozida com Guisado de Carne de Sol / Bode", "Prato Regional", 3200, "macaxeira", "carne", "bode"));
-        mercadoSaoJose.cardapio.add(new ItemCardapio("mer_tapioca", "Tapioca Rendada de Coco Fresco com Queijo Coalho", "Tapiocaria", 1500, "tapioca", "coco", "queijo"));
-        mercadoSaoJose.cardapio.add(new ItemCardapio("mer_caldo", "Caldo de Cana Gelado com Limão + Pastel de Feira", "Lanche", 1400, "caldo", "cana", "pastel"));
-        mercadoSaoJose.cardapio.add(new ItemCardapio("mer_doce", "Bolo de Rolo Pernambucano com Café Quentinho", "Sobremesa", 1600, "doce", "cafe", "bolo"));
-        catalogoEstabelecimentos.add(mercadoSaoJose);
-
-        // 19. Sorveteria, Açaí e Tapiocaria (PE)
-        Estabelecimento sorveteriaBoaViagem = new Estabelecimento(
-                "sorveteria_acai_orla",
-                "Sorveteria, Açaí & Tapiocaria da Orla",
-                "Sorveterias, Açaí, Docerias e Tapiocarias",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Boa Viagem",
-                "pix@sorveteriaorla.com.br",
-                -8.1180, -34.8965, 55, "Baixo (Confortável)",
-                "Brisa da praia e ambiente familiar tranquilo",
-                "Calçadão plano com piso tátil e mesas acessíveis"
-        );
-        sorveteriaBoaViagem.cardapio.add(new ItemCardapio("sor_acai", "Tigela de Açaí 500ml com Banana, Morango e Castanha", "Açaí", 2300, "acai", "tigela", "morango"));
-        sorveteriaBoaViagem.cardapio.add(new ItemCardapio("sor_taca", "Sorvete Artesanal de Cajá, Mangaba e Castanha (2 bolas)", "Sorveteria", 1600, "sorvete", "caja", "mangaba"));
-        sorveteriaBoaViagem.cardapio.add(new ItemCardapio("sor_tapioca", "Tapioca Doce de Cartola (Banana, Queijo e Canela)", "Tapiocaria", 1800, "tapioca", "cartola", "banana"));
-        sorveteriaBoaViagem.cardapio.add(new ItemCardapio("sor_coco", "Água de Coco Gelada na Fruta", "Bebida", 700, "agua", "coco"));
-        catalogoEstabelecimentos.add(sorveteriaBoaViagem);
-
-        // 20. Churrascaria e Bodódromo de Petrolina (PE)
-        Estabelecimento bododromoPetrolina = new Estabelecimento(
-                "churrascaria_bododromo_petrolina",
-                "Complexo Gastronômico Bodódromo & Churrascaria do Vale",
+        // 2. Restaurante Bode do Mundinho (São Lourenço da Mata - PE)
+        Estabelecimento bodeMundinho = new Estabelecimento(
+                "real_slm_bode_mundinho",
+                "Restaurante Bode do Mundinho",
                 "Churrascarias, Espetinhos e Peixarias",
-                "Nordeste", "Pernambuco", "PE", "Petrolina", "Areia Branca",
-                "pix@bododromopetrolina.com.br",
-                -9.3891, -40.5027, 58, "Baixo (Confortável)",
-                "Som ambiente regional do Vale do São Francisco",
-                "Pátio amplo, plano e totalmente acessível"
+                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Margens da BR-408",
+                "",
+                -8.0045, -35.0274, 60, "Baixo (Confortável)",
+                "Salão regional familiar na BR-408",
+                "Endereço real: BR-408, São Lourenço da Mata - PE. Preços de referência."
         );
-        bododromoPetrolina.cardapio.add(new ItemCardapio("pet_carne", "Picanha de Carneiro / Carne de Sol Assada na Brasa", "Churrasco", 6200, "picanha", "carne", "churrasco"));
-        bododromoPetrolina.cardapio.add(new ItemCardapio("pet_peixe", "Surubim do Rio São Francisco Grelhado com Pirão", "Peixaria", 5800, "surubim", "peixe", "pirao"));
-        bododromoPetrolina.cardapio.add(new ItemCardapio("pet_baiao", "Baião de Dois Cremoso com Macaxeira e Queijo Coalho", "Acompanhamento", 2400, "baiao", "macaxeira", "queijo"));
-        bododromoPetrolina.cardapio.add(new ItemCardapio("pet_uva", "Suco de Uva Integral do Vale do São Francisco", "Bebida", 1200, "suco", "uva"));
-        catalogoEstabelecimentos.add(bododromoPetrolina);
+        bodeMundinho.cardapio.add(new ItemCardapio("bmun_bode_assado", "Bode Assado na Brasa com Macaxeira, Feijão Verde e Farofa", "Especialidade de Bode", 7200, "bode", "assado", "brasa"));
+        bodeMundinho.cardapio.add(new ItemCardapio("bmun_carne_sol_bode", "Carne de Sol de Bode Completa", "Especialidade de Bode", 7600, "carne de sol", "bode"));
+        bodeMundinho.cardapio.add(new ItemCardapio("bmun_cha_bode", "Chã de Bode Grelhada com Arroz e Vinagrete", "Prato Principal", 6800, "cha de bode", "bode"));
+        bodeMundinho.cardapio.add(new ItemCardapio("bmun_guisado", "Bode Guisado Tradicional com Pirão", "Prato Regional", 5400, "guisado", "bode", "pirao"));
+        bodeMundinho.cardapio.add(new ItemCardapio("bmun_super_bode", "Super Bode da Casa (Porção para Compartilhar)", "Prato Principal", 8900, "super bode", "bode"));
+        bodeMundinho.cardapio.add(new ItemCardapio("bmun_agua", "Água Mineral ou Refrigerante Lata", "Bebida", 750, "agua", "refrigerante"));
+        lista.add(bodeMundinho);
 
-        // 21. Olinda (PE) - Quatro Cantos (Animado / Com Som e Frevo)
-        Estabelecimento sambaOlinda = new Estabelecimento(
-                "bar_samba_olinda",
-                "Casa do Samba & Forró dos Quatro Cantos",
+        // 3. Bodega Sertaneja (São Lourenço da Mata - PE)
+        Estabelecimento bodegaSertaneja = new Estabelecimento(
+                "real_slm_bodega_sertaneja",
+                "Bodega Sertaneja",
                 "Bares, Botecos e Petiscarias",
-                "Nordeste", "Pernambuco", "PE", "Olinda", "Quatro Cantos",
-                "pix@sambadosquatrocantos.com.br",
-                -8.0162, -34.8510, 78, "Alto (Animado / Música ao Vivo 🎉)",
-                "Roda de samba, frevo e forró ao vivo no casarão histórico",
-                "Salão térreo amplo, mesas no pátio e atendimento prioritário na mesa"
+                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Centro",
+                "",
+                -8.0029, -35.0195, 57, "Baixo (Confortável)",
+                "Ambiente rústico e familiar de culinária sertaneja",
+                "Endereço real: Região central de São Lourenço da Mata - PE. Preços de referência."
         );
-        sambaOlinda.cardapio.add(new ItemCardapio("sol_coxinha", "Porção de Coxinhas Crocantes (6 unid)", "Petisco", 2600, "coxinha", "porcao"));
-        sambaOlinda.cardapio.add(new ItemCardapio("sol_chope", "Chope Artesanal Geladíssimo", "Bebida", 1200, "chope", "chopp"));
-        sambaOlinda.cardapio.add(new ItemCardapio("sol_caldinho", "Caldinho de Feijão com Torresmo", "Entrada", 1300, "caldinho", "feijao"));
-        sambaOlinda.cardapio.add(new ItemCardapio("sol_caipirinha", "Caipirinha Tradicional de Frutas da Estação", "Bebida", 1800, "caipirinha", "drink"));
-        catalogoEstabelecimentos.add(sambaOlinda);
+        bodegaSertaneja.cardapio.add(new ItemCardapio("bser_buchada", "Buchada de Bode Tradicional Sertaneja", "Prato Regional", 5800, "buchada", "bode"));
+        bodegaSertaneja.cardapio.add(new ItemCardapio("bser_cabidela", "Galinha à Cabidela Caseira com Pirão", "Prato Principal", 5200, "galinha", "cabidela"));
+        bodegaSertaneja.cardapio.add(new ItemCardapio("bser_carnesol", "Carne de Sol com Queijo Coalho e Macaxeira Frita", "Prato Principal", 6400, "carne de sol", "queijo", "macaxeira"));
+        bodegaSertaneja.cardapio.add(new ItemCardapio("bser_baiao", "Baião de Dois Sertanejo", "Prato Regional", 4200, "baiao", "dois"));
+        bodegaSertaneja.cardapio.add(new ItemCardapio("bser_caldinho", "Caldinho Regional da Casa", "Entrada", 1400, "caldinho", "entrada"));
+        bodegaSertaneja.cardapio.add(new ItemCardapio("bser_cajuina", "Cajuína ou Suco Regional Gelado", "Bebida", 950, "cajuina", "suco"));
+        lista.add(bodegaSertaneja);
 
-        // 22. Caruaru (PE) - Alto do Moura (Animado / Forró ao Vivo)
-        Estabelecimento forroCaruaru = new Estabelecimento(
-                "bar_forro_caruaru",
-                "Toca do Forró Tradicional do Alto do Moura",
+        // 4. Almirante Restaurante, Pizzaria & Bar (São Lourenço da Mata - PE)
+        Estabelecimento almiranteSlm = new Estabelecimento(
+                "real_slm_almirante",
+                "Almirante Restaurante, Pizzaria & Bar",
+                "Pizzarias, Hamburguerias e Lanchonetes",
+                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Centro (Rua Almirante Tamandaré, 194)",
+                "",
+                -8.0018, -35.0184, 62, "Médio (Agradável)",
+                "Restaurante, pizzaria e bar tradicional no Centro",
+                "Endereço real: Rua Almirante Tamandaré, 194 - Centro, São Lourenço da Mata - PE. Preços de referência."
+        );
+        almiranteSlm.cardapio.add(new ItemCardapio("alm_pizza_calabresa", "Pizza Grande Calabresa com Cebola", "Pizzaria", 5400, "pizza", "calabresa"));
+        almiranteSlm.cardapio.add(new ItemCardapio("alm_pizza_frango", "Pizza Grande Frango com Catupiry", "Pizzaria", 5600, "pizza", "frango", "catupiry"));
+        almiranteSlm.cardapio.add(new ItemCardapio("alm_pizza_portuguesa", "Pizza Grande Portuguesa", "Pizzaria", 5800, "pizza", "portuguesa"));
+        almiranteSlm.cardapio.add(new ItemCardapio("alm_petisco_fritas", "Porção de Batata Frita com Carne de Sol", "Petisco", 3800, "batata", "carne de sol"));
+        almiranteSlm.cardapio.add(new ItemCardapio("alm_chope", "Cerveja Gelada ou Chope", "Bebida", 1200, "cerveja", "chope"));
+        almiranteSlm.cardapio.add(new ItemCardapio("alm_refri", "Refrigerante Lata Gelado", "Bebida", 750, "refrigerante", "lata"));
+        lista.add(almiranteSlm);
+
+        // =========================================================================
+        // PERNAMBUCO — RECIFE (9 estabelecimentos reais verificados)
+        // =========================================================================
+
+        // 5. Restaurante Leite (Recife - PE — fundado em 1882)
+        Estabelecimento restLeite = new Estabelecimento(
+                "real_rec_restaurante_leite",
+                "Restaurante Leite",
+                "Restaurantes, Bistrôs e Self-Service",
+                "Nordeste", "Pernambuco", "PE", "Recife", "Santo Antônio (Praça Joaquim Nabuco, 147)",
+                "",
+                -8.0631, -34.8794, 52, "Muito Baixo (Silencioso)",
+                "Salão histórico climatizado com piano acústico suave",
+                "Endereço real: Praça Joaquim Nabuco, 147 - Santo Antônio, Recife - PE. Preços de referência."
+        );
+        restLeite.cardapio.add(new ItemCardapio("leite_bolinho", "Bolinho de Bacalhau Tradicional", "Entrada", 3400, "bolinho", "bacalhau"));
+        restLeite.cardapio.add(new ItemCardapio("leite_bacalhau", "Bacalhau à Manoel Leite no Azeite com Batatas e Pimentões", "Prato Principal", 14800, "bacalhau", "manoel leite"));
+        restLeite.cardapio.add(new ItemCardapio("leite_camarao", "Arroz de Camarão à Portuguesa", "Prato Principal", 11800, "arroz", "camarao", "portuguesa"));
+        restLeite.cardapio.add(new ItemCardapio("leite_executivo", "Menu Executivo da Casa (Entrada e Prato Principal)", "Almoço", 8500, "executivo", "almoco"));
+        restLeite.cardapio.add(new ItemCardapio("leite_cartola", "Cartola Pernambucana Clássica (Banana, Queijo Coalho e Canela)", "Sobremesa", 2600, "cartola", "sobremesa"));
+        restLeite.cardapio.add(new ItemCardapio("leite_suco", "Suco Natural de Laranja", "Bebida", 1200, "suco", "laranja"));
+        lista.add(restLeite);
+
+        // 6. Bar Central (Recife - PE)
+        Estabelecimento barCentral = new Estabelecimento(
+                "real_rec_bar_central",
+                "Bar Central",
                 "Bares, Botecos e Petiscarias",
-                "Nordeste", "Pernambuco", "PE", "Caruaru", "Alto do Moura",
-                "pix@tocadofforrocaruaru.com.br",
-                -8.2865, -36.0150, 80, "Alto (Animado / Forró Pé de Serra ao Vivo 🎉)",
-                "Trio de forró pé de serra nordestino ao vivo com sanfona, zabumba e triângulo",
-                "Acesso amplo nivelado, salão arejado e garçom atencioso"
+                "Nordeste", "Pernambuco", "PE", "Recife", "Santo Amaro (Rua Mamede Simões, 144)",
+                "",
+                -8.0539, -34.8856, 72, "Animado (Com Som)",
+                "Trilha sonora em radiola de fichas e clima boêmio",
+                "Endereço real: Rua Mamede Simões, 144 - Santo Amaro, Recife - PE. Preços de referência."
         );
-        forroCaruaru.cardapio.add(new ItemCardapio("fcar_carne", "Carne de Sol Acebolada com Macaxeira Frita", "Petisco", 3800, "carne de sol", "macaxeira"));
-        forroCaruaru.cardapio.add(new ItemCardapio("fcar_cerveja", "Cerveja Puro Malte Garrafa 600ml Gelada", "Bebida", 1400, "cerveja", "garrafa"));
-        forroCaruaru.cardapio.add(new ItemCardapio("fcar_baiao", "Baião de Dois do Agreste Completo", "Prato Principal", 4400, "baiao", "agreste"));
-        forroCaruaru.cardapio.add(new ItemCardapio("fcar_suco", "Suco de Cajuína Regional Gelada", "Bebida", 950, "cajuina", "suco"));
-        catalogoEstabelecimentos.add(forroCaruaru);
+        barCentral.cardapio.add(new ItemCardapio("bcent_falafel", "Faláfel Artesanal com Molho Tahine", "Entrada", 2900, "falafel", "arabe"));
+        barCentral.cardapio.add(new ItemCardapio("bcent_homus", "Homus e Babaganuche com Pão Sírio", "Entrada", 3200, "homus", "babaganuche"));
+        barCentral.cardapio.add(new ItemCardapio("bcent_samosa", "Samosas e Vareniques da Casa", "Petisco", 3400, "samosa", "varenique"));
+        barCentral.cardapio.add(new ItemCardapio("bcent_arrumadinho", "Arrumadinho do Central", "Prato Principal", 4800, "arrumadinho", "charque"));
+        barCentral.cardapio.add(new ItemCardapio("bcent_file", "Filé com Fritas no Prato", "Prato Principal", 5900, "file", "fritas"));
+        barCentral.cardapio.add(new ItemCardapio("bcent_chope", "Chope Gelado 300ml", "Bebida", 1100, "chope", "chopp", "cerveja"));
+        barCentral.cardapio.add(new ItemCardapio("bcent_caipirinha", "Caipirinha de Frutas Regionais", "Drinks", 2200, "caipirinha", "drink"));
+        lista.add(barCentral);
 
-        // 23. Recife (PE) - Rua da Moeda (Animado / Samba da Moeda)
-        Estabelecimento sambaMoeda = new Estabelecimento(
-                "bar_samba_moeda_recife",
-                "Boteco Boêmio do Samba da Moeda",
+        // 7. Entre Amigos o Bode (Recife - PE)
+        Estabelecimento entreAmigos = new Estabelecimento(
+                "real_rec_entre_amigos_bode",
+                "Entre Amigos o Bode",
+                "Churrascarias, Espetinhos e Peixarias",
+                "Nordeste", "Pernambuco", "PE", "Recife", "Boa Viagem (Rua Marquês de Valença, 50)",
+                "",
+                -8.1225, -34.9016, 62, "Baixo (Confortável)",
+                "Salão amplo climatizado para famílias e grupos",
+                "Endereço real: Rua Marquês de Valença, 50 - Boa Viagem, Recife - PE. Preços de referência."
+        );
+        entreAmigos.cardapio.add(new ItemCardapio("eam_pernil_bode", "Pernil Baby Bode com Farofa de Cenoura e Pirão de Queijo", "Prato Principal", 12900, "pernil", "bode", "pirao"));
+        entreAmigos.cardapio.add(new ItemCardapio("eam_costelinha", "Costelinha de Bode na Brasa", "Churrasco Regional", 8400, "costelinha", "bode"));
+        entreAmigos.cardapio.add(new ItemCardapio("eam_carne_sol_bode", "Carne de Sol de Bode Acebolada", "Prato Principal", 8200, "carne de sol", "bode"));
+        entreAmigos.cardapio.add(new ItemCardapio("eam_torresmo", "Torresmo de Panceta Suína com Goiabada Picante", "Petisco", 4600, "torresmo", "panceta", "goiabada"));
+        entreAmigos.cardapio.add(new ItemCardapio("eam_caldinho_bode", "Caldinho de Bode ou Feijoada", "Entrada", 1600, "caldinho", "bode", "feijoada"));
+        entreAmigos.cardapio.add(new ItemCardapio("eam_caldinho_camarao", "Caldinho de Camarão da Casa", "Entrada", 1800, "caldinho", "camarao"));
+        lista.add(entreAmigos);
+
+        // 8. Parraxaxá (Recife - PE)
+        Estabelecimento parraxaxa = new Estabelecimento(
+                "real_rec_parraxaxa",
+                "Parraxaxá",
+                "Restaurantes, Bistrôs e Self-Service",
+                "Nordeste", "Pernambuco", "PE", "Recife", "Boa Viagem (Av. Fernando Simões Barbosa, 1200)",
+                "",
+                -8.1173, -34.9046, 58, "Baixo (Confortável)",
+                "Restaurante temático nordestino com som regional suave",
+                "Endereço real: Av. Fernando Simões Barbosa, 1200 - Boa Viagem, Recife - PE. Preços de referência."
+        );
+        parraxaxa.cardapio.add(new ItemCardapio("par_caldinho", "Caldinho de Feijão Regional", "Entrada", 1550, "caldinho", "feijao"));
+        parraxaxa.cardapio.add(new ItemCardapio("par_carnesol", "Carne de Sol Desfiada com Macaxeira e Queijo Coalho", "Prato Regional", 4600, "carne de sol", "macaxeira", "queijo"));
+        parraxaxa.cardapio.add(new ItemCardapio("par_escondidinho", "Escondidinho Nordestino de Macaxeira", "Prato Principal", 3850, "escondidinho", "macaxeira"));
+        parraxaxa.cardapio.add(new ItemCardapio("par_tapioca", "Tapioca Recheada de Carne de Sol na Nata", "Tapiocaria", 2450, "tapioca", "carne de sol"));
+        parraxaxa.cardapio.add(new ItemCardapio("par_cuscuz", "Cuscuz Recheado com Queijo do Reino", "Regional", 2200, "cuscuz", "queijo"));
+        parraxaxa.cardapio.add(new ItemCardapio("par_bolo_rolo", "Bolo de Rolo Pernambucano (Fatia)", "Sobremesa", 1500, "bolo de rolo", "sobremesa"));
+        lista.add(parraxaxa);
+
+        // 9. Bode do Nô (Recife - PE — fundado em 1991)
+        Estabelecimento bodeDoNo = new Estabelecimento(
+                "real_rec_bode_do_no",
+                "Bode do Nô",
                 "Bares, Botecos e Petiscarias",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Recife Antigo",
-                "pix@sambadamoeda.com.br",
-                -8.0642, -34.8725, 82, "Alto (Animado / Roda de Samba ao Vivo 🎉)",
-                "Roda de samba tradicional ao vivo com pandeiro e cavaquinho na calçada",
-                "Mesas no calçadão histórico com rampa de acesso do Recife Antigo"
+                "Nordeste", "Pernambuco", "PE", "Recife", "Boa Viagem (Rua Dr. João Guilherme Pontes Sobrinho, 245)",
+                "",
+                -8.1208, -34.9032, 61, "Baixo (Confortável)",
+                "Salão regional tradicional de Pernambuco",
+                "Endereço real: Rua Dr. João Guilherme Pontes Sobrinho, 245 - Boa Viagem, Recife - PE. Preços de referência."
         );
-        sambaMoeda.cardapio.add(new ItemCardapio("smo_pastel", "Pastéis Sortidos de Carne Seca e Queijo (6 unid)", "Petisco", 2800, "pastel", "carne", "queijo"));
-        sambaMoeda.cardapio.add(new ItemCardapio("smo_chope", "Chope Caneca Zero Grau", "Bebida", 1100, "chope", "caneca"));
-        sambaMoeda.cardapio.add(new ItemCardapio("smo_arrumadinho", "Arrumadinho de Charque Individual", "Prato Principal", 3600, "arrumadinho", "charque"));
-        sambaMoeda.cardapio.add(new ItemCardapio("smo_suco", "Suco Natural de Maracujá", "Bebida", 1000, "suco", "maracuja"));
-        catalogoEstabelecimentos.add(sambaMoeda);
+        bodeDoNo.cardapio.add(new ItemCardapio("bno_buchada", "Buchada de Bode na Panela de Barro", "Prato Regional", 6800, "buchada", "bode"));
+        bodeDoNo.cardapio.add(new ItemCardapio("bno_carne_matuta", "Carne de Sol Matuta na Chapa com Queijo Coalho e Cebola", "Prato Principal", 7900, "carne de sol", "matuta", "queijo"));
+        bodeDoNo.cardapio.add(new ItemCardapio("bno_maminha", "Maminha Matuta com Feijão de Corda e Fava", "Prato Principal", 8200, "maminha", "feijao", "fava"));
+        bodeDoNo.cardapio.add(new ItemCardapio("bno_cupim", "Cupim na Nata com Macaxeira Frita", "Prato Principal", 8400, "cupim", "nata", "macaxeira"));
+        bodeDoNo.cardapio.add(new ItemCardapio("bno_cabidela", "Galinha à Cabidela Tradicional", "Prato Regional", 6600, "galinha", "cabidela"));
+        bodeDoNo.cardapio.add(new ItemCardapio("bno_guisado", "Guisado de Bode com Farofa de Manteiga", "Prato Regional", 6900, "guisado", "bode"));
+        lista.add(bodeDoNo);
 
-        // 24. Rio de Janeiro (RJ) - Lapa (Animado / Roda de Samba Carioca)
-        Estabelecimento sambaLapa = new Estabelecimento(
-                "bar_samba_lapa_rj",
-                "Botequim Roda de Samba da Lapa Carioca",
+        // 10. São Pedro Restaurante (Recife - PE)
+        Estabelecimento saoPedro = new Estabelecimento(
+                "real_rec_sao_pedro",
+                "São Pedro Restaurante",
+                "Churrascarias, Espetinhos e Peixarias",
+                "Nordeste", "Pernambuco", "PE", "Recife", "São José (Pátio de São Pedro, 33)",
+                "",
+                -8.0659, -34.8789, 56, "Baixo (Confortável)",
+                "Casarão histórico no Pátio de São Pedro com foco em frutos do mar",
+                "Endereço real: Pátio de São Pedro, 33 - São José, Recife - PE. Preços de referência."
+        );
+        saoPedro.cardapio.add(new ItemCardapio("sped_caranguejo", "Arroz de Caranguejo com Patolas Empanadas Crocantes", "Frutos do Mar", 7900, "arroz", "caranguejo"));
+        saoPedro.cardapio.add(new ItemCardapio("sped_sururu", "Sururu Defumado com Batata-Doce em Conserva e Pães da Casa", "Entrada", 4200, "sururu", "entrada"));
+        saoPedro.cardapio.add(new ItemCardapio("sped_baiao_peixe", "Baião de Peixe (Arroz Vermelho, Feijão Verde, Nata e Peixe)", "Peixaria", 8400, "baiao", "peixe"));
+        saoPedro.cardapio.add(new ItemCardapio("sped_tartar", "Tartar de Peixe Fresco com Cajuína", "Entrada", 4600, "tartar", "peixe", "cajuina"));
+        saoPedro.cardapio.add(new ItemCardapio("sped_caldeirada", "Caldeirada Pernambucana de Pescados Frescos", "Peixaria", 9200, "caldeirada", "peixe"));
+        saoPedro.cardapio.add(new ItemCardapio("sped_drink", "Drink Autoral Raizeiro ou Craveiro", "Drinks", 3200, "drink", "raizeiro"));
+        lista.add(saoPedro);
+
+        // 11. Pizzaria Atlântico (Recife - PE)
+        Estabelecimento pizzariaAtlantico = new Estabelecimento(
+                "real_rec_pizzaria_atlantico",
+                "Pizzaria Atlântico",
+                "Pizzarias, Hamburguerias e Lanchonetes",
+                "Nordeste", "Pernambuco", "PE", "Recife", "Graças (Av. Rui Barbosa, 500)",
+                "",
+                -8.0462, -34.9001, 59, "Baixo (Confortável)",
+                "Pizzaria e restaurante tradicional nas Graças",
+                "Endereço real: Av. Rui Barbosa, 500 - Graças, Recife - PE. Preços de referência."
+        );
+        pizzariaAtlantico.cardapio.add(new ItemCardapio("atl_calabresa", "Pizza Grande Calabresa Tradicional", "Pizzaria", 6200, "pizza", "calabresa"));
+        pizzariaAtlantico.cardapio.add(new ItemCardapio("atl_marguerita", "Pizza Grande Marguerita", "Pizzaria", 5900, "pizza", "marguerita"));
+        pizzariaAtlantico.cardapio.add(new ItemCardapio("atl_frango_cubana", "Frango à Cubana Completo", "Prato Principal", 5800, "frango", "cubana"));
+        pizzariaAtlantico.cardapio.add(new ItemCardapio("atl_frango_parmegiana", "Frango à Parmegiana com Acompanhamentos", "Prato Principal", 6100, "frango", "parmegiana"));
+        pizzariaAtlantico.cardapio.add(new ItemCardapio("atl_frango_delicia", "Frango à Delícia da Casa", "Prato Principal", 5900, "frango", "delicia"));
+        pizzariaAtlantico.cardapio.add(new ItemCardapio("atl_carne_sol", "Carne de Sol na Chapa com Feijão-Macassar, Macaxeira e Farofa", "Prato Principal", 7400, "carne de sol", "chapa"));
+        lista.add(pizzariaAtlantico);
+
+        // 12. Casa dos Frios (Recife - PE)
+        Estabelecimento casaDosFrios = new Estabelecimento(
+                "real_rec_casa_dos_frios",
+                "Casa dos Frios",
+                "Padarias, Cafeterias e Confeitarias",
+                "Nordeste", "Pernambuco", "PE", "Recife", "Graças (Av. Rui Barbosa, 412)",
+                "",
+                -8.0471, -34.8995, 50, "Muito Baixo (Silencioso)",
+                "Empório, padaria fina, confeitaria e rotisseria tradicional",
+                "Endereço real: Av. Rui Barbosa, 412 - Graças, Recife - PE. Preços de referência."
+        );
+        casaDosFrios.cardapio.add(new ItemCardapio("cdf_bolo_rolo", "Bolo de Rolo Tradicional Casa dos Frios (Goiabada)", "Confeitaria", 3900, "bolo de rolo", "goiabada"));
+        casaDosFrios.cardapio.add(new ItemCardapio("cdf_souza_leao", "Bolo Souza Leão Tradicional Pernambucano", "Confeitaria", 4200, "souza leao", "bolo"));
+        casaDosFrios.cardapio.add(new ItemCardapio("cdf_biscoito_queijo", "Biscoito de Queijo Parmesão Tradicional", "Padaria", 2400, "biscoito", "queijo", "parmesao"));
+        casaDosFrios.cardapio.add(new ItemCardapio("cdf_bobo", "Bobó de Camarão da Rotisseria", "Rotisseria", 5400, "bobo", "camarao"));
+        casaDosFrios.cardapio.add(new ItemCardapio("cdf_camarao_beatriz", "Camarão à Beatriz", "Rotisseria", 6200, "camarao", "beatriz"));
+        casaDosFrios.cardapio.add(new ItemCardapio("cdf_polvo_coco", "Polvo ao Coco Pernambucano", "Rotisseria", 6800, "polvo", "coco"));
+        lista.add(casaDosFrios);
+
+        // 13. FriSabor (Recife - PE — fundada em 1957)
+        Estabelecimento frisabor = new Estabelecimento(
+                "real_rec_frisabor",
+                "FriSabor",
+                "Sorveterias, Açaí, Docerias e Tapiocarias",
+                "Nordeste", "Pernambuco", "PE", "Recife", "Casa Forte (Praça de Casa Forte, 409)",
+                "",
+                -8.0342, -34.9182, 53, "Baixo (Confortável)",
+                "Sorveteria tradicional pernambucana desde 1957",
+                "Endereço real: Praça de Casa Forte, 409 - Casa Forte, Recife - PE. Preços de referência."
+        );
+        frisabor.cardapio.add(new ItemCardapio("fri_sorvete_frutas", "Sorvete Artesanal 2 Bolas (Cajá, Mangaba ou Delícia de Abacaxi)", "Sorveteria", 1900, "sorvete", "caja", "mangaba"));
+        frisabor.cardapio.add(new ItemCardapio("fri_amor_perfeito", "Sorvete Clássico Amor Perfeito ou Chocolate Belga", "Sorveteria", 1900, "sorvete", "amor perfeito", "chocolate"));
+        frisabor.cardapio.add(new ItemCardapio("fri_fricai", "Friçaí na Tigela (Açaí da FriSabor)", "Açaí", 2400, "fricai", "acai"));
+        frisabor.cardapio.add(new ItemCardapio("fri_milkshake", "Milkshake Cremoso de Ovomaltine ou Oreo", "Bebida Gelada", 2300, "milkshake", "ovomaltine", "oreo"));
+        frisabor.cardapio.add(new ItemCardapio("fri_brownie", "Brownie Docecleta com Bola de Sorvete", "Sobremesa", 2600, "brownie", "sorvete"));
+        frisabor.cardapio.add(new ItemCardapio("fri_sundae", "FriSundae ou FriGateau Especial", "Taças", 2500, "sundae", "frigateau"));
+        lista.add(frisabor);
+
+        // =========================================================================
+        // PERNAMBUCO — OLINDA E CARUARU (3 estabelecimentos reais verificados)
+        // =========================================================================
+
+        // 14. Oficina do Sabor (Olinda - PE)
+        Estabelecimento oficinaSabor = new Estabelecimento(
+                "real_oli_oficina_do_sabor",
+                "Oficina do Sabor",
+                "Restaurantes, Bistrôs e Self-Service",
+                "Nordeste", "Pernambuco", "PE", "Olinda", "Cidade Alta (Rua do Amparo, 335)",
+                "",
+                -8.0152, -34.8531, 55, "Baixo (Confortável)",
+                "Restaurante premiado do Chef César Santos no Sítio Histórico",
+                "Endereço real: Rua do Amparo, 335 - Cidade Alta, Olinda - PE. Preços de referência."
+        );
+        oficinaSabor.cardapio.add(new ItemCardapio("ofi_jerimum_camarao", "Jerimum Recheado com Camarão e Lagostim ao Molho de Maracujá (2 pessoas)", "Prato Principal", 17900, "jerimum", "camarao", "lagostim"));
+        oficinaSabor.cardapio.add(new ItemCardapio("ofi_jerimum_charque", "Jerimum Recheado com Charque ao Coco (2 pessoas)", "Prato Regional", 8900, "jerimum", "charque"));
+        oficinaSabor.cardapio.add(new ItemCardapio("ofi_baiao_mar", "Baião de Dois do Mar (Camarão, Lagostim, Peixe e Polvo - 2 pessoas)", "Frutos do Mar", 19400, "baiao", "mar", "polvo"));
+        oficinaSabor.cardapio.add(new ItemCardapio("ofi_moqueca", "Moqueca de Peixe e Camarão com Frutas e Verduras (2 pessoas)", "Frutos do Mar", 15200, "moqueca", "peixe", "camarao"));
+        oficinaSabor.cardapio.add(new ItemCardapio("ofi_bolinho_charque", "Bolinhos de Charque com Macaxeira (Entrada)", "Entrada", 5400, "bolinho", "charque"));
+        oficinaSabor.cardapio.add(new ItemCardapio("ofi_baba_moca", "Baba de Moça com Quero Mais Neguinho (Sorvete de Tapioca e Cocada)", "Sobremesa", 2400, "baba de moca", "cocada", "sobremesa"));
+        lista.add(oficinaSabor);
+
+        // 15. Patuá Delícias do Mar (Olinda - PE)
+        Estabelecimento patuaOlinda = new Estabelecimento(
+                "real_oli_patua",
+                "Patuá Delícias do Mar",
+                "Churrascarias, Espetinhos e Peixarias",
+                "Nordeste", "Pernambuco", "PE", "Olinda", "Ribeira (Rua Bernardo Vieira de Melo)",
+                "",
+                -8.0169, -34.8508, 56, "Baixo (Confortável)",
+                "Casarão acolhedor no Sítio Histórico de Olinda",
+                "Endereço real: Rua Bernardo Vieira de Melo, Ribeira - Olinda - PE. Preços de referência."
+        );
+        patuaOlinda.cardapio.add(new ItemCardapio("pat_aue_oya", "Auê-Oyá (Arroz de Frutos do Mar ao Leite de Coco Natural)", "Frutos do Mar", 13800, "aue oya", "frutos do mar", "arroz"));
+        patuaOlinda.cardapio.add(new ItemCardapio("pat_filetino", "Filetino do Patuá (Cubos de Filé Mignon na Manteiga de Garrafa)", "Prato Principal", 8900, "filetino", "file", "manteiga"));
+        patuaOlinda.cardapio.add(new ItemCardapio("pat_pasteis", "Pastéis de Queijo Coalho e Charque com Molho Picante", "Entrada", 3800, "pastel", "charque", "queijo"));
+        patuaOlinda.cardapio.add(new ItemCardapio("pat_fritada", "Fritada de Bacalhau Tradicional", "Entrada", 4600, "fritada", "bacalhau"));
+        patuaOlinda.cardapio.add(new ItemCardapio("pat_cocada", "Cocada Mole com Sorvete de Tapioca", "Sobremesa", 2600, "cocada", "tapioca", "sobremesa"));
+        patuaOlinda.cardapio.add(new ItemCardapio("pat_cartola", "Cartola Tradicional do Patuá", "Sobremesa", 2500, "cartola", "sobremesa"));
+        lista.add(patuaOlinda);
+
+        // 16. Bode Assado do Luciano (Caruaru - PE)
+        Estabelecimento bodeLuciano = new Estabelecimento(
+                "real_car_bode_luciano",
+                "Bode Assado do Luciano",
+                "Churrascarias, Espetinhos e Peixarias",
+                "Nordeste", "Pernambuco", "PE", "Caruaru", "Alto do Moura (Rua Mestre Vitalino, 511)",
+                "",
+                -8.2846, -36.0138, 60, "Baixo (Confortável)",
+                "Restaurante clássico do polo gastronômico do Alto do Moura",
+                "Endereço real: Rua Mestre Vitalino, 511 - Alto do Moura, Caruaru - PE. Preços de referência."
+        );
+        bodeLuciano.cardapio.add(new ItemCardapio("bluc_bode_osso", "Bode Assado com Osso (Arroz, Feijão-Verde, Vinagrete e Farofa)", "Churrasco Regional", 7400, "bode", "assado"));
+        bodeLuciano.cardapio.add(new ItemCardapio("bluc_carne_nata", "Carne de Sol na Nata do Agreste", "Prato Regional", 6900, "carne de sol", "nata"));
+        bodeLuciano.cardapio.add(new ItemCardapio("bluc_maminha", "Maminha na Brasa Completa", "Churrasco", 7200, "maminha", "brasa"));
+        bodeLuciano.cardapio.add(new ItemCardapio("bluc_picanha", "Picanha Argentina na Brasa", "Churrasco", 9800, "picanha", "argentina"));
+        bodeLuciano.cardapio.add(new ItemCardapio("bluc_sarapatel", "Sarapatel Tradicional do Alto do Moura", "Entrada", 3400, "sarapatel", "regional"));
+        bodeLuciano.cardapio.add(new ItemCardapio("bluc_macaxeira", "Macaxeira Frita com Manteiga de Garrafa", "Acompanhamento", 2200, "macaxeira", "frita"));
+        lista.add(bodeLuciano);
+
+        // =========================================================================
+        // NORDESTE — PARAÍBA E BAHIA (2 estabelecimentos reais verificados)
+        // =========================================================================
+
+        // 17. Mangai (João Pessoa - PB)
+        Estabelecimento mangaiJp = new Estabelecimento(
+                "real_pb_mangai",
+                "Mangai",
+                "Restaurantes, Bistrôs e Self-Service",
+                "Nordeste", "Paraíba", "PB", "João Pessoa", "Manaíra (Av. Gen. Edson Ramalho, 696)",
+                "",
+                -7.1051, -34.8329, 60, "Baixo (Confortável)",
+                "Restaurante tradicional de culinária nordestina em Manaíra",
+                "Endereço real: Av. Gen. Edson Ramalho, 696 - Manaíra, João Pessoa - PB. Preços de referência."
+        );
+        mangaiJp.cardapio.add(new ItemCardapio("mng_carnesol", "Carne de Sol com Nata e Macaxeira", "Prato Regional", 5600, "carne de sol", "nata"));
+        mangaiJp.cardapio.add(new ItemCardapio("mng_rubacao", "Rubacão Paraibano (Arroz, Feijão Verde, Queijo Coalho e Charque)", "Prato Regional", 4800, "rubacao", "charque"));
+        mangaiJp.cardapio.add(new ItemCardapio("mng_lasanha", "Lasanha de Macaxeira com Carne de Sol", "Prato Principal", 5200, "lasanha", "macaxeira"));
+        mangaiJp.cardapio.add(new ItemCardapio("mng_pernil", "Pernil de Bode Assado com Arroz de Leite", "Prato Principal", 6400, "pernil", "bode", "arroz de leite"));
+        mangaiJp.cardapio.add(new ItemCardapio("mng_pacoca", "Paçoca de Carne de Sol Artesanal", "Entrada", 2800, "pacoca", "carne de sol"));
+        mangaiJp.cardapio.add(new ItemCardapio("mng_pao_macaxeira", "Pão de Macaxeira e Tapioca Recheada da Casa", "Padaria Regional", 1900, "pao", "macaxeira", "tapioca"));
+        lista.add(mangaiJp);
+
+        // 18. Casa de Tereza (Salvador - BA)
+        Estabelecimento casaTereza = new Estabelecimento(
+                "real_ba_casa_de_tereza",
+                "Casa de Tereza",
+                "Restaurantes, Bistrôs e Self-Service",
+                "Nordeste", "Bahia", "BA", "Salvador", "Rio Vermelho (Rua Odilon Santos, 45)",
+                "",
+                -13.0135, -38.4902, 57, "Baixo (Confortável)",
+                "Restaurante cultural da Chef Tereza Paim no Rio Vermelho",
+                "Endereço real: Rua Odilon Santos, 45 - Rio Vermelho, Salvador - BA. Preços de referência."
+        );
+        casaTereza.cardapio.add(new ItemCardapio("ter_moqueca", "Moqueca Baiana Tradicional de Peixe no Dendê", "Culinária Baiana", 11800, "moqueca", "peixe", "baiana"));
+        casaTereza.cardapio.add(new ItemCardapio("ter_moqueca_mista", "Moqueca Mista de Peixe e Camarão", "Culinária Baiana", 13600, "moqueca", "camarao"));
+        casaTereza.cardapio.add(new ItemCardapio("ter_polenta", "Polenta do Mar com Ragu do Sertão", "Prato Autoral", 8900, "polenta", "mar", "ragu"));
+        casaTereza.cardapio.add(new ItemCardapio("ter_feijoada", "Feijoada Completa Baiana", "Prato Principal", 8400, "feijoada", "completa"));
+        casaTereza.cardapio.add(new ItemCardapio("ter_cacau", "Cacau com Dengo (Sobremesa Regional da Chef)", "Sobremesa", 3200, "cacau", "sobremesa"));
+        lista.add(casaTereza);
+
+        // =========================================================================
+        // SUDESTE — SÃO PAULO, RIO DE JANEIRO E BELO HORIZONTE (5 locais reais)
+        // =========================================================================
+
+        // 19. Bar Brahma (São Paulo - SP)
+        Estabelecimento barBrahma = new Estabelecimento(
+                "real_sp_bar_brahma",
+                "Bar Brahma",
                 "Bares, Botecos e Petiscarias",
-                "Sudeste", "Rio de Janeiro", "RJ", "Rio de Janeiro", "Lapa",
-                "pix@sambadalapa.com.br",
-                -22.9128, -43.1810, 81, "Alto (Animado / Choro e Samba ao Vivo 🎉)",
-                "Chorinho e samba de raiz ao vivo sob os Arcos da Lapa",
-                "Acesso térreo com mesas largas e atendimento na mesa"
+                "Sudeste", "São Paulo", "SP", "São Paulo", "Centro Histórico (Av. São João, 677 - Esquina com Ipiranga)",
+                "",
+                -23.5427, -46.6396, 78, "Animado (Música ao Vivo)",
+                "Samba e MPB ao vivo na esquina da Ipiranga com São João",
+                "Endereço real: Av. São João, 677 - Centro, São Paulo - SP. Preços de referência."
         );
-        sambaLapa.cardapio.add(new ItemCardapio("lapa_feijoada", "Bolinho de Feijoada Carioca Crocante", "Petisco", 3200, "bolinho", "feijoada"));
-        sambaLapa.cardapio.add(new ItemCardapio("lapa_chope", "Chope Garotinho Carioca Geladíssimo", "Bebida", 950, "chope", "garotinho"));
-        sambaLapa.cardapio.add(new ItemCardapio("lapa_file", "Filé de Costela com Batatas Rústicas", "Prato Principal", 5400, "file", "costela", "batata"));
-        sambaLapa.cardapio.add(new ItemCardapio("lapa_caipirinha", "Caipirinha Tradicional de Limão", "Bebida", 1700, "caipirinha", "limao"));
-        catalogoEstabelecimentos.add(sambaLapa);
+        barBrahma.cardapio.add(new ItemCardapio("brh_chopp_claro", "Chopp Brahma Claro (O Tal do Colarinho)", "Choperia", 1390, "chopp", "chope", "claro"));
+        barBrahma.cardapio.add(new ItemCardapio("brh_chopp_black", "Chopp Brahma Black Cremoso", "Choperia", 1590, "chopp", "black"));
+        barBrahma.cardapio.add(new ItemCardapio("brh_caneca", "Caneca de Chopp Brahma 600ml", "Choperia", 3390, "caneca", "chopp"));
+        barBrahma.cardapio.add(new ItemCardapio("brh_cupim", "Cupim Assado Executivo da Casa", "Prato Principal", 5900, "cupim", "executivo"));
+        barBrahma.cardapio.add(new ItemCardapio("brh_galeto", "Galeto do Dia com Acompanhamentos", "Prato Principal", 5200, "galeto", "frango"));
+        lista.add(barBrahma);
 
-        // Garante que TODOS os estabelecimentos base tenham cardápio completo (14 a 18 itens)
-        for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
-            completarCardapioDoEstabelecimento(catalogoEstabelecimentos.get(i));
-        }
-            return catalogoEstabelecimentos;
+        // 20. Bar e Lanches Estadão (São Paulo - SP — 24 horas)
+        Estabelecimento estadaoSp = new Estabelecimento(
+                "real_sp_estadao",
+                "Bar e Lanches Estadão",
+                "Pizzarias, Hamburguerias e Lanchonetes",
+                "Sudeste", "São Paulo", "SP", "São Paulo", "Centro Histórico (Viaduto Nove de Julho, 193)",
+                "",
+                -23.5478, -46.6416, 65, "Médio (Agradável)",
+                "Lanchonete e bar histórico 24 horas no Centro de São Paulo",
+                "Endereço real: Viaduto Nove de Julho, 193 - Centro, São Paulo - SP. Preços de referência."
+        );
+        estadaoSp.cardapio.add(new ItemCardapio("est_pernil", "Sanduíche de Pernil Tradicional com Vinagrete e Queijo no Pão Francês", "Lanche", 3400, "pernil", "sanduiche"));
+        estadaoSp.cardapio.add(new ItemCardapio("est_mortadela", "Lanche de Mortadela na Chapa", "Lanche", 2800, "mortadela", "lanche"));
+        estadaoSp.cardapio.add(new ItemCardapio("est_coxacreme", "Coxa-Creme Tradicional do Estadão", "Salgado", 1600, "coxa creme", "salgado"));
+        estadaoSp.cardapio.add(new ItemCardapio("est_picadinho", "Picadinho Paulista Completo", "Prato Principal", 4800, "picadinho", "carne"));
+        estadaoSp.cardapio.add(new ItemCardapio("est_costela", "Costela Bovina com Arroz, Feijão e Farofa", "Prato Principal", 5400, "costela", "arroz"));
+        estadaoSp.cardapio.add(new ItemCardapio("est_parmegiana", "Filé Mignon à Parmegiana com Fritas", "Prato Principal", 6200, "parmegiana", "file"));
+        lista.add(estadaoSp);
+
+        // 21. Bar Urca (Rio de Janeiro - RJ)
+        Estabelecimento barUrca = new Estabelecimento(
+                "real_rj_bar_urca",
+                "Bar Urca",
+                "Bares, Botecos e Petiscarias",
+                "Sudeste", "Rio de Janeiro", "RJ", "Rio de Janeiro", "Urca (Rua Cândido Gaffrée, 205)",
+                "",
+                -22.9478, -43.1636, 64, "Médio (Agradável)",
+                "Tradicional bar carioca de frente para a mureta da Baía de Guanabara",
+                "Endereço real: Rua Cândido Gaffrée, 205 - Urca, Rio de Janeiro - RJ. Preços de referência."
+        );
+        barUrca.cardapio.add(new ItemCardapio("urc_empada_camarao", "Empada de Camarão da Mureta", "Petisco", 1500, "empada", "camarao"));
+        barUrca.cardapio.add(new ItemCardapio("urc_empada_siri", "Empada de Siri da Casa", "Petisco", 1500, "empada", "siri"));
+        barUrca.cardapio.add(new ItemCardapio("urc_bacalhau", "Bolinho de Bacalhau (Unidade)", "Petisco", 1400, "bolinho", "bacalhau"));
+        barUrca.cardapio.add(new ItemCardapio("urc_sardinha", "Sardinha Frita da Barraca", "Petisco", 900, "sardinha", "peixe"));
+        barUrca.cardapio.add(new ItemCardapio("urc_moranga", "Camarão na Moranga do Salão (2 a 3 pessoas)", "Frutos do Mar", 28500, "camarao", "moranga"));
+        barUrca.cardapio.add(new ItemCardapio("urc_chopp", "Chopp Brahma Gelado 300ml", "Bebida", 1100, "chopp", "chope"));
+        lista.add(barUrca);
+
+        // 22. Café Lamas (Rio de Janeiro - RJ — fundado em 1874)
+        Estabelecimento cafeLamas = new Estabelecimento(
+                "real_rj_cafe_lamas",
+                "Café Lamas",
+                "Restaurantes, Bistrôs e Self-Service",
+                "Sudeste", "Rio de Janeiro", "RJ", "Rio de Janeiro", "Flamengo (Rua Marquês de Abrantes, 18)",
+                "",
+                -22.9327, -43.1774, 58, "Baixo (Confortável)",
+                "Restaurante tradicional fundado em 1874 no Flamengo",
+                "Endereço real: Rua Marquês de Abrantes, 18 - Flamengo, Rio de Janeiro - RJ. Preços de referência."
+        );
+        cafeLamas.cardapio.add(new ItemCardapio("lam_oswaldo", "Filé Mignon à Oswaldo Aranha (Alho Frito, Batatas Portuguesas e Arroz)", "Prato Principal", 9800, "oswaldo aranha", "file"));
+        cafeLamas.cardapio.add(new ItemCardapio("lam_francesa", "Filé à Milanesa à Francesa (Batata Palha, Presunto e Ervilhas)", "Prato Principal", 9600, "milanesa", "francesa", "file"));
+        cafeLamas.cardapio.add(new ItemCardapio("lam_parmegiana", "Filé à Parmegiana do Lamas", "Prato Principal", 9400, "parmegiana", "file"));
+        cafeLamas.cardapio.add(new ItemCardapio("lam_bacalhau", "Bacalhau à Gomes de Sá", "Prato Principal", 12400, "bacalhau", "gomes de sa"));
+        cafeLamas.cardapio.add(new ItemCardapio("lam_profiteroles", "Profiteroles Clássico com Calda de Chocolate", "Sobremesa", 2800, "profiteroles", "sobremesa"));
+        lista.add(cafeLamas);
+
+        // 23. Café Palhares (Belo Horizonte - MG — fundado em 1938)
+        Estabelecimento cafePalhares = new Estabelecimento(
+                "real_mg_cafe_palhares",
+                "Café Palhares",
+                "Bares, Botecos e Petiscarias",
+                "Sudeste", "Minas Gerais", "MG", "Belo Horizonte", "Centro (Rua dos Tupinambás, 638)",
+                "",
+                -19.9182, -43.9398, 63, "Médio (Agradável)",
+                "Tradicional boteco mineiro fundado em 1938, berço do KAOL",
+                "Endereço real: Rua dos Tupinambás, 638 - Centro, Belo Horizonte - MG. Preços de referência."
+        );
+        cafePalhares.cardapio.add(new ItemCardapio("pal_kaol_linguica", "KAOL Tradicional com Linguiça (Arroz, Farofa, Couve, Ovo e Torresmo)", "Prato Típico", 2800, "kaol", "linguica"));
+        cafePalhares.cardapio.add(new ItemCardapio("pal_kaol_carne", "KAOL com Carne Cozida e Molho da Casa", "Prato Típico", 2900, "kaol", "carne"));
+        cafePalhares.cardapio.add(new ItemCardapio("pal_kaol_lingua", "KAOL com Língua de Boi ao Molho", "Prato Típico", 2900, "kaol", "lingua"));
+        cafePalhares.cardapio.add(new ItemCardapio("pal_kaol_dobradinha", "KAOL com Dobradinha Mineira", "Prato Típico", 2900, "kaol", "dobradinha"));
+        cafePalhares.cardapio.add(new ItemCardapio("pal_kaol_pernil", "KAOL Especial com Pernil Assado", "Prato Típico", 3400, "kaol", "pernil"));
+        lista.add(cafePalhares);
+
+        // =========================================================================
+        // SUL — PORTO ALEGRE (2 estabelecimentos reais verificados)
+        // =========================================================================
+
+        // 24. Gambrinus (Porto Alegre - RS — fundado em 1889 no Mercado Público)
+        Estabelecimento gambrinusPoa = new Estabelecimento(
+                "real_rs_gambrinus",
+                "Gambrinus",
+                "Mercados Gastronômicos, Quiosques e Bistrôs Culturais",
+                "Sul", "Rio Grande do Sul", "RS", "Porto Alegre", "Centro Histórico (Mercado Público, Loja 85)",
+                "",
+                -30.0277, -51.2279, 59, "Baixo (Confortável)",
+                "Restaurante mais antigo do RS (1889), dentro do Mercado Público",
+                "Endereço real: Largo Glênio Péres, 1 - Mercado Público, Loja 85, Porto Alegre - RS. Preços de referência."
+        );
+        gambrinusPoa.cardapio.add(new ItemCardapio("gam_bolinho", "Bolinho de Bacalhau Clássico do Gambrinus", "Entrada", 3600, "bolinho", "bacalhau"));
+        gambrinusPoa.cardapio.add(new ItemCardapio("gam_linguado", "Linguado ao Molho de Camarão", "Peixaria", 11200, "linguado", "camarao", "peixe"));
+        gambrinusPoa.cardapio.add(new ItemCardapio("gam_bacalhau", "Bacalhau à Gomes de Sá", "Prato Principal", 13200, "bacalhau", "gomes de sa"));
+        gambrinusPoa.cardapio.add(new ItemCardapio("gam_tainha", "Tainha Recheada com Camarão", "Peixaria", 11800, "tainha", "camarao"));
+        gambrinusPoa.cardapio.add(new ItemCardapio("gam_figado", "Fígado Grelhado Tradicional da Casa", "Prato Principal", 6400, "figado", "grelhado"));
+        gambrinusPoa.cardapio.add(new ItemCardapio("gam_pastel_nata", "Pastel de Nata Português", "Sobremesa", 1600, "pastel de nata", "sobremesa"));
+        lista.add(gambrinusPoa);
+
+        // 25. Churrascaria Barranco (Porto Alegre - RS)
+        Estabelecimento barrancoPoa = new Estabelecimento(
+                "real_rs_churrascaria_barranco",
+                "Churrascaria Barranco",
+                "Churrascarias, Espetinhos e Peixarias",
+                "Sul", "Rio Grande do Sul", "RS", "Porto Alegre", "Petrópolis (Av. Protásio Alves, 1578)",
+                "",
+                -30.0365, -51.1965, 61, "Baixo (Confortável)",
+                "Churrascaria tradicional a céu aberto e salão em Porto Alegre",
+                "Endereço real: Av. Protásio Alves, 1578 - Petrópolis, Porto Alegre - RS. Preços de referência."
+        );
+        barrancoPoa.cardapio.add(new ItemCardapio("bar_picanha", "Picanha à Barranco Angus Certificada", "Churrasco", 14800, "picanha", "barranco", "churrasco"));
+        barrancoPoa.cardapio.add(new ItemCardapio("bar_costela", "Costela Angus Certificada na Brasa", "Churrasco", 12600, "costela", "angus"));
+        barrancoPoa.cardapio.add(new ItemCardapio("bar_xixo", "Xixo à Barranco no Espeto", "Churrasco", 8200, "xixo", "espeto"));
+        barrancoPoa.cardapio.add(new ItemCardapio("bar_cordeiro", "Paleta de Cordeiro Assada", "Churrasco", 13400, "cordeiro", "paleta"));
+        barrancoPoa.cardapio.add(new ItemCardapio("bar_carreteiro", "Carreteiro de Filé Tradicional", "Prato Principal", 7800, "carreteiro", "file"));
+        barrancoPoa.cardapio.add(new ItemCardapio("bar_torta_sorvete", "Torta de Sorvete com Calda de Chocolate", "Sobremesa", 2400, "torta", "sorvete", "sobremesa"));
+        lista.add(barrancoPoa);
+
+        // =========================================================================
+        // CENTRO-OESTE — BRASÍLIA (1 estabelecimento real verificado)
+        // =========================================================================
+
+        // 26. Bar Beirute (Brasília - DF)
+        Estabelecimento barBeirute = new Estabelecimento(
+                "real_df_bar_beirute",
+                "Bar Beirute",
+                "Bares, Botecos e Petiscarias",
+                "Centro-Oeste", "Distrito Federal", "DF", "Brasília", "Asa Sul (CLS 109, Bloco A)",
+                "",
+                -15.8188, -47.9056, 63, "Médio (Agradável)",
+                "Ponto histórico de encontro na Asa Sul desde a década de 1960",
+                "Endereço real: CLS 109, Bloco A - Asa Sul, Brasília - DF. Preços de referência."
+        );
+        barBeirute.cardapio.add(new ItemCardapio("bei_beirute", "Sanduíche Beirute Clássico no Pão Sírio", "Lanche", 4200, "beirute", "sanduiche"));
+        barBeirute.cardapio.add(new ItemCardapio("bei_kibe", "Kibe Frito Artesanal com Coalhada Seca", "Entrada", 2600, "kibe", "coalhada"));
+        barBeirute.cardapio.add(new ItemCardapio("bei_parmegiana", "Filé à Parmegiana Executivo", "Prato Principal", 6250, "parmegiana", "file"));
+        barBeirute.cardapio.add(new ItemCardapio("bei_peixe", "Peixe com Alcaparras (Menu Executivo)", "Prato Principal", 5890, "peixe", "alcaparras"));
+        barBeirute.cardapio.add(new ItemCardapio("bei_frango", "Frango à Brasileira Executivo", "Prato Principal", 5190, "frango", "brasileira"));
+        lista.add(barBeirute);
+
+        // =========================================================================
+        // NORTE — BELÉM (1 estabelecimento real verificado)
+        // =========================================================================
+
+        // 27. Point do Açaí (Belém - PA)
+        Estabelecimento pointAcai = new Estabelecimento(
+                "real_pa_point_do_acai",
+                "Point do Açaí",
+                "Sorveterias, Açaí, Docerias e Tapiocarias",
+                "Norte", "Pará", "PA", "Belém", "Cidade Velha (Rua Veiga Cabral, 450)",
+                "",
+                -1.4566, -48.5042, 59, "Baixo (Confortável)",
+                "Restaurante tradicional de culinária paraense na Cidade Velha",
+                "Endereço real: Rua Veiga Cabral, 450 - Cidade Velha, Belém - PA. Preços de referência."
+        );
+        pointAcai.cardapio.add(new ItemCardapio("pai_chapa", "Chapa Mista Paraense (Filhote, Camarão Rosa, Charque e Açaí)", "Prato Regional", 11500, "chapa", "filhote", "camarao", "acai"));
+        pointAcai.cardapio.add(new ItemCardapio("pai_filhote_acai", "Peixe Filhote Frito com Açaí Tradicional Paraense", "Prato Principal", 7800, "filhote", "peixe", "acai"));
+        pointAcai.cardapio.add(new ItemCardapio("pai_pirarucu", "Pirarucu Frito com Farinha D'água e Açaí", "Prato Principal", 7200, "pirarucu", "peixe", "acai"));
+        pointAcai.cardapio.add(new ItemCardapio("pai_manicoba", "Maniçoba Paraense Tradicional", "Prato Regional", 5400, "manicoba", "paraense"));
+        pointAcai.cardapio.add(new ItemCardapio("pai_vatapa", "Vatapá Paraense com Camarão", "Prato Regional", 4600, "vatapa", "camarao"));
+        pointAcai.cardapio.add(new ItemCardapio("pai_tacaca", "Tacacá Quentinho na Cuia com Jambu", "Entrada", 2800, "tacaca", "jambu"));
+        lista.add(pointAcai);
+
+        return lista;
     }
 
+    /**
+     * Política de Veracidade Absoluta (v10.6):
+     * NÃO injeta pratos fictícios ou genéricos sobre o cardápio real verificado do estabelecimento.
+     */
     public static void completarCardapioDoEstabelecimento(Estabelecimento est) {
-        if (est == null) return;
-        String p = est.id;
-        String t = normalizarTexto(est.tipo + " " + est.nome);
-
-        if (t.contains("padaria") || t.contains("cafe") || t.contains("confeitaria")) {
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c1", "Tapioca Rendada de Queijo Coalho com Coco", "Tapiocaria", 1400, "tapioca", "queijo", "coco"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c2", "Sanduíche Misto Quente ou Queijo Quente no Pão Francês", "Lanche", 1200, "misto", "sanduiche", "queijo"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c3", "Omelete Completo com Queijo, Presunto e Tomate", "Prato Leve", 1800, "omelete", "ovos"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c4", "Coxinha de Frango com Catupiry / Empada Especial", "Salgado", 950, "coxinha", "empada", "salgado"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c5", "Pão de Queijo Mineiro Quentinho (Porção 6 unid)", "Padaria", 1300, "pao de queijo", "porcao"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c6", "Prato Executivo do Dia (Filé de Frango / Carne com Arroz e Salada)", "Almoço", 2900, "prato", "almoco", "executivo", "frango"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c7", "Cappuccino Italiano Cremoso com Canela e Chocolate", "Cafeteria", 1200, "cappuccino", "chocolate", "cafe"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c8", "Vitamina de Banana com Aveia / Mamão com Laranja (400ml)", "Bebida", 1300, "vitamina", "banana", "mamao"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c9", "Refrigerante Lata 350ml (Coca-Cola / Guaraná)", "Bebida", 750, "refrigerante", "coca", "guarana"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c10", "Água Mineral sem Gás / com Gás 500ml", "Bebida", 550, "agua", "mineral"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c11", "Torta Holandesa / Pudim de Leite Condensado (Fatia)", "Sobremesa", 1500, "torta", "pudim", "sobremesa"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c12", "Cartola Pernambucana Tradicional (Banana, Queijo e Canela)", "Sobremesa", 1700, "cartola", "banana", "sobremesa"));
-            return;
-        }
-
-        if (t.contains("pizza") || t.contains("hamburguer") || t.contains("lanchonete")) {
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c1", "Pizza Grande Portuguesa / Quatro Queijos / Frango c/ Catupiry", "Pizzaria", 5600, "pizza", "portuguesa", "queijos"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c2", "Pizza Brotinho Individual (Qualquer Sabor Tradicional)", "Pizzaria", 3100, "brotinho", "pizza individual"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c3", "Duplo Smash Burger Bacon com Queijo Prato e Maionese da Casa", "Hamburgueria", 3600, "smash", "bacon", "hamburguer"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c4", "Porção de Batata Frita Crocante com Cheddar e Bacon", "Entrada / Porção", 2600, "batata", "frita", "cheddar"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c5", "Pão de Alho Gratinado com Queijo Mussarela", "Entrada", 1600, "pao de alho", "entrada"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c6", "Beirute / Filé com Fritas no Pão Sírio Completo", "Lanche", 3400, "beirute", "file", "lanche"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c7", "Lasanha à Bolonhesa Gratinada no Forno", "Prato Principal", 3900, "lasanha", "massa"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c8", "Milkshake Cremoso de Chocolate ou Morango (400ml)", "Bebida / Doce", 1800, "milkshake", "morango", "chocolate"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c9", "Refrigerante 1 Litro / Lata Gelada (Coca-Cola / Guaraná)", "Bebida", 900, "refrigerante", "coca", "guarana"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c10", "Chope Pilsen Gelado / Cerveja Long Neck", "Bebida Alcoólica", 1200, "chope", "cerveja"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c11", "Água Mineral sem Gás / com Gás 500ml", "Bebida", 600, "agua", "mineral"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c12", "Pizza Doce de Chocolate com Morango (Brotinho)", "Sobremesa", 2800, "pizza doce", "chocolate", "sobremesa"));
-            return;
-        }
-
-        if (t.contains("sorvet") || t.contains("acai") || t.contains("tapioca")) {
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c1", "Tapioca Salgada de Frango com Catupiry e Queijo Coalho", "Tapiocaria", 1900, "tapioca", "frango", "catupiry"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c2", "Tapioca Salgada de Charque Desfiada na Nata com Queijo", "Tapiocaria", 2200, "charque", "tapioca"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c3", "Crepe Francês Recheado (Queijo e Presunto / Frango)", "Lanche", 2100, "crepe", "lanche"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c4", "Sundae Especial com Calda de Chocolate, Castanha e Cereja", "Sorveteria", 1900, "sundae", "sorvete"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c5", "Banana Split Completa (3 bolas de sorvete, frutas e chantilly)", "Sorveteria", 2600, "banana split", "sorvete"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c6", "Creme de Cupuaçu ou Graviola na Tigela (400ml)", "Açaí e Cremes", 2000, "cupuacu", "graviola"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c7", "Picolé Artesanal Regional (Cajá, Coco, Milho Verde ou Chocolate)", "Sorveteria", 800, "picole", "coco", "caja"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c8", "Empada de Camarão ou Frango + Suco Natural", "Lanche", 1600, "empada", "camarao", "suco"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c9", "Café Expresso com Fatia de Bolo de Rolo e Sorvete de Creme", "Sobremesa", 1800, "cafe", "bolo de rolo"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c10", "Suco Natural da Fruta (Laranja, Acerola ou Maracujá 400ml)", "Bebida", 1000, "suco", "laranja", "maracuja"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c11", "Refrigerante Lata 350ml (Coca-Cola / Guaraná)", "Bebida", 750, "refrigerante", "coca", "guarana"));
-            adicionarSeNaoExistir(est, new ItemCardapio(p + "_c12", "Água Mineral sem Gás / com Gás 500ml", "Bebida", 550, "agua", "mineral"));
-            return;
-        }
-
-        // Cardápio completo padrão para Restaurantes, Bares, Botecos, Churrascarias, Peixarias e Mercados Gastronômicos
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c1", "Caldinho Tradicional (Feijão ou Camarão com Azeitona e Codorna)", "Entrada", 1300, "caldinho", "feijao", "camarao"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c2", "Porção de Pastéis Artesanais (Carne, Queijo ou Camarão - 6 unid)", "Entrada", 2400, "pastel", "pasteis", "entrada"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c3", "Bolinho de Bacalhau ou Macaxeira com Charque (6 unid)", "Entrada", 2700, "bolinho", "bacalhau", "charque"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c4", "Queijo Coalho Assado na Brasa com Mel de Engenho e Orégano", "Petisco", 2100, "queijo coalho", "mel", "petisco"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c5", "Batata Frita ou Macaxeira Frita Crocante na Manteiga de Garrafa", "Petisco", 2500, "batata frita", "macaxeira", "porcao"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c6", "Isca de Frango ou Filé Trinchado Acebolado com Farofa e Vinagrete", "Petisco", 3900, "isca", "frango", "file", "trinchado"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c7", "Carne de Sol Completa com Baião de Dois, Macaxeira e Queijo Coalho", "Prato Principal", 5200, "carne de sol", "baiao", "almoco"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c8", "Filé à Parmegiana (Carne ou Frango) com Arroz e Purê / Fritas", "Prato Principal", 4600, "parmegiana", "file", "arroz"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c9", "Peixe Grelhado / Camarão ao Alho e Óleo com Arroz e Legumes", "Prato Principal", 5400, "peixe", "camarao", "grelhado"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c10", "Prato Executivo Individual do Dia (Carne, Frango ou Peixe)", "Prato Individual", 2900, "executivo", "individual", "prato feito"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c11", "Suco Natural da Fruta Copo 400ml (Laranja, Cajá, Acerola ou Limão)", "Bebida sem Álcool", 1000, "suco", "laranja", "caja", "acerola"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c12", "Refrigerante Lata 350ml (Coca-Cola, Coca Zero ou Guaraná)", "Bebida sem Álcool", 800, "refrigerante", "coca", "guarana"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c13", "Água Mineral sem Gás / com Gás ou Água de Coco Gelada", "Bebida sem Álcool", 650, "agua", "coco", "mineral"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c14", "Cerveja Gelada 600ml / Chope Pilsen na Caneca Congelada", "Bebida Alcoólica", 1250, "cerveja", "chope", "chopp"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c15", "Caipirinha de Limão ou Caipiroska de Frutas Regionais", "Drinks", 1800, "caipirinha", "caipiroska", "drink"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c16", "Sobremesa Regional: Cartola Pernambucana ou Bolo de Rolo c/ Sorvete", "Sobremesa", 1700, "cartola", "bolo de rolo", "sobremesa"));
-        adicionarSeNaoExistir(est, new ItemCardapio(p + "_c17", "Pudim de Leite Condensado + Café Expresso Quentinho", "Sobremesa / Café", 1400, "pudim", "cafe", "expresso"));
+        // Intencionalmente vazio: nunca inventar pratos fictícios no cardápio de um estabelecimento real.
     }
 
     public static void adicionarSeNaoExistir(Estabelecimento est, ItemCardapio novoItem) {

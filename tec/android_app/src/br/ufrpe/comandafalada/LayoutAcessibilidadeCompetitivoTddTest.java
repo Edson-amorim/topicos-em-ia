@@ -305,17 +305,31 @@ public class LayoutAcessibilidadeCompetitivoTddTest {
 
         boolean temBarraInferior = xml.contains("android:id=\"@+id/dockComandaFixa\"")
                 && xml.contains("android:id=\"@+id/tvDockResumoComanda\"")
+                && xml.contains("android:id=\"@+id/btnDockFechar\"")
                 && xml.contains("android:id=\"@+id/btnDockComanda\"")
                 && xml.contains("android:id=\"@+id/btnDockPagar\"");
         checar(temBarraInferior,
-                "Barra inferior fixa de comanda (Sticky Dock) presente fora do ScrollView",
-                "Faltando barra inferior fixa da comanda!");
+                "Barra inferior fixa de comanda (Sticky Dock) presente fora do ScrollView com botão Fechar",
+                "Faltando barra inferior fixa da comanda ou botão Fechar (btnDockFechar)!");
 
         int posFimScroll = xml.lastIndexOf("</ScrollView>");
         int posDock = xml.indexOf("android:id=\"@+id/dockComandaFixa\"");
-        checar(posFimScroll > 0 && posDock > posFimScroll,
-                "Barra inferior fixa posicionada fora do ScrollView para ficar sempre acessível na base da tela",
-                "dockComandaFixa deve ficar após </ScrollView>!");
+        int posDockFechar = xml.indexOf("android:id=\"@+id/btnDockFechar\"");
+        checar(posFimScroll > 0 && posDock > posFimScroll && posDockFechar > posDock,
+                "Barra inferior fixa com botão Fechar posicionada fora do ScrollView para ficar sempre acessível na base da tela",
+                "dockComandaFixa e btnDockFechar devem ficar após </ScrollView>!");
+
+        boolean temBotoesFecharSecoes = xml.contains("android:id=\"@+id/btnFecharCardapio\"")
+                && xml.contains("android:id=\"@+id/btnFecharComanda\"")
+                && xml.contains("android:id=\"@+id/btnFecharPagamento\"");
+        checar(temBotoesFecharSecoes,
+                "Seções Cardápio, Comanda e Pagamento possuem botão Fechar para voltar à tela inicial",
+                "Faltando btnFecharCardapio, btnFecharComanda ou btnFecharPagamento em activity_main.xml!");
+
+        String msgVolta = AcessibilidadeTalkBackHelper.formatarMensagemVoltaTelaInicial("Bar Central");
+        checar(msgVolta != null && msgVolta.toLowerCase(java.util.Locale.ROOT).contains("tela inicial") && !contemEmoji(msgVolta),
+                "Mensagem de retorno à tela inicial clara e sem emojis: " + msgVolta,
+                "formatarMensagemVoltaTelaInicial retornou mensagem inválida ou com emoji: " + msgVolta);
     }
 
     private static void testarHelpersDinamicosDeLayout() {

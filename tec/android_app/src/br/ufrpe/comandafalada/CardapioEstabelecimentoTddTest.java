@@ -2,24 +2,25 @@ package br.ufrpe.comandafalada;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Suíte TDD para o bug relatado:
- * Passos para reproduzir:
- * 1. Abrir o app;
- * 2. Acessar um estabelecimento em São Lourenço da Mata;
- * Resultado incorreto anterior: o app aparentava/exibia o cardápio do estabelecimento anterior.
+ * Suíte TDD para cardápios reais únicos, baixa sobreposição e seleção correta em São Lourenço da Mata
+ * e em todas as 5 regiões do Brasil (v10.6 — Veracidade Absoluta, zero bares fictícios).
  *
  * Valida:
- * 1. Cada estabelecimento de São Lourenço da Mata possui cardápio próprio e distinto (sem clones idênticos);
- * 2. Especialidades no topo do cardápio são coerentes com o perfil de cada estabelecimento (Peixaria, Burguer, Pastelaria, Bistrô, etc.);
- * 3. Ao buscar/filtrar bares em São Lourenço da Mata, o estabelecimento selecionado é atualizado para a nova cidade (não fica preso no estabelecimento anterior);
- * 4. Busca textual prioriza a cidade ativa (São Lourenço da Mata) em vez de retornar estabelecimento anterior de Recife;
- * 5. Compartilhamento do Google Maps para um local em São Lourenço da Mata não abre estabelecimento de outra cidade;
- * 6. Callback assíncrono de GPS não sobrescreve estabelecimento já escolhido manualmente pelo usuário, e trocar de bar limpa comanda anterior quando solicitado;
- * 7. Banco SQLite incrementa versão (>= 3) para recarregar os cardápios únicos nos aparelhos já instalados.
+ * 1. Cada estabelecimento real de São Lourenço da Mata e do Brasil possui cardápio próprio e distinto (0 clones);
+ * 2. Coerência gastronômica real dos pratos por estabelecimento (Terraço, Bode do Mundinho, Bodega Sertaneja,
+ *    Almirante, Restaurante Leite, Bar Central, FriSabor, Casa dos Frios, São Pedro, Pizzaria Atlântico, etc.);
+ * 3. Baixa sobreposição de pratos entre quaisquer dois estabelecimentos reais (<= 25%);
+ * 4. Ao filtrar São Lourenço da Mata, o estabelecimento selecionado muda para São Lourenço da Mata;
+ * 5. Busca textual prioriza a cidade ativa em vez de retornar estabelecimento de outra cidade;
+ * 6. Compartilhamento do Google Maps em São Lourenço da Mata não abre local de outra cidade;
+ * 7. GPS assíncrono não sobrescreve escolha manual e limparComandaAnterior zera comanda;
+ * 8. Banco SQLite versão >= 6 garante limpeza de estabelecimentos/cardápios antigos nos celulares já instalados.
  */
 public class CardapioEstabelecimentoTddTest {
 
@@ -29,19 +30,18 @@ public class CardapioEstabelecimentoTddTest {
 
     public static void main(String[] args) {
         System.out.println("================================================================================");
-        System.out.println(">>> INICIANDO SUÍTE TDD: CARDÁPIO ÚNICO E SELEÇÃO EM SÃO LOURENÇO DA MATA");
+        System.out.println(">>> INICIANDO SUÍTE TDD: CARDÁPIOS REAIS ÚNICOS E SELEÇÃO MULTI-CIDADE (v10.6)");
         System.out.println("================================================================================");
 
         testarCardapiosUnicosEmSaoLourencoDaMata();
-        testarCoerenciaEspecializadaDeCardapiosPorPerfil();
+        testarCoerenciaRealDeCardapiosPorEstabelecimento();
         testarTrocaDeEstabelecimentoAoFiltrarSaoLourencoDaMata();
         testarBuscaPriorizaCidadeAtivaSaoLourencoDaMata();
         testarMapsNaoAbreEstabelecimentoDeOutraCidade();
         testarProtecaoSelecaoManualContraGpsELimpezaComanda();
         testarVersaoBancoDadosParaMigracaoDeCardapios();
-        testarAuditoriaMultiCidadeEmTodasRegioesDoBrasil();
-        testarEstabelecimentosDinamicosEMapsNaoClonamCardapio();
-        testarTrocaEntreCidadesMantemCardapioDistintoEComandaZerada();
+        testarAuditoriaMultiRegiaoCatalogoRealNacional();
+        testarBaixaSobreposicaoDePratosNoCatalogoReal();
 
         System.out.println("\n================================================================================");
         System.out.printf(">>> RELATÓRIO TDD: %d/%d TESTES APROVADOS (%d FALHAS)\n",
@@ -83,65 +83,39 @@ public class CardapioEstabelecimentoTddTest {
         return sb.toString();
     }
 
-    private static List<MainActivity.Estabelecimento> criarCatalogoComRecifeESaoLourenco() {
-        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo(
-                "Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711,
-                "Recife", "São Lourenço da Mata", "Olinda", "Caruaru"
-        );
-        List<MainActivity.Estabelecimento> catalogo = new ArrayList<MainActivity.Estabelecimento>();
-
-        MainActivity.Estabelecimento barRecife = new MainActivity.Estabelecimento(
-                "bar_cais_antigo",
-                "Bar Cais do Sertão & Chopp",
-                "Bar & Petiscaria",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Recife Antigo",
-                "pix@barcaisdosertao.com.br",
-                -8.0617, -34.8711, 58, "Baixo (Confortável)",
-                "Música instrumental ambiente baixa",
-                "Calçada acessível"
-        );
-        barRecife.cardapio.add(new MainActivity.ItemCardapio("cais_caldinho", "Caldinho de Feijão", "Entrada", 1200, "caldinho", "feijao"));
-        barRecife.cardapio.add(new MainActivity.ItemCardapio("cais_suco", "Suco de Laranja Natural", "Bebida", 1000, "suco", "laranja"));
-        MainActivity.completarCardapioDoEstabelecimento(barRecife);
-        catalogo.add(barRecife);
-
-        MainActivity.Estabelecimento restRecife = new MainActivity.Estabelecimento(
-                "rest_sabor_recife",
-                "Restaurante Sabor da Terra Regional de Recife",
-                "Restaurantes, Bistrôs e Self-Service",
-                "Nordeste", "Pernambuco", "PE", "Recife", "Graças",
-                "pix@saborrecife.com.br",
-                -8.0400, -34.9000, 52, "Silencioso",
-                "Ambiente calmo",
-                "Acesso térreo"
-        );
-        MainActivity.completarCardapioDoEstabelecimento(restRecife);
-        catalogo.add(restRecife);
-
-        MainActivity.Estabelecimento arenaSlm = new MainActivity.Estabelecimento(
-                "boteco_arena_grill_slm",
-                "Boteco & Restaurante Arena Grill",
-                "Bar & Petiscaria",
-                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Penedo / Perto da Arena",
-                "pix@arenagrillslm.com.br",
-                -8.0089, -35.0181, 58, "Baixo (Confortável)",
-                "Ambiente climatizado e MPB acústica suave",
-                "Rampa com piso antiderrapante"
-        );
-        arenaSlm.cardapio.add(new MainActivity.ItemCardapio("slm_picanha", "Picanha na Chapa com Queijo Coalho", "Prato Principal", 5600, "picanha", "carne", "queijo"));
-        arenaSlm.cardapio.add(new MainActivity.ItemCardapio("slm_caldinho", "Caldinho de Feijão com Ovo de Codorna", "Entrada", 1200, "caldinho", "feijao"));
-        arenaSlm.cardapio.add(new MainActivity.ItemCardapio("slm_isca", "Isca de Frango Empanada com Molho da Casa", "Petisco", 2800, "isca", "frango"));
-        MainActivity.completarCardapioDoEstabelecimento(arenaSlm);
-        catalogo.add(arenaSlm);
-
-        MainActivity.popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catalogo, null);
-        return catalogo;
+    private static double calcularTaxaSobreposicaoPratos(MainActivity.Estabelecimento a, MainActivity.Estabelecimento b) {
+        if (a == null || b == null || a.cardapio.isEmpty() || b.cardapio.isEmpty()) return 0.0;
+        Set<String> nomesA = new HashSet<String>();
+        for (MainActivity.ItemCardapio it : a.cardapio) {
+            nomesA.add(MainActivity.normalizarTexto(it.nome));
+        }
+        int iguais = 0;
+        Set<String> nomesB = new HashSet<String>();
+        for (MainActivity.ItemCardapio it : b.cardapio) {
+            String norm = MainActivity.normalizarTexto(it.nome);
+            if (nomesB.add(norm) && nomesA.contains(norm)) {
+                iguais++;
+            }
+        }
+        int menor = Math.min(nomesA.size(), nomesB.size());
+        return menor > 0 ? ((double) iguais / (double) menor) : 0.0;
     }
 
-    // TDD 1: Nenhum par de estabelecimentos em São Lourenço da Mata pode ter cardápio clonado/idêntico
+    private static boolean cardapioContemTermo(MainActivity.Estabelecimento est, String termo) {
+        if (est == null || est.cardapio == null) return false;
+        String t = MainActivity.normalizarTexto(termo);
+        for (MainActivity.ItemCardapio it : est.cardapio) {
+            if (MainActivity.normalizarTexto(it.nome).contains(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // TDD 1: Todos os estabelecimentos reais de São Lourenço da Mata possuem cardápio próprio e 0 clones
     private static void testarCardapiosUnicosEmSaoLourencoDaMata() {
-        System.out.println("\n--- [TDD 1] Unicidade de Cardápios em São Lourenço da Mata ---");
-        List<MainActivity.Estabelecimento> catalogo = criarCatalogoComRecifeESaoLourenco();
+        System.out.println("\n--- [TDD 1] Unicidade de Cardápios Reais em São Lourenço da Mata ---");
+        List<MainActivity.Estabelecimento> catalogo = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
 
         String normSlm = MainActivity.normalizarTexto("São Lourenço da Mata");
         List<MainActivity.Estabelecimento> locaisSlm = new ArrayList<MainActivity.Estabelecimento>();
@@ -151,18 +125,18 @@ public class CardapioEstabelecimentoTddTest {
             }
         }
 
-        checar(locaisSlm.size() >= 24,
-                "São Lourenço da Mata possui " + locaisSlm.size() + " estabelecimentos carregados",
-                "São Lourenço da Mata possui menos de 24 estabelecimentos (" + locaisSlm.size() + ")");
+        checar(locaisSlm.size() >= 4,
+                "São Lourenço da Mata possui " + locaisSlm.size() + " estabelecimentos reais verificados",
+                "São Lourenço da Mata possui menos de 4 estabelecimentos reais (" + locaisSlm.size() + ")");
 
         Map<String, String> assinaturasVistas = new HashMap<String, String>();
         int duplicados = 0;
         String primeiroConflito = "";
 
         for (MainActivity.Estabelecimento est : locaisSlm) {
-            checar(est.cardapio.size() >= 12,
-                    est.nome + " possui cardápio completo (" + est.cardapio.size() + " itens)",
-                    est.nome + " possui menos de 12 itens (" + est.cardapio.size() + ")");
+            checar(est.cardapio.size() >= 5,
+                    est.nome + " possui cardápio real verificado (" + est.cardapio.size() + " itens)",
+                    est.nome + " possui menos de 5 itens reais (" + est.cardapio.size() + ")");
 
             String assinatura = assinaturaTopoCardapio(est, 5);
             if (assinaturasVistas.containsKey(assinatura)) {
@@ -176,65 +150,68 @@ public class CardapioEstabelecimentoTddTest {
         }
 
         checar(duplicados == 0,
-                "Todos os " + locaisSlm.size() + " estabelecimentos de São Lourenço da Mata possuem cardápios distintos no topo (0 clones)",
-                "Detectados " + duplicados + " estabelecimentos com cardápio clonado em São Lourenço da Mata! Ex.: " + primeiroConflito);
+                "Todos os " + locaisSlm.size() + " estabelecimentos reais de São Lourenço da Mata possuem cardápios distintos (0 clones)",
+                "Detectados " + duplicados + " clones em São Lourenço da Mata! Ex.: " + primeiroConflito);
     }
 
-    // TDD 2: Coerência especializada por perfil (Peixaria, Burguer, Pastelaria, Bistrô, etc.)
-    private static void testarCoerenciaEspecializadaDeCardapiosPorPerfil() {
-        System.out.println("\n--- [TDD 2] Coerência Especializada dos Cardápios por Perfil ---");
-        List<MainActivity.Estabelecimento> catalogo = criarCatalogoComRecifeESaoLourenco();
+    // TDD 2: Coerência real dos pratos em estabelecimentos de diferentes categorias
+    private static void testarCoerenciaRealDeCardapiosPorEstabelecimento() {
+        System.out.println("\n--- [TDD 2] Coerência Real dos Cardápios por Estabelecimento ---");
+        List<MainActivity.Estabelecimento> catalogo = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
 
-        MainActivity.Estabelecimento peixaria = null;
-        MainActivity.Estabelecimento burguer = null;
-        MainActivity.Estabelecimento pastelaria = null;
-        MainActivity.Estabelecimento bistro = null;
-        MainActivity.Estabelecimento boteco = null;
+        MainActivity.Estabelecimento saoPedro = null;
+        MainActivity.Estabelecimento pizzariaAtl = null;
+        MainActivity.Estabelecimento frisabor = null;
+        MainActivity.Estabelecimento casaFrios = null;
+        MainActivity.Estabelecimento barranco = null;
+        MainActivity.Estabelecimento leite = null;
 
         for (MainActivity.Estabelecimento e : catalogo) {
-            if (!MainActivity.normalizarTexto(e.cidade).equals(MainActivity.normalizarTexto("São Lourenço da Mata"))) continue;
             String n = MainActivity.normalizarTexto(e.nome);
-            if (n.contains("peixaria")) peixaria = e;
-            if (n.contains("burguer na brasa")) burguer = e;
-            if (n.contains("pastelaria")) pastelaria = e;
-            if (n.contains("bistro das artes")) bistro = e;
-            if (n.contains("boteco") && n.contains("tradicao")) boteco = e;
+            if (n.contains("sao pedro")) saoPedro = e;
+            if (n.contains("pizzaria atlantico")) pizzariaAtl = e;
+            if (n.contains("frisabor")) frisabor = e;
+            if (n.contains("casa dos frios")) casaFrios = e;
+            if (n.contains("barranco")) barranco = e;
+            if (n.contains("restaurante leite")) leite = e;
         }
 
-        checar(peixaria != null && !peixaria.cardapio.isEmpty() &&
-                        (MainActivity.normalizarTexto(peixaria.cardapio.get(0).nome).contains("peixe") ||
-                                MainActivity.normalizarTexto(peixaria.cardapio.get(0).nome).contains("camarao") ||
-                                MainActivity.normalizarTexto(peixaria.cardapio.get(0).nome).contains("moqueca") ||
-                                MainActivity.normalizarTexto(peixaria.cardapio.get(0).nome).contains("tilapia")),
-                "Peixaria em São Lourenço da Mata abre cardápio com especialidade de peixe/frutos do mar",
-                "Peixaria abriu com prato incompatível: " + (peixaria != null && !peixaria.cardapio.isEmpty() ? peixaria.cardapio.get(0).nome : "null"));
+        checar(saoPedro != null && cardapioContemTermo(saoPedro, "caranguejo") && !cardapioContemTermo(saoPedro, "parmegiana"),
+                "São Pedro Restaurante traz frutos do mar reais (Arroz de Caranguejo) sem parmegiana clonada",
+                "Cardápio do São Pedro Restaurante está incoerente!");
 
-        checar(burguer != null && !burguer.cardapio.isEmpty() &&
-                        (MainActivity.normalizarTexto(burguer.cardapio.get(0).nome).contains("hamburguer") ||
-                                MainActivity.normalizarTexto(burguer.cardapio.get(0).nome).contains("burger") ||
-                                MainActivity.normalizarTexto(burguer.cardapio.get(0).nome).contains("smash")),
-                "Hamburgueria em São Lourenço da Mata abre cardápio com hambúrguer artesanal",
-                "Hamburgueria abriu com prato clonado da pizzaria: " + (burguer != null && !burguer.cardapio.isEmpty() ? burguer.cardapio.get(0).nome : "null"));
+        checar(pizzariaAtl != null && cardapioContemTermo(pizzariaAtl, "pizza") && cardapioContemTermo(pizzariaAtl, "frango a cubana"),
+                "Pizzaria Atlântico traz pratos reais da casa (Pizzas e Frango à Cubana)",
+                "Cardápio da Pizzaria Atlântico está incoerente!");
 
-        checar(pastelaria != null && !pastelaria.cardapio.isEmpty() &&
-                        MainActivity.normalizarTexto(pastelaria.cardapio.get(0).nome).contains("pastel"),
-                "Pastelaria em São Lourenço da Mata abre cardápio com pastéis",
-                "Pastelaria abriu com prato incompatível: " + (pastelaria != null && !pastelaria.cardapio.isEmpty() ? pastelaria.cardapio.get(0).nome : "null"));
+        checar(frisabor != null && cardapioContemTermo(frisabor, "sorvete") && !cardapioContemTermo(frisabor, "charque"),
+                "FriSabor traz sorvetes/Friçaí reais sem pratos salgados incompatíveis",
+                "Cardápio da FriSabor está incoerente!");
 
-        checar(bistro != null && boteco != null &&
-                        !assinaturaTopoCardapio(bistro, 3).equals(assinaturaTopoCardapio(boteco, 3)),
-                "Bistrô Gourmet e Boteco Tradição em São Lourenço da Mata têm cardápios diferentes",
-                "Bistrô Gourmet e Boteco Tradição ainda possuem cardápios idênticos!");
+        checar(casaFrios != null && cardapioContemTermo(casaFrios, "bolo de rolo") && cardapioContemTermo(casaFrios, "souza leao"),
+                "Casa dos Frios traz especialidades reais (Bolo de Rolo e Bolo Souza Leão)",
+                "Cardápio da Casa dos Frios está incoerente!");
+
+        checar(barranco != null && cardapioContemTermo(barranco, "picanha") && !cardapioContemTermo(barranco, "cartola pernambucana"),
+                "Churrascaria Barranco (Porto Alegre/RS) traz cortes reais gaúchos sem pratos de outra região",
+                "Cardápio da Churrascaria Barranco está incoerente!");
+
+        checar(leite != null && cardapioContemTermo(leite, "bacalhau") && cardapioContemTermo(leite, "cartola"),
+                "Restaurante Leite (Recife/PE) traz seus clássicos reais (Bacalhau à Manoel Leite e Cartola)",
+                "Cardápio do Restaurante Leite está incoerente!");
     }
 
-    // TDD 3: Ao filtrar/buscar estabelecimentos em São Lourenço da Mata, seleção não pode ficar no bar anterior
+    // TDD 3: Ao filtrar São Lourenço da Mata, seleção muda do bar de Recife para local real de SLM
     private static void testarTrocaDeEstabelecimentoAoFiltrarSaoLourencoDaMata() {
-        System.out.println("\n--- [TDD 3] Atualização da Seleção de Estabelecimento ao Mudar para São Lourenço da Mata ---");
-        List<MainActivity.Estabelecimento> catalogo = criarCatalogoComRecifeESaoLourenco();
+        System.out.println("\n--- [TDD 3] Atualização da Seleção ao Mudar para São Lourenço da Mata ---");
+        List<MainActivity.Estabelecimento> catalogo = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
 
-        MainActivity.Estabelecimento barAnteriorRecife = catalogo.get(0); // Bar Cais do Sertão (Recife)
+        MainActivity.Estabelecimento barAnteriorRecife = null;
         List<MainActivity.Estabelecimento> listaSlm = new ArrayList<MainActivity.Estabelecimento>();
         for (MainActivity.Estabelecimento e : catalogo) {
+            if (MainActivity.normalizarTexto(e.cidade).equals("recife") && barAnteriorRecife == null) {
+                barAnteriorRecife = e;
+            }
             if (MainActivity.normalizarTexto(e.cidade).equals(MainActivity.normalizarTexto("São Lourenço da Mata"))) {
                 listaSlm.add(e);
             }
@@ -245,13 +222,11 @@ public class CardapioEstabelecimentoTddTest {
 
         checar(selecionadoAposFiltro != null &&
                         MainActivity.normalizarTexto(selecionadoAposFiltro.cidade).equals(MainActivity.normalizarTexto("São Lourenço da Mata")),
-                "Após filtrar São Lourenço da Mata, estabelecimento selecionado muda para São Lourenço da Mata: " +
+                "Após filtrar São Lourenço da Mata, seleção muda para local real de SLM: " +
                         (selecionadoAposFiltro != null ? selecionadoAposFiltro.nome : "null"),
-                "Bug reproduzido: após filtrar São Lourenço da Mata, seleção continuou no bar anterior (" +
-                        (selecionadoAposFiltro != null ? selecionadoAposFiltro.nome + " - " + selecionadoAposFiltro.cidade : "null") + ")");
+                "Bug: após filtrar SLM, seleção continuou em outra cidade!");
 
-        // Se o estabelecimento atual JÁ pertence à lista filtrada de São Lourenço da Mata, deve preservá-lo
-        MainActivity.Estabelecimento escolhidoEmSlm = listaSlm.get(3);
+        MainActivity.Estabelecimento escolhidoEmSlm = listaSlm.get(listaSlm.size() - 1);
         MainActivity.Estabelecimento mantido =
                 MainActivity.resolverEstabelecimentoAposFiltroCidade(escolhidoEmSlm, listaSlm);
         checar(mantido == escolhidoEmSlm,
@@ -261,31 +236,31 @@ public class CardapioEstabelecimentoTddTest {
 
     // TDD 4: Busca textual prioriza a cidade ativa (São Lourenço da Mata)
     private static void testarBuscaPriorizaCidadeAtivaSaoLourencoDaMata() {
-        System.out.println("\n--- [TDD 4] Busca Textual Prioriza São Lourenço da Mata sobre Bar Anterior de Recife ---");
-        List<MainActivity.Estabelecimento> catalogo = criarCatalogoComRecifeESaoLourenco();
+        System.out.println("\n--- [TDD 4] Busca Textual Prioriza São Lourenço da Mata ---");
+        List<MainActivity.Estabelecimento> catalogo = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
 
         MainActivity.Estabelecimento encontrado = MainActivity.buscarMelhorEstabelecimentoPorConsulta(
                 catalogo,
-                "Restaurante Sabor da Terra",
+                "Bode",
                 "São Lourenço da Mata",
                 "PE"
         );
 
         checar(encontrado != null &&
                         MainActivity.normalizarTexto(encontrado.cidade).equals(MainActivity.normalizarTexto("São Lourenço da Mata")),
-                "Busca por 'Restaurante Sabor da Terra' com filtro em São Lourenço da Mata retornou local de São Lourenço da Mata",
-                "Bug reproduzido: busca retornou estabelecimento de outra cidade (" +
+                "Busca por 'Bode' com filtro em São Lourenço da Mata retornou local real de SLM: " +
+                        (encontrado != null ? encontrado.nome : "null"),
+                "Bug: busca retornou estabelecimento de outra cidade (" +
                         (encontrado != null ? encontrado.nome + " - " + encontrado.cidade : "null") + ")");
     }
 
-    // TDD 5: Compartilhamento do Google Maps em São Lourenço da Mata nunca retorna estabelecimento de Recife
+    // TDD 5: Compartilhamento do Google Maps em São Lourenço da Mata não abre bar de Recife
     private static void testarMapsNaoAbreEstabelecimentoDeOutraCidade() {
-        System.out.println("\n--- [TDD 5] Compartilhamento Maps em São Lourenço da Mata Não Abre Bar de Outra Cidade ---");
-        List<MainActivity.Estabelecimento> catalogo = criarCatalogoComRecifeESaoLourenco();
+        System.out.println("\n--- [TDD 5] Compartilhamento Maps em SLM Não Abre Bar de Outra Cidade ---");
+        List<MainActivity.Estabelecimento> catalogo = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
 
-        // Simula local compartilhado de São Lourenço da Mata com nome semelhante a um local de Recife ("Bar Cais do Sertão")
         MainActivity.DadosBarMaps dadosMapsSlm = new MainActivity.DadosBarMaps(
-                "Bar Cais do Sertão",
+                "Bar Central",
                 "Centro, São Lourenço da Mata - PE",
                 "São Lourenço da Mata",
                 "PE",
@@ -296,168 +271,82 @@ public class CardapioEstabelecimentoTddTest {
 
         checar(encontrado == null ||
                         MainActivity.normalizarTexto(encontrado.cidade).equals(MainActivity.normalizarTexto("São Lourenço da Mata")),
-                "Compartilhamento Maps de São Lourenço da Mata não associou indevidamente ao bar homônimo de Recife",
-                "Bug reproduzido: Maps em São Lourenço da Mata abriu estabelecimento de outra cidade (" +
+                "Compartilhamento Maps de SLM não associou indevidamente ao Bar Central de Recife",
+                "Bug: Maps em SLM abriu estabelecimento de outra cidade (" +
                         (encontrado != null ? encontrado.nome + " - " + encontrado.cidade : "null") + ")");
+
+        checar(!CatalogoEstabelecimentosRepositorio.deveInventarCardapioParaLocalSemCadastro(),
+                "Local do Google Maps sem cadastro verificado não recebe cardápio sintético inventado",
+                "Bug: ainda permite inventar cardápio sintético para local sem cadastro!");
     }
 
     // TDD 6: GPS assíncrono não sobrescreve escolha manual e limparComandaAnterior é respeitado
     private static void testarProtecaoSelecaoManualContraGpsELimpezaComanda() {
         System.out.println("\n--- [TDD 6] Proteção Contra Sobrescrita por GPS e Limpeza de Comanda ---");
 
-        boolean sobrescreveAposEscolhaManual = MainActivity.deveSobrescreverSelecaoPorLocalizacao(true, false);
-        checar(!sobrescreveAposEscolhaManual,
+        checar(!MainActivity.deveSobrescreverSelecaoPorLocalizacao(true, false),
                 "GPS em segundo plano NÃO sobrescreve estabelecimento já escolhido manualmente pelo usuário",
-                "Bug reproduzido: GPS automático sobrescrevia o estabelecimento já escolhido pelo usuário");
+                "Bug: GPS automático sobrescrevia escolha manual do usuário");
 
-        boolean sobrescreveQuandoUsuarioPedeGps = MainActivity.deveSobrescreverSelecaoPorLocalizacao(true, true);
-        checar(sobrescreveQuandoUsuarioPedeGps,
-                "Quando o usuário toca explicitamente em atualizar localização (interativo=true), a seleção pode atualizar",
+        checar(MainActivity.deveSobrescreverSelecaoPorLocalizacao(true, true),
+                "Atualização interativa de GPS solicitada pelo usuário é permitida",
                 "Atualização interativa de GPS foi bloqueada indevidamente");
 
-        boolean carregaComandaAntigaQuandoLimparTrue = MainActivity.deveCarregarComandaSalvaAoSelecionar(true);
-        checar(!carregaComandaAntigaQuandoLimparTrue,
-                "Ao acessar novo estabelecimento com limparComandaAnterior=true, comanda inicia zerada sem recarregar itens antigos",
-                "Bug reproduzido: selecionarEstabelecimento ignorava limparComandaAnterior=true");
+        checar(!MainActivity.deveCarregarComandaSalvaAoSelecionar(true),
+                "Ao acessar novo estabelecimento com limparComandaAnterior=true, comanda inicia zerada",
+                "Bug: selecionarEstabelecimento ignorava limparComandaAnterior=true");
     }
 
-    // TDD 7: Versão do SQLite incrementada para forçar atualização dos cardápios únicos
+    // TDD 7: Versão do SQLite >= 6 limpa bares fictícios antigos preservando histórico
     private static void testarVersaoBancoDadosParaMigracaoDeCardapios() {
-        System.out.println("\n--- [TDD 7] Versão do Banco SQLite para Migração de Cardápios Únicos ---");
-        checar(ComandaBancoDadosHelper.VERSAO_BANCO >= 3,
-                "ComandaBancoDadosHelper.VERSAO_BANCO atualizada para " + ComandaBancoDadosHelper.VERSAO_BANCO + " (>= 3)",
-                "VERSAO_BANCO ainda está em " + ComandaBancoDadosHelper.VERSAO_BANCO + "; aparelhos existentes manteriam cardápios clonados em cache");
+        System.out.println("\n--- [TDD 7] Versão do Banco SQLite para Migração de Catálogo Real ---");
+        checar(ComandaBancoDadosHelper.VERSAO_BANCO >= 6,
+                "ComandaBancoDadosHelper.VERSAO_BANCO atualizada para " + ComandaBancoDadosHelper.VERSAO_BANCO + " (>= 6)",
+                "VERSAO_BANCO está em " + ComandaBancoDadosHelper.VERSAO_BANCO + "; celulares existentes manteriam bares antigos");
     }
 
-    // TDD 8: Auditoria completa em múltiplas cidades de todas as 5 regiões do Brasil
-    private static void testarAuditoriaMultiCidadeEmTodasRegioesDoBrasil() {
-        System.out.println("\n--- [TDD 8] Auditoria Multi-Cidade (5 Regiões do Brasil) ---");
+    // TDD 8: Auditoria completa em todas as 5 regiões do Brasil no catálogo real
+    private static void testarAuditoriaMultiRegiaoCatalogoRealNacional() {
+        System.out.println("\n--- [TDD 8] Auditoria Multi-Região no Catálogo Real Nacional ---");
+        List<MainActivity.Estabelecimento> base = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
+        String[] regioes = new String[]{"Nordeste", "Sudeste", "Sul", "Centro-Oeste", "Norte"};
 
-        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
-        MainActivity.EstadoInfo stPb = new MainActivity.EstadoInfo("Paraíba", "PB", "João Pessoa", "Nordeste", -7.1195, -34.8450);
-        MainActivity.EstadoInfo stBa = new MainActivity.EstadoInfo("Bahia", "BA", "Salvador", "Nordeste", -12.9714, -38.5086);
-        MainActivity.EstadoInfo stCe = new MainActivity.EstadoInfo("Ceará", "CE", "Fortaleza", "Nordeste", -3.7258, -38.4984);
-        MainActivity.EstadoInfo stSp = new MainActivity.EstadoInfo("São Paulo", "SP", "São Paulo", "Sudeste", -23.5558, -46.6896);
-        MainActivity.EstadoInfo stRj = new MainActivity.EstadoInfo("Rio de Janeiro", "RJ", "Rio de Janeiro", "Sudeste", -22.9711, -43.1825);
-        MainActivity.EstadoInfo stPr = new MainActivity.EstadoInfo("Paraná", "PR", "Curitiba", "Sul", -25.4284, -49.2733);
-        MainActivity.EstadoInfo stRs = new MainActivity.EstadoInfo("Rio Grande do Sul", "RS", "Porto Alegre", "Sul", -30.0392, -51.2214);
-        MainActivity.EstadoInfo stDf = new MainActivity.EstadoInfo("Distrito Federal", "DF", "Brasília", "Centro-Oeste", -15.8195, -47.9022);
-        MainActivity.EstadoInfo stPa = new MainActivity.EstadoInfo("Pará", "PA", "Belém", "Norte", -1.4485, -48.5002);
-        MainActivity.EstadoInfo stAm = new MainActivity.EstadoInfo("Amazonas", "AM", "Manaus", "Norte", -3.1190, -60.0217);
-
-        Object[][] cidades = new Object[][]{
-                {stPe, "Recife"},
-                {stPe, "Olinda"},
-                {stPe, "Caruaru"},
-                {stPe, "Camaragibe"},
-                {stPe, "Petrolina"},
-                {stPb, "João Pessoa"},
-                {stBa, "Salvador"},
-                {stCe, "Sobral"},
-                {stSp, "São Paulo"},
-                {stSp, "Campinas"},
-                {stRj, "Rio de Janeiro"},
-                {stPr, "Curitiba"},
-                {stRs, "Porto Alegre"},
-                {stDf, "Brasília"},
-                {stPa, "Belém"},
-                {stAm, "Manaus"}
-        };
-
-        for (int idx = 0; idx < cidades.length; idx++) {
-            MainActivity.EstadoInfo st = (MainActivity.EstadoInfo) cidades[idx][0];
-            String cid = (String) cidades[idx][1];
-            List<MainActivity.Estabelecimento> cat = new ArrayList<MainActivity.Estabelecimento>();
-            MainActivity.popularEcossistemaCompletoNaLista(st, cid, cat, null);
-
-            Map<String, String> assinaturas = new HashMap<String, String>();
-            int clones = 0;
-            String exemplo = "";
-            boolean todosCompletos = true;
-            for (MainActivity.Estabelecimento e : cat) {
-                if (e.cardapio.size() < 12) todosCompletos = false;
-                String ass = assinaturaTopoCardapio(e, 5);
-                if (assinaturas.containsKey(ass)) {
-                    clones++;
-                    if (exemplo.isEmpty()) exemplo = e.nome + " == " + assinaturas.get(ass);
-                } else {
-                    assinaturas.put(ass, e.nome);
+        for (String reg : regioes) {
+            int count = 0;
+            boolean todosValidos = true;
+            for (MainActivity.Estabelecimento e : base) {
+                if (reg.equalsIgnoreCase(e.regiao)) {
+                    count++;
+                    if (e.cardapio == null || e.cardapio.size() < 5) todosValidos = false;
                 }
             }
-            checar(cat.size() >= 24 && todosCompletos && clones == 0,
-                    "Cidade " + cid + "/" + st.uf + ": " + cat.size() + " locais com cardápios completos e 0 clones",
-                    "Bug em " + cid + "/" + st.uf + ": clones=" + clones + " (" + exemplo + ")");
+            checar(count >= 1 && todosValidos,
+                    "Região " + reg + ": " + count + " estabelecimento(s) real(is) com cardápio verificado",
+                    "Região " + reg + " sem estabelecimentos reais válidos!");
         }
     }
 
-    // TDD 9: Estabelecimentos dinâmicos ou importados do Maps na mesma cidade não podem clonar cardápio
-    private static void testarEstabelecimentosDinamicosEMapsNaoClonamCardapio() {
-        System.out.println("\n--- [TDD 9] Estabelecimentos Dinâmicos / Google Maps Sem Cardápio Clonado ---");
+    // TDD 9: Baixa sobreposição de pratos entre quaisquer dois estabelecimentos reais no Brasil inteiro
+    private static void testarBaixaSobreposicaoDePratosNoCatalogoReal() {
+        System.out.println("\n--- [TDD 9] Baixa Sobreposição Entre Quaisquer Dois Estabelecimentos Reais ---");
+        List<MainActivity.Estabelecimento> base = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
+        double maiorSobreposicao = 0.0;
+        String piorPar = "";
 
-        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
-        MainActivity.EstadoInfo stSp = new MainActivity.EstadoInfo("São Paulo", "SP", "São Paulo", "Sudeste", -23.5558, -46.6896);
-        MainActivity.EstadoInfo stRs = new MainActivity.EstadoInfo("Rio Grande do Sul", "RS", "Porto Alegre", "Sul", -30.0392, -51.2214);
+        for (int i = 0; i < base.size(); i++) {
+            for (int j = i + 1; j < base.size(); j++) {
+                double taxa = calcularTaxaSobreposicaoPratos(base.get(i), base.get(j));
+                if (taxa > maiorSobreposicao) {
+                    maiorSobreposicao = taxa;
+                    piorPar = base.get(i).nome + " vs " + base.get(j).nome;
+                }
+            }
+        }
 
-        MainActivity.Estabelecimento barRecife1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_rec_1", "Bar do Zé", "Bares, Botecos e Petiscarias", stPe, "Recife", "Centro", -8.06, -34.87, 58, "Baixo");
-        MainActivity.Estabelecimento barRecife2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_rec_2", "Bar da Praça Antiga", "Bares, Botecos e Petiscarias", stPe, "Recife", "Santo Antônio", -8.06, -34.88, 60, "Baixo");
-
-        checar(!assinaturaTopoCardapio(barRecife1, 5).equals(assinaturaTopoCardapio(barRecife2, 5)),
-                "Recife (Maps): 'Bar do Zé' e 'Bar da Praça Antiga' têm cardápios distintos no topo",
-                "Bug em Recife: dois bares importados do Maps receberam o mesmo cardápio clonado!");
-
-        MainActivity.Estabelecimento pizCaruaru1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_car_1", "Pizzaria Bella Massa", "Pizzarias, Hamburguerias e Lanchonetes", stPe, "Caruaru", "Centro", -8.28, -35.97, 55, "Baixo");
-        MainActivity.Estabelecimento pizCaruaru2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_car_2", "Pizzaria da Serra", "Pizzarias, Hamburguerias e Lanchonetes", stPe, "Caruaru", "Maurício de Nassau", -8.29, -35.98, 56, "Baixo");
-
-        checar(!assinaturaTopoCardapio(pizCaruaru1, 5).equals(assinaturaTopoCardapio(pizCaruaru2, 5)),
-                "Caruaru (Maps): 'Pizzaria Bella Massa' e 'Pizzaria da Serra' têm cardápios distintos no topo",
-                "Bug em Caruaru: duas pizzarias importadas do Maps receberam o mesmo cardápio clonado!");
-
-        MainActivity.Estabelecimento padCampinas1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_cam_1", "Padaria Estrela", "Padarias, Cafeterias e Confeitarias", stSp, "Campinas", "Cambuí", -22.90, -47.06, 50, "Silencioso");
-        MainActivity.Estabelecimento padCampinas2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_cam_2", "Padaria Central", "Padarias, Cafeterias e Confeitarias", stSp, "Campinas", "Centro", -22.91, -47.05, 52, "Silencioso");
-
-        checar(!assinaturaTopoCardapio(padCampinas1, 5).equals(assinaturaTopoCardapio(padCampinas2, 5)),
-                "Campinas (Maps): 'Padaria Estrela' e 'Padaria Central' têm cardápios distintos no topo",
-                "Bug em Campinas: duas padarias importadas do Maps receberam o mesmo cardápio clonado!");
-
-        MainActivity.Estabelecimento churPoa1 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_poa_1", "Churrascaria Pampa", "Churrascarias, Espetinhos e Peixarias", stRs, "Porto Alegre", "Centro", -30.03, -51.22, 60, "Baixo");
-        MainActivity.Estabelecimento churPoa2 = MainActivity.criarEstabelecimentoPorCategoriaEGeo(
-                "maps_poa_2", "Churrascaria Sul", "Churrascarias, Espetinhos e Peixarias", stRs, "Porto Alegre", "Moinhos", -30.02, -51.20, 62, "Baixo");
-
-        checar(!assinaturaTopoCardapio(churPoa1, 5).equals(assinaturaTopoCardapio(churPoa2, 5)),
-                "Porto Alegre (Maps): 'Churrascaria Pampa' e 'Churrascaria Sul' têm cardápios distintos no topo",
-                "Bug em Porto Alegre: duas churrascarias importadas do Maps receberam o mesmo cardápio clonado!");
-    }
-
-    // TDD 10: Mesmo perfil em cidades diferentes (Recife vs Caruaru vs São Lourenço da Mata) tem identidade própria
-    private static void testarTrocaEntreCidadesMantemCardapioDistintoEComandaZerada() {
-        System.out.println("\n--- [TDD 10] Identidade de Cardápio Entre Cidades Diferentes ---");
-
-        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
-        List<MainActivity.Estabelecimento> catRecife = new ArrayList<MainActivity.Estabelecimento>();
-        List<MainActivity.Estabelecimento> catCaruaru = new ArrayList<MainActivity.Estabelecimento>();
-        List<MainActivity.Estabelecimento> catSlm = new ArrayList<MainActivity.Estabelecimento>();
-
-        MainActivity.popularEcossistemaCompletoNaLista(stPe, "Recife", catRecife, null);
-        MainActivity.popularEcossistemaCompletoNaLista(stPe, "Caruaru", catCaruaru, null);
-        MainActivity.popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catSlm, null);
-
-        MainActivity.Estabelecimento botecoRecife = catRecife.get(0);
-        MainActivity.Estabelecimento botecoCaruaru = catCaruaru.get(0);
-        MainActivity.Estabelecimento botecoSlm = catSlm.get(0);
-
-        String assRec = assinaturaTopoCardapio(botecoRecife, 5);
-        String assCar = assinaturaTopoCardapio(botecoCaruaru, 5);
-        String assSlm = assinaturaTopoCardapio(botecoSlm, 5);
-
-        checar(!assRec.equals(assSlm) && !assRec.equals(assCar) && !assCar.equals(assSlm),
-                "Trocar entre Recife, Caruaru e São Lourenço da Mata apresenta identidade própria no cardápio de cada cidade",
-                "Bug entre cidades: estabelecimentos de Recife, Caruaru e São Lourenço da Mata exibiram o mesmo cardápio idêntico!");
+        checar(maiorSobreposicao <= 0.25,
+                String.format("Catálogo Real Nacional (%d locais): maior sobreposição entre quaisquer 2 locais = %.0f%% (<= 25%%)",
+                        base.size(), maiorSobreposicao * 100.0),
+                String.format("Sobreposição alta no Catálogo Real: %.0f%%! Pior par: %s",
+                        maiorSobreposicao * 100.0, piorPar));
     }
 }

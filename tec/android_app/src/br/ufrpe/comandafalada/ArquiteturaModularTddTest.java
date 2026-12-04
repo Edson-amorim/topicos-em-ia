@@ -173,21 +173,21 @@ public class ArquiteturaModularTddTest {
         boolean todosCardapioCompleto = true;
         if (base != null) {
             for (MainActivity.Estabelecimento e : base) {
-                if (e.cardapio == null || e.cardapio.size() < 12) {
+                if (e.cardapio == null || e.cardapio.size() < 5) {
                     todosCardapioCompleto = false;
                 }
             }
         }
         checar(todosCardapioCompleto,
-                "100% dos estabelecimentos base carregados pelo repositório possuem >= 12 itens no cardápio",
-                "Estabelecimentos base com cardápio incompleto no repositório!");
+                "100% dos estabelecimentos reais carregados pelo repositório possuem cardápio real verificado (>= 5 itens)",
+                "Estabelecimentos reais com cardápio incompleto no repositório!");
 
         List<MainActivity.Estabelecimento> listaSlm = new ArrayList<MainActivity.Estabelecimento>();
-        MainActivity.EstadoInfo pe = new MainActivity.EstadoInfo("Nordeste", "Pernambuco", "PE", "Recife", -8.0476, -34.8770);
+        MainActivity.EstadoInfo pe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0476, -34.8770);
         CatalogoEstabelecimentosRepositorio.popularEcossistemaCompletoNaLista(pe, "São Lourenço da Mata", listaSlm, null);
-        checar(listaSlm.size() >= 24,
-                "CatalogoEstabelecimentosRepositorio gera ecossistema completo multi-cidade (" + listaSlm.size() + " locais)",
-                "Falha na geração do ecossistema pelo repositório!");
+        checar(listaSlm.isEmpty(),
+                "CatalogoEstabelecimentosRepositorio respeita política anti-fictícios (não fabrica bares falsos)",
+                "Falha: popularEcossistemaCompletoNaLista ainda fabricou " + listaSlm.size() + " locais fictícios!");
     }
 
     private static void testarReducaoTamanhoMainActivity() {

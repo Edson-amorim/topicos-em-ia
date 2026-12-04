@@ -27,6 +27,10 @@ public class ProcessadorComandosVoz {
         TAXA_DEZ_POR_CENTO_PERGUNTAR,
         ALTERAR_TETO_GASTOS,
         PAGAR_PIX,
+        LER_QR_CODE_PIX,
+        CONFERIR_PIX_COLADO,
+        DIVIDIR_CONTA,
+        INFORMAR_CHAVE_PIX,
         ABRIR_BANCO,
         ABRIR_CARDAPIO_COMPLETO,
         ABRIR_ROTA_MAPS,
@@ -40,6 +44,7 @@ public class ProcessadorComandosVoz {
         FILTRAR_SOM_ANIMADO,
         FILTRAR_SOM_TODOS,
         LISTAR_ESTABELECIMENTOS_LUNA,
+        VOLTAR_TELA_INICIAL,
         AJUDA_VOZ,
         COMANDO_NAO_RECONHECIDO
     }
@@ -61,6 +66,7 @@ public class ProcessadorComandosVoz {
         public final String parametroTexto;
         public final String mensagemVisual;
         public final String mensagemTalkBack;
+        public final int quantidade;
 
         public ResultadoComando(
                 TipoAcao acao,
@@ -70,12 +76,25 @@ public class ProcessadorComandosVoz {
                 String mensagemVisual,
                 String mensagemTalkBack
         ) {
+            this(acao, fraseOriginal, itensModificados, parametroTexto, mensagemVisual, mensagemTalkBack, 1);
+        }
+
+        public ResultadoComando(
+                TipoAcao acao,
+                String fraseOriginal,
+                List<ItemQtd> itensModificados,
+                String parametroTexto,
+                String mensagemVisual,
+                String mensagemTalkBack,
+                int quantidade
+        ) {
             this.acao = acao;
             this.fraseOriginal = fraseOriginal;
             this.itensModificados = itensModificados != null ? itensModificados : Collections.<ItemQtd>emptyList();
             this.parametroTexto = parametroTexto != null ? parametroTexto : "";
             this.mensagemVisual = mensagemVisual != null ? mensagemVisual : "";
             this.mensagemTalkBack = mensagemTalkBack != null ? mensagemTalkBack : "";
+            this.quantidade = Math.max(1, quantidade);
         }
     }
 
@@ -486,6 +505,26 @@ public class ProcessadorComandosVoz {
             );
         }
 
+        // 1B. FECHAR SEÇÃO / VOLTAR PARA A TELA INICIAL (antes de abrir cardápio; preserva "fechar a conta" como PAGAR_PIX)
+        if (!normEspaco.contains(" conta ") && (
+            norm.equals("fechar") || norm.equals("voltar") || norm.equals("inicio") ||
+            normEspaco.contains(" tela inicial ") || normEspaco.contains(" voltar ao inicio ") ||
+            normEspaco.contains(" voltar para o inicio ") || normEspaco.contains(" voltar pro inicio ") ||
+            normEspaco.contains(" ir para o inicio ") || normEspaco.contains(" voltar ao topo ") ||
+            normEspaco.contains(" fechar cardapio ") || normEspaco.contains(" fechar comanda ") ||
+            normEspaco.contains(" fechar pagamento ") || normEspaco.contains(" fechar secao ") ||
+            normEspaco.contains(" fechar tela ") || normEspaco.contains(" fechar e voltar ")
+        )) {
+            return new ResultadoComando(
+                    TipoAcao.VOLTAR_TELA_INICIAL,
+                    original,
+                    null,
+                    "",
+                    "Voltando para a tela inicial do Comanda Falada...",
+                    "Voltando para a tela inicial do Comanda Falada."
+            );
+        }
+
         // 2. ABRIR CARDÁPIO COMPLETO / LER CARDÁPIO / OPÇÕES DO CARDÁPIO
         if (ehIntencaoCardapio(normEspaco, norm)) {
             return new ResultadoComando(
@@ -624,6 +663,72 @@ public class ProcessadorComandosVoz {
                     "",
                     "🎯 Alternando teto de gastos da comanda...",
                     "Alternando limite de teto de gastos da comanda."
+            );
+        }
+
+        // 6.2 LER QR CODE PIX COM CÂMERA ACESSÍVEL
+        if (normEspaco.contains(" qr code ") || normEspaco.contains(" qrcode ") ||
+            normEspaco.contains(" qrcood ") || normEspaco.contains(" codigo qr ") ||
+            normEspaco.contains(" ler qr ") || normEspaco.contains(" escanear qr ") ||
+            normEspaco.contains(" escanear pix ") || normEspaco.contains(" escanear codigo ") ||
+            normEspaco.contains(" ler codigo pix ") || normEspaco.contains(" camera pix ")) {
+            return new ResultadoComando(
+                    TipoAcao.LER_QR_CODE_PIX,
+                    original,
+                    null,
+                    "",
+                    "Abrindo leitor acessível de QR Code Pix pela câmera...",
+                    "Abrindo leitor acessível de QR Code Pix pela câmera."
+            );
+        }
+
+        // 6.3 CONFERIR PIX COPIA E COLA DA ÁREA DE TRANSFERÊNCIA
+        if (normEspaco.contains(" pix colado ") || normEspaco.contains(" colar pix ") ||
+            normEspaco.contains(" conferir pix ") || normEspaco.contains(" validar pix ") ||
+            normEspaco.contains(" auditar pix ") || normEspaco.contains(" verificar pix ") ||
+            normEspaco.contains(" copia e cola ")) {
+            return new ResultadoComando(
+                    TipoAcao.CONFERIR_PIX_COLADO,
+                    original,
+                    null,
+                    "",
+                    "Conferindo código Pix Copia e Cola da área de transferência...",
+                    "Conferindo código Pix da área de transferência contra a sua comanda."
+            );
+        }
+
+        // 6.4 INFORMAR OU CADASTRAR CHAVE PIX REAL DO ESTABELECIMENTO
+        if (normEspaco.contains(" informar chave ") || normEspaco.contains(" cadastrar chave ") ||
+            normEspaco.contains(" digitar chave ") || normEspaco.contains(" salvar chave ") ||
+            normEspaco.contains(" chave pix ") || normEspaco.contains(" chave do pix ") ||
+            normEspaco.contains(" colocar chave ")) {
+            return new ResultadoComando(
+                    TipoAcao.INFORMAR_CHAVE_PIX,
+                    original,
+                    null,
+                    "",
+                    "Abrindo formulário para informar a chave Pix real do estabelecimento...",
+                    "Abrindo tela para informar a chave Pix oficial do estabelecimento."
+            );
+        }
+
+        // 6.5 DIVIDIR A CONTA POR NÚMERO DE PESSOAS
+        if (normEspaco.contains(" dividir ") || normEspaco.contains(" rachar ") ||
+            normEspaco.contains(" racha ") || normEspaco.contains(" divisao da conta ") ||
+            normEspaco.contains(" conta individual ")) {
+            int qtdPessoas = AssistentePagamentoPixIA.extrairNumeroPessoasDivisao(original);
+            int qtdFinal = qtdPessoas > 0 ? qtdPessoas : 2;
+            String msgDiv = qtdFinal == 1
+                    ? "Voltando para conta individual."
+                    : ("Dividindo a conta para " + qtdFinal + " pessoas.");
+            return new ResultadoComando(
+                    TipoAcao.DIVIDIR_CONTA,
+                    original,
+                    null,
+                    "",
+                    msgDiv,
+                    msgDiv,
+                    qtdFinal
             );
         }
 

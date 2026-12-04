@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
     private static final int REQ_VOZ_PERGUNTAR_TAXA_DEZ = 107;
     private static final int REQ_VOZ_ESCOLHER_BANCO = 108;
     private static final int REQ_VOZ_CONFIRMAR_ULTIMO_BAR = 109;
+    private static final int REQ_LER_QR_CODE_PIX = 115;
     private static final int REQ_PERMISSAO_LOCALIZACAO = 1010;
 
     // Coordenadas de referência (Marco Zero / Recife Antigo)
@@ -119,7 +120,7 @@ public class MainActivity extends Activity {
         public final String uf;
         public final String cidade;
         public final String bairro;
-        public final String chavePix;
+        public String chavePix;
         public final double latitude;
         public final double longitude;
         public final int decibeisMedio;
@@ -250,6 +251,7 @@ public class MainActivity extends Activity {
 
     private boolean atualizandoSwitchTaxaInternamente = false;
     private boolean preparoLiberadoViaGps = false;
+    private int numeroPessoasDivisao = 1;
 
     private AccessibilityManager accessibilityManager;
     private boolean avisoGoogleMapsExibidoNaSessao = false;
@@ -552,6 +554,7 @@ public class MainActivity extends Activity {
                 acaoPagarComandaNosBancos();
             }
         });
+        DialogosPagamentoPixHelper.vincularBotoesAssistenciaPagamento(this, criarCallbackPagamentoPix());
 
         btnCaso1.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -643,6 +646,10 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        NavegacaoAcessivelHelper.vincularBotoesFecharParaInicio(this, new Runnable() {
+            @Override
+            public void run() { voltarParaTelaInicial(); }
+        });
 
         // Ação de pesquisa direta pelo teclado virtual (imeOptions="actionSearch")
         if (etBuscaQualquerBar != null) {
@@ -1582,6 +1589,10 @@ public class MainActivity extends Activity {
             return false;
         }
 
+        if (Intent.ACTION_SEND.equals(action) && AssistentePagamentoPixIA.pareceCodigoPixEmv(text)) {
+            processarQrCodePixRecebido(text);
+            return true;
+        }
         processarCompartilhamentoGoogleMaps(subject, text, dataUri);
         return true;
     }
@@ -1636,45 +1647,12 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // 2. Estabelecimento não existe no catálogo: traz o cardápio do bar compartilhado!
-        EstadoInfo st = buscarEstadoPorUf(dados.uf);
-        if (st == null) st = encontrarEstadoPorCidade(dados.cidade);
-        if (st == null) st = buscarEstadoPorUf("PE");
-        if (st == null) st = ESTADOS_BRASIL[0];
-
-        String cidadeFinal = !dados.cidade.isEmpty() ? dados.cidade : st.capital;
-        String categoria = detectarCategoriaNoTexto(dados.nomeBar);
-        String idGerado = "maps_" + Math.abs((dados.nomeBar + "_" + cidadeFinal + "_" + st.uf).hashCode());
-
-        Estabelecimento novoBar = criarEstabelecimentoPorCategoria(idGerado, dados.nomeBar, categoria, st, cidadeFinal);
-        if (novoBar == null || novoBar.cardapio == null || novoBar.cardapio.isEmpty()) {
-            String aviso = "O estabelecimento " + dados.nomeBar + " não possui cardápio cadastrado na Comanda Falada.";
-            atualizarPainelEFalar("❌ " + aviso, aviso);
-            return;
-        }
-
-        catalogoEstabelecimentos.add(0, novoBar);
-        if (bancoDados != null) {
-            bancoDados.salvarOuAtualizarEstabelecimento(novoBar);
-        }
-
-        regiaoFiltroAtual = novoBar.regiao;
-        ufFiltroAtual = novoBar.uf;
-        cidadeFiltroAtual = novoBar.cidade;
-        categoriaFiltroAtual = "Todas as Categorias (Para Comer e Consumir)";
-        filtroAcusticoAtual = ModoFiltroAcustico.TODOS;
-        termoBuscaAtual = "";
-        atualizarRotulosFiltros();
-        selecionarEstabelecimento(novoBar, true, false);
-        if (etBuscaQualquerBar != null) etBuscaQualquerBar.setText(novoBar.nome);
-
-        String avisoMaps = "📍 Recebido do Google Maps: cardápio completo de " + novoBar.nome +
-                " (" + novoBar.cidade + "/" + novoBar.uf + ") com " +
-                novoBar.cardapio.size() + " itens carregado com sucesso! " +
-                "Escolha os itens para a IA somar na comanda.";
-        atualizarPainelEFalar(avisoMaps, avisoMaps);
-        rolarParaCardapioEAbrirJanelaCompleta();
-    }
+        // 2. Política de veracidade absoluta: não inventar estabelecimento nem cardápio fictício
+        String localInfo = dados.nomeBar + (!dados.cidade.isEmpty() ? (" (" + dados.cidade + (!dados.uf.isEmpty() ? "/" + dados.uf : "") + ")") : "");
+        String avisoSemCadastro = "O estabelecimento " + localInfo +
+                " ainda não possui cardápio real verificado cadastrado na Comanda Falada. " +
+                "Para não exibir informações falsas, nenhum cardápio fictício foi gerado.";
+        atualizarPainelEFalar(avisoSemCadastro, avisoSemCadastro);    }
 
     private String extrairNomeBarDeTextoDoMaps(String bruto) {
         if (bruto == null || bruto.trim().isEmpty()) return "";
@@ -1945,53 +1923,12 @@ public class MainActivity extends Activity {
         CatalogoEstabelecimentosRepositorio.popularEcossistemaCompletoNaLista(st, cidade, catalogo, banco);
     }
     private void garantirBarComCardapioNaCidade(EstadoInfo st, String cidade) {
-        if (st == null || cidade == null || cidade.trim().isEmpty()) return;
-        garantirEcossistemaCompletoDeBaresNaCidade(st, cidade);
-        String catAlvo = categoriaFiltroAtual.startsWith("Todas as Categorias")
-                ? "Restaurantes, Bistrôs e Self-Service"
-                : categoriaFiltroAtual;
-        garantirEstabelecimentoNaCidadeECategoria(st, cidade, catAlvo);
+        // Política de veracidade absoluta: não inventa estabelecimentos fictícios para cidades sem cadastro verificado.
     }
 
     private void garantirEstabelecimentoNaCidadeECategoria(EstadoInfo st, String cidade, String categoria) {
-        if (st == null || cidade == null || cidade.trim().isEmpty()) return;
-        for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
-            Estabelecimento est = catalogoEstabelecimentos.get(i);
-            if (est.uf.equalsIgnoreCase(st.uf) && est.cidade.equalsIgnoreCase(cidade) && pertenceACategoria(est, categoria)) {
-                return;
-            }
-        }
-        String prefixoNome;
-        String cNorm = normalizarTexto(categoria);
-        if (cNorm.contains("padarias")) {
-            prefixoNome = "Padaria & Café Central de " + cidade;
-        } else if (cNorm.contains("pizzarias")) {
-            prefixoNome = "Pizzaria & Hamburgueria Artesanal de " + cidade;
-        } else if (cNorm.contains("churrascarias")) {
-            prefixoNome = "Churrascaria & Peixaria Brasa de " + cidade;
-        } else if (cNorm.contains("sorveterias")) {
-            prefixoNome = "Tapiocaria, Açaí & Sorveteria de " + cidade;
-        } else if (cNorm.contains("mercados")) {
-            prefixoNome = "Mercado Gastronômico & Bistrô de " + cidade;
-        } else if (cNorm.contains("bares")) {
-            prefixoNome = "Bar & Petiscaria Estação de " + cidade;
-        } else {
-            prefixoNome = "Restaurante & Cozinha Regional de " + cidade;
-        }
-
-        Estabelecimento novo = criarEstabelecimentoPorCategoria(
-                "loc_" + Math.abs((cidade + "_" + st.uf + "_" + categoria).hashCode()),
-                prefixoNome,
-                categoria,
-                st,
-                cidade
-        );
-        catalogoEstabelecimentos.add(0, novo);
-        if (bancoDados != null) {
-            bancoDados.salvarOuAtualizarEstabelecimento(novo);
-        }
+        // Política de veracidade absoluta: não fabrica nomes fictícios por cidade/categoria.
     }
-
     private Estabelecimento criarEstabelecimentoPorCategoria(String idPrefix, String nomeLocal, String categoria, EstadoInfo st, String cidade) {
         EngineIALocalizacao.CidadeCentroid cc = EngineIALocalizacao.buscarCentroidCidade(cidade, st.uf);
         double lat = (cc != null) ? cc.latitude : st.lat;
@@ -2192,7 +2129,7 @@ public class MainActivity extends Activity {
 
         if (visiveis.isEmpty()) {
             TextView tvVazio = new TextView(this);
-            tvVazio.setText("Nenhum bar encontrado com esse filtro. Digite qualquer nome de bar na caixa acima e toque em 'Localizar Bar / Cardápio'!");
+            tvVazio.setText("Nenhum estabelecimento real com cardápio verificado encontrado para este filtro. Para evitar informações falsas, exibimos apenas locais reais verificados. Limpe os filtros ou toque em Explorar no Google Maps.");
             tvVazio.setTextColor(Color.parseColor("#FCA5A5"));
             tvVazio.setTextSize(14f);
             tvVazio.setPadding(12, 12, 12, 12);
@@ -2678,6 +2615,7 @@ public class MainActivity extends Activity {
         if (totalUnidades == 0) {
             ultimoPayloadPix = "";
             preparoLiberadoViaGps = false;
+            numeroPessoasDivisao = 1;
             sb.append("Nenhum item selecionado ainda.\n");
             sb.append("Escolha pratos ou bebidas no cardápio acima ou fale seu pedido por voz.");
             tvResumoComanda.setText(sb.toString());
@@ -2690,13 +2628,15 @@ public class MainActivity extends Activity {
 
         boolean dentroDoTeto = ultimoTotalCentavos <= tetoGastosCentavos;
         senhaEntregaAtual = String.format(Locale.US, "%04d", 1000 + Math.abs((estabelecimentoSelecionado.id.hashCode() + ultimoTotalCentavos) % 9000));
-        ultimoPayloadPix = gerarPayloadPix(
+        int valorEfetivoCentavos = DialogosPagamentoPixHelper.obterValorEfetivoCentavos(ultimoTotalCentavos, numeroPessoasDivisao);
+        boolean possuiPixOficial = estabelecimentoSelecionado.chavePix != null && !estabelecimentoSelecionado.chavePix.trim().isEmpty();
+        ultimoPayloadPix = possuiPixOficial ? gerarPayloadPix(
                 estabelecimentoSelecionado.chavePix,
                 estabelecimentoSelecionado.nome,
                 estabelecimentoSelecionado.cidade,
-                ultimoTotalCentavos / 100.0,
+                valorEfetivoCentavos / 100.0,
                 "PED" + senhaEntregaAtual
-        );
+        ) : "";
 
         sb.append("----------------------------------------\n");
         sb.append("Subtotal dos Itens: ").append(formatarMoedaCentavos(ultimoSubtotalCentavos)).append("\n");
@@ -2706,11 +2646,18 @@ public class MainActivity extends Activity {
                         : "R$ 0,00 (Não incluída)"
         ).append("\n");
         sb.append("SOMA TOTAL DA COMANDA: ").append(formatarMoedaCentavos(ultimoTotalCentavos)).append("\n");
+        if (numeroPessoasDivisao > 1) {
+            sb.append(AssistentePagamentoPixIA.calcularDivisaoComanda(ultimoTotalCentavos, numeroPessoasDivisao).resumoAcessivel).append("\n");
+        }
         sb.append("Teto de Gastos (").append(formatarMoedaCentavos(tetoGastosCentavos)).append("): ")
                 .append(dentroDoTeto ? "Dentro do limite" : "ATENÇÃO: ULTRAPASSOU O TETO!").append("\n");
         sb.append("Senha Curta de Entrega: ").append(senhaEntregaAtual).append("\n");
         sb.append("Banco SQLite: Comanda salva automaticamente no celular\n");
-        sb.append("Pix Copia e Cola (BR Code):\n").append(ultimoPayloadPix);
+        if (possuiPixOficial) {
+            sb.append("Pix Copia e Cola (BR Code):\n").append(ultimoPayloadPix);
+        } else {
+            sb.append("Chave Pix oficial: ainda não cadastrada para este estabelecimento. Use Ler QR Code Pix ou Informar Chave Pix Real.");
+        }
 
         tvResumoComanda.setText(sb.toString());
         tvResumoComanda.setContentDescription(
@@ -2720,7 +2667,7 @@ public class MainActivity extends Activity {
                         ". Soma total: " + formatarMoedaCentavos(ultimoTotalCentavos) +
                         ". Senha de entrega: " + senhaEntregaAtual + "."
         );
-        btnPagarBanco.setText("Pagar " + formatarMoedaCentavos(ultimoTotalCentavos) + " no App do Banco");
+        btnPagarBanco.setText(DialogosPagamentoPixHelper.formatarRotuloBotaoPagar(ultimoTotalCentavos, numeroPessoasDivisao));
         atualizarBarraInferiorFixa(totalUnidades, ultimoTotalCentavos);
         atualizarCartaoChegadaGpsSenha(totalUnidades);
     }
@@ -2943,54 +2890,12 @@ public class MainActivity extends Activity {
     }
 
     private void renderizarBancosInstaladosComLista(List<BancoAppInfo> bancos) {
-        if (containerBancosInstalados == null) return;
-        containerBancosInstalados.removeAllViews();
-
-        if (bancos == null || bancos.isEmpty()) {
-            TextView tvInfo = new TextView(this);
-            tvInfo.setText("Ao tocar no botão verde acima, o código Pix Copia e Cola será copiado automaticamente e o seletor de aplicativos de bancos do seu celular será aberto.");
-            tvInfo.setTextColor(Color.parseColor("#CBD5E1"));
-            tvInfo.setTextSize(13f);
-            containerBancosInstalados.addView(tvInfo);
-            return;
-        }
-
-        TextView tvSub = new TextView(this);
-        tvSub.setText("Bancos detectados no seu celular (toque para copiar Pix e abrir direto):");
-        tvSub.setTextColor(Color.parseColor("#86EFAC"));
-        tvSub.setTextSize(14f);
-        tvSub.setPadding(0, 4, 0, 8);
-        containerBancosInstalados.addView(tvSub);
-
-        for (int i = 0; i < bancos.size(); i++) {
-            final BancoAppInfo banco = bancos.get(i);
-            Button btnBanco = new Button(this);
-            btnBanco.setAllCaps(false);
-            btnBanco.setText("Pagar com " + banco.nomeBanco + " (Copiar Pix e Abrir)");
-            btnBanco.setTextSize(14f);
-            btnBanco.setTextColor(Color.WHITE);
-            btnBanco.setPadding(24, 18, 24, 18);
-            btnBanco.setMinHeight(dpParaPx(52));
-            aplicarEstiloCartaoBotao(btnBanco, "#166534", "#4ADE80", 12f);
-            btnBanco.setContentDescription(
-                    "Pagar com o aplicativo " + banco.nomeBanco + " instalado no seu celular. Copia o código Pix automaticamente e abre o banco."
-            );
-
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            lp.setMargins(0, 0, 0, 10);
-            btnBanco.setLayoutParams(lp);
-
-            btnBanco.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    copiarPixEAbrirBancoEspecifico(banco);
-                }
-            });
-            containerBancosInstalados.addView(btnBanco);
-        }
+        DialogosPagamentoPixHelper.renderizarBancosInstalados(this, containerBancosInstalados, bancos, new DialogosPagamentoPixHelper.CallbackBancoSelecionado() {
+            @Override
+            public void onBancoSelecionado(BancoAppInfo banco) {
+                copiarPixEAbrirBancoEspecifico(banco);
+            }
+        });
     }
 
     private void copiarPixParaAreaDeTransferencia() {
@@ -3041,6 +2946,74 @@ public class MainActivity extends Activity {
 
     private void prosseguirPagamentoNosBancos() {
         prosseguirPagamentoNosBancosConversacional();
+    }
+
+    private DialogosPagamentoPixHelper.CallbackPagamento criarCallbackPagamentoPix() {
+        return new DialogosPagamentoPixHelper.CallbackPagamento() {
+            @Override public void onAbrirLeitorQrCode() { abrirLeitorQrCodePix(); }
+            @Override public void onConferirPixColado() { conferirPixDaAreaDeTransferencia(); }
+            @Override public void onAbrirInformarChave() { abrirDialogoInformarChavePix(); }
+            @Override public void onAbrirDividirConta() { abrirDialogoDividirConta(); }
+            @Override public void onAnunciarPainel(String mensagem) { atualizarPainelEFalar(mensagem, mensagem); }
+            @Override public void onDivisaoContaDefinida(int numeroPessoas) { definirDivisaoConta(numeroPessoas); }
+            @Override public void onChavePixInformada(String chaveNorm, String tipo, boolean salvar) { aplicarChavePixReal(chaveNorm, tipo, salvar); }
+            @Override public void onSalvarChavePixExtraidaDoQr(String chavePix, String rec) { aplicarChavePixReal(chavePix, "QR Code", true); }
+            @Override public void onConfirmarPagarComPayload(String payloadPronto, int valorCentavos) {
+                if (payloadPronto != null && !payloadPronto.trim().isEmpty()) { ultimoPayloadPix = payloadPronto.trim(); }
+                prosseguirPagamentoNosBancosConversacional();
+            }
+        };
+    }
+
+    private void abrirLeitorQrCodePix() {
+        sessaoConversacionalLunaAtiva = false;
+        Intent it = new Intent(this, LeitorQrPixActivity.class);
+        it.putExtra(LeitorQrPixActivity.EXTRA_VALOR_COMANDA_CENTAVOS, DialogosPagamentoPixHelper.obterValorEfetivoCentavos(ultimoTotalCentavos, numeroPessoasDivisao));
+        startActivityForResult(it, REQ_LER_QR_CODE_PIX);
+    }
+
+    private void conferirPixDaAreaDeTransferencia() {
+        sessaoConversacionalLunaAtiva = false;
+        boolean temChave = estabelecimentoSelecionado != null && estabelecimentoSelecionado.chavePix != null && !estabelecimentoSelecionado.chavePix.trim().isEmpty();
+        AlertDialog.Builder dlg = DialogosPagamentoPixHelper.analisarAreaDeTransferenciaPix(this, DialogosPagamentoPixHelper.obterValorEfetivoCentavos(ultimoTotalCentavos, numeroPessoasDivisao), obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado), temChave, criarCallbackPagamentoPix());
+        if (dlg != null) exibirDialogoSeguro(dlg);
+    }
+
+    private void abrirDialogoInformarChavePix() {
+        sessaoConversacionalLunaAtiva = false;
+        String atual = estabelecimentoSelecionado != null ? estabelecimentoSelecionado.chavePix : "";
+        exibirDialogoSeguro(DialogosPagamentoPixHelper.criarDialogoInformarChavePix(this, obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado), atual, criarCallbackPagamentoPix()));
+    }
+
+    private void abrirDialogoDividirConta() {
+        sessaoConversacionalLunaAtiva = false;
+        exibirDialogoSeguro(DialogosPagamentoPixHelper.criarDialogoDividirConta(this, ultimoTotalCentavos, numeroPessoasDivisao, criarCallbackPagamentoPix()));
+    }
+
+    private void aplicarChavePixReal(String chaveNormalizada, String tipo, boolean salvarNoBar) {
+        if (estabelecimentoSelecionado == null) return;
+        estabelecimentoSelecionado.chavePix = chaveNormalizada;
+        if (salvarNoBar && bancoDados != null) bancoDados.salvarOuAtualizarEstabelecimento(estabelecimentoSelecionado);
+        recalcularComanda();
+        String msg = "Chave Pix (" + tipo + ") registrada para " + estabelecimentoSelecionado.nome + ". Código Pix atualizado e pronto para pagar.";
+        atualizarPainelEFalar(msg, msg);
+    }
+
+    private void definirDivisaoConta(int pessoas) {
+        numeroPessoasDivisao = Math.max(1, Math.min(50, pessoas));
+        recalcularComanda();
+        String msg = AssistentePagamentoPixIA.calcularDivisaoComanda(ultimoTotalCentavos, numeroPessoasDivisao).resumoAcessivel;
+        atualizarPainelEFalar(msg, msg);
+    }
+
+    private void processarQrCodePixRecebido(String textoQr) {
+        if (textoQr == null || textoQr.trim().isEmpty()) return;
+        int valorRef = DialogosPagamentoPixHelper.obterValorEfetivoCentavos(ultimoTotalCentavos, numeroPessoasDivisao);
+        AssistentePagamentoPixIA.ResultadoAuditoriaQr res = AssistentePagamentoPixIA.auditarQrCodeContraComanda(textoQr, valorRef, obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado));
+        if (res.podeAbrirBancoDireto && !res.payloadPixPronto.isEmpty()) ultimoPayloadPix = res.payloadPixPronto;
+        atualizarPainelEFalar(res.mensagemAcessivel, res.mensagemAcessivel);
+        boolean temChave = estabelecimentoSelecionado != null && estabelecimentoSelecionado.chavePix != null && !estabelecimentoSelecionado.chavePix.trim().isEmpty();
+        exibirDialogoSeguro(DialogosPagamentoPixHelper.criarDialogoAuditoriaQr(this, res, temChave, criarCallbackPagamentoPix()));
     }
 
     // --- RECONHECIMENTO DE VOZ, LUNA E PROCESSAMENTO NLP DA IA ---
@@ -3496,8 +3469,14 @@ public class MainActivity extends Activity {
      */
     private void prosseguirPagamentoNosBancosConversacional() {
         salvarComandaAtualNoHistoricoSQLite();
+        final int valorPagarCentavos = DialogosPagamentoPixHelper.obterValorEfetivoCentavos(ultimoTotalCentavos, numeroPessoasDivisao);
+        final String valorFmt = formatarMoedaCentavos(valorPagarCentavos);
+        if (ultimoPayloadPix == null || ultimoPayloadPix.trim().isEmpty()) {
+            String avisoSemPix = "Comanda salva no histórico (" + valorFmt + "). Este estabelecimento ainda não possui chave Pix oficial cadastrada. Toque em Ler QR Code Pix, Conferir Pix Colado ou Informar Chave Pix Real.";
+            atualizarPainelEFalar(avisoSemPix, avisoSemPix);
+            return;
+        }
         copiarPixParaAreaDeTransferencia();
-        final String valorFmt = formatarMoedaCentavos(ultimoTotalCentavos);
         final List<BancoAppInfo> bancosInstalados = detectarBancosInstaladosNoCelular();
 
         if (!bancosInstalados.isEmpty()) {
@@ -3898,6 +3877,12 @@ public class MainActivity extends Activity {
         retornandoDeReconhecimentoVoz = true;
         cancelarReaberturaAutomaticaMicrofone();
 
+        if (requestCode == REQ_LER_QR_CODE_PIX) {
+            if (resultCode == RESULT_OK && data != null) {
+                processarQrCodePixRecebido(data.getStringExtra(LeitorQrPixActivity.EXTRA_QR_TEXTO));
+            }
+            return;
+        }
         if (resultCode == RESULT_OK && data != null) {
             sessaoConversacionalLunaAtiva = true;
             ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
@@ -4005,6 +3990,22 @@ public class MainActivity extends Activity {
                 iniciarFluxoPagamentoPixLuna();
                 break;
 
+            case LER_QR_CODE_PIX:
+                abrirLeitorQrCodePix();
+                break;
+
+            case CONFERIR_PIX_COLADO:
+                conferirPixDaAreaDeTransferencia();
+                break;
+
+            case INFORMAR_CHAVE_PIX:
+                abrirDialogoInformarChavePix();
+                break;
+
+            case DIVIDIR_CONTA:
+                definirDivisaoConta(resultado.quantidade);
+                break;
+
             case ABRIR_BANCO:
                 verificarAjusteTaxaDezPorFrase(resultado.fraseOriginal);
                 executarAberturaBancoPorVoz(resultado.parametroTexto);
@@ -4063,6 +4064,10 @@ public class MainActivity extends Activity {
 
             case LISTAR_ESTABELECIMENTOS_LUNA:
                 listarEstabelecimentosEPerguntarLuna();
+                break;
+
+            case VOLTAR_TELA_INICIAL:
+                voltarParaTelaInicial();
                 break;
 
             case COMANDO_NAO_RECONHECIDO:
@@ -4322,6 +4327,15 @@ public class MainActivity extends Activity {
     }
     // --- 3 CASOS DE DEMONSTRAÇÃO ACADÊMICA (TEC.MD) ---
 
+    private Estabelecimento buscarRealPorIdOuPrimeiro(String idDesejado) {
+        if (catalogoEstabelecimentos.isEmpty()) return null;
+        for (int i = 0; i < catalogoEstabelecimentos.size(); i++) {
+            Estabelecimento e = catalogoEstabelecimentos.get(i);
+            if (idDesejado.equals(e.id)) return e;
+        }
+        return catalogoEstabelecimentos.get(0);
+    }
+
     private void executarCaso1() {
         if (catalogoEstabelecimentos.isEmpty()) return;
         regiaoFiltroAtual = "Nordeste";
@@ -4329,15 +4343,17 @@ public class MainActivity extends Activity {
         cidadeFiltroAtual = "Recife";
         filtroAcusticoAtual = ModoFiltroAcustico.COM_CONFORTO;
         atualizarRotulosFiltros();
-        selecionarEstabelecimento(catalogoEstabelecimentos.get(0), false, false);
-        String msg = "[Caso 1 · Busca de Bar Acústico]\n\n" +
-                "Voz Reconhecida: 'Quero um bar no Recife Antigo com música baixa e espaço tranquilo para conversar.'\n\n" +
+        Estabelecimento leite = buscarRealPorIdOuPrimeiro("real_rec_restaurante_leite");
+        if (leite == null) return;
+        selecionarEstabelecimento(leite, false, false);
+        String msg = "[Caso 1 · Busca de Local Confortável Verificado]\n\n" +
+                "Voz Reconhecida: 'Quero um restaurante tranquilo no Centro do Recife para conversar.'\n\n" +
                 "Recuperação em Grafo (GraphRAG):\n" +
                 "• Região: Nordeste | Estado: Pernambuco (PE) | Cidade: Recife\n" +
-                "• Bar Selecionado: Bar Cais do Sertão & Chopp (Recife Antigo)\n" +
-                "• Ruído Médio: 58 dB (música instrumental ambiente baixa)\n" +
-                "• Cardápio aberto e botão do Google Maps pronto para traçar a rota!";
-        atualizarPainelEFalar(msg, "Bar encontrado em Recife, Pernambuco: Bar Cais do Sertão, com cinquenta e oito decibéis e cardápio aberto.");
+                "• Estabelecimento Real Selecionado: " + leite.nome + " (" + leite.bairro + ")\n" +
+                "• Ambiente: " + leite.nivelRuido + " (" + leite.tipoSom + ")\n" +
+                "• Cardápio real verificado aberto e rota pronta no Google Maps.";
+        atualizarPainelEFalar(msg, "Local real encontrado em Recife: " + leite.nome + ", ambiente silencioso com cardápio verificado aberto.");
     }
 
     private void executarCaso2() {
@@ -4347,23 +4363,24 @@ public class MainActivity extends Activity {
         cidadeFiltroAtual = "Recife";
         filtroAcusticoAtual = ModoFiltroAcustico.TODOS;
         atualizarRotulosFiltros();
-        Estabelecimento cais = catalogoEstabelecimentos.get(0);
-        estabelecimentoSelecionado = cais;
+        Estabelecimento parraxaxa = buscarRealPorIdOuPrimeiro("real_rec_parraxaxa");
+        if (parraxaxa == null) return;
+        estabelecimentoSelecionado = parraxaxa;
         quantidadesComanda.clear();
-        quantidadesComanda.put("cais_caldinho", 1);
-        quantidadesComanda.put("cais_suco", 1);
+        if (parraxaxa.cardapio.size() >= 2) {
+            quantidadesComanda.put(parraxaxa.cardapio.get(0).id, 1);
+            quantidadesComanda.put(parraxaxa.cardapio.get(1).id, 1);
+        }
         renderizarListaEstabelecimentos();
         renderizarCardapioEstabelecimento();
         recalcularComanda();
 
-        String msg = "[Caso 2 · Pedido e Comanda Exata]\n\n" +
-                "Voz Reconhecida: 'Vou querer uma porção de caldinho de feijão e um suco de laranja natural, por favor.'\n\n" +
-                "Itens Somados na Comanda:\n" +
-                "1. Caldinho de feijão: R$ 12,00\n" +
-                "2. Suco de laranja natural: R$ 10,00\n" +
-                "• Total da Comanda: R$ 22,00 (sem erro de centavos)\n" +
-                "• Toque no botão verde 'PAGAR R$ 22,00 NO APP DO SEU BANCO' para pagar!";
-        atualizarPainelEFalar(msg, "Pedido confirmado: um caldinho de feijão e um suco de laranja. Total: vinte e dois reais. Toque no botão verde para abrir o aplicativo do seu banco.");
+        String totalFmt = formatarMoedaCentavos(ultimoTotalCentavos);
+        String msg = "[Caso 2 · Pedido e Comanda Exata em Local Real]\n\n" +
+                "Estabelecimento Real: " + parraxaxa.nome + " (" + parraxaxa.bairro + ")\n" +
+                "• Total da Comanda: " + totalFmt + " (soma exata em centavos, sem erro de arredondamento)\n" +
+                "• Confira os itens reais selecionados na Seção 3 abaixo.";
+        atualizarPainelEFalar(msg, "Pedido confirmado no " + parraxaxa.nome + ". Total da comanda: " + totalFmt + ".");
     }
 
     private void executarCaso3() {
@@ -4373,22 +4390,24 @@ public class MainActivity extends Activity {
         cidadeFiltroAtual = "Recife";
         filtroAcusticoAtual = ModoFiltroAcustico.COM_SOM_ANIMADO;
         atualizarRotulosFiltros();
-        Estabelecimento cais = catalogoEstabelecimentos.get(0);
-        estabelecimentoSelecionado = cais;
+        Estabelecimento central = buscarRealPorIdOuPrimeiro("real_rec_bar_central");
+        if (central == null) return;
+        estabelecimentoSelecionado = central;
         quantidadesComanda.clear();
-        quantidadesComanda.put("cais_macaxeira", 1);
+        if (!central.cardapio.isEmpty()) {
+            quantidadesComanda.put(central.cardapio.get(0).id, 1);
+        }
         renderizarListaEstabelecimentos();
         renderizarCardapioEstabelecimento();
         recalcularComanda();
 
-        String msg = "[Caso 3 · Teste com Ruído de Bar (Onde a IA Erra)]\n\n" +
-                "Áudio de Entrada: 'Me vê dois chopes gelados e uma porção de macaxeira frita com queijo coalho.'\n" +
-                "Transcrição com Ruído (84 dB): 'com 2 corpos gelados e uma corção de macaxeira frita com queijo coalho'\n\n" +
-                "• O modelo trocou 'dois chopes' por '2 corpos', somando apenas a Macaxeira Frita (R$ 34,00).\n" +
-                "• O usuário pode adicionar os 2 chopes diretamente no cardápio interativo acima antes de pagar no banco!";
-        atualizarPainelEFalar(msg, "Atenção: áudio com ruído. Apenas macaxeira frita foi confirmada por trinta e quatro reais. Você pode tocar no Chope no cardápio para completar o pedido.");
+        String totalFmt = formatarMoedaCentavos(ultimoTotalCentavos);
+        String msg = "[Caso 3 · Teste com Ruído de Bar em Local Real]\n\n" +
+                "Estabelecimento Real: " + central.nome + " (" + central.bairro + ")\n" +
+                "• Em ambiente animado com ruído de salão, apenas o item confirmado foi somado (" + totalFmt + ").\n" +
+                "• Você pode ajustar os demais itens diretamente no cardápio acima.";
+        atualizarPainelEFalar(msg, "Atenção: ambiente com ruído no " + central.nome + ". Item confirmado no valor de " + totalFmt + ".");
     }
-
     // --- UTILITÁRIOS DETERMINÍSTICOS (DELEGADOS A ComandaPixUtilitarios) ---
 
     public static double calcularDistanciaHaversine(double lat1, double lon1, double lat2, double lon2) {
@@ -4487,27 +4506,16 @@ public class MainActivity extends Activity {
     }
 
     private void rolarSuavementeParaView(final View alvo, final boolean focarNoAlvo) {
-        if (scrollPrincipal == null || alvo == null) return;
-        scrollPrincipal.post(new Runnable() {
-            @Override
-            public void run() {
-                int y = 0;
-                View atual = alvo;
-                while (atual != null && atual != scrollPrincipal) {
-                    y += atual.getTop();
-                    ViewParent pai = atual.getParent();
-                    if (pai instanceof View && pai != scrollPrincipal) {
-                        atual = (View) pai;
-                    } else {
-                        break;
-                    }
-                }
-                scrollPrincipal.smoothScrollTo(0, Math.max(0, y - dpParaPx(8)));
-                if (focarNoAlvo) {
-                    alvo.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
-                }
-            }
-        });
+        NavegacaoAcessivelHelper.rolarSuavementeParaView(scrollPrincipal, alvo, dpParaPx(8), focarNoAlvo);
+    }
+
+    private void voltarParaTelaInicial() {
+        sessaoConversacionalLunaAtiva = false;
+        fecharDialogoComSeguranca(dialogoModalAtivo);
+        View alvoTopo = findViewById(R.id.tvTitulo);
+        NavegacaoAcessivelHelper.voltarParaTopoTelaInicial(this, scrollPrincipal, alvoTopo != null ? alvoTopo : btnNavLocais);
+        String msg = AcessibilidadeTalkBackHelper.formatarMensagemVoltaTelaInicial(obterNomeEstabelecimentoSeguro(estabelecimentoSelecionado));
+        atualizarPainelEFalar(msg, msg);
     }
 
     private void atualizarBarraInferiorFixa(int totalUnidades, int totalCentavos) {

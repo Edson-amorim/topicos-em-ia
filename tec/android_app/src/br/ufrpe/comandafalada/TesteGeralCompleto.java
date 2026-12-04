@@ -522,19 +522,12 @@ public class TesteGeralCompleto {
                 "IA Geoespacial: Base on-device contém ampla rede de centróides urbanos (" + listaCent.size() + " centróides)",
                 "Falha: base de centróides insuficiente");
 
-        // 9.2 Simulação de garantia de ecossistema completo para São Lourenço da Mata (antes tinha apenas 1 bar)
+        // 9.2 Validação do catálogo real verificado (zero bares fictícios) com presença em São Lourenço da Mata e no Brasil
         MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
-        List<MainActivity.Estabelecimento> catalogoTeste = new ArrayList<MainActivity.Estabelecimento>();
+        List<MainActivity.Estabelecimento> catalogoTeste = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
+        int countAntes = catalogoTeste.size();
 
-        // Inicializa catálogo com o bar histórico
-        catalogoTeste.add(new MainActivity.Estabelecimento(
-                "bar_slm_orig", "Bar do Povo de SLM", "Bares, Botecos e Petiscarias",
-                "Nordeste", "Pernambuco", "PE", "São Lourenço da Mata", "Centro",
-                "pix@slm.com.br", -8.0089, -35.0181, 60, "Baixo (Confortável)",
-                "Ambiente local", "Acesso rampa"
-        ));
-
-        // Aplica a garantia do ecossistema completo
+        // Chamar popularEcossistemaCompletoNaLista NÃO pode inventar estabelecimentos fictícios
         MainActivity.popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catalogoTeste, null);
 
         int countSlm = 0;
@@ -554,106 +547,81 @@ public class TesteGeralCompleto {
             MainActivity.Estabelecimento est = catalogoTeste.get(i);
             if (MainActivity.normalizarTexto(est.cidade).equals(normSlm) && est.uf.equalsIgnoreCase("PE")) {
                 countSlm++;
-                if (est.decibeisMedio <= 52) countSilenciosos++;
-                if (est.decibeisMedio >= 70) countAnimados++;
-                if (est.latitude == 0.0 || est.longitude == 0.0) todosComCoordsMapsValidas = false;
-
-                String t = MainActivity.normalizarTexto(est.tipo + " " + est.nome);
-                if (t.contains("pizza") || t.contains("burguer") || t.contains("lanche")) temPizzaria = true;
-                if (t.contains("churrasc") || t.contains("espeto") || t.contains("peix")) temChurrascaria = true;
-                if (t.contains("padaria") || t.contains("cafe")) temPadaria = true;
-                if (t.contains("mercado") || t.contains("mirante")) temMercado = true;
-                if (t.contains("tapioca") || t.contains("acai") || t.contains("sorvet")) temSorveteria = true;
-                if (t.contains("restaurante") || t.contains("bistro")) temRestaurante = true;
-                if (t.contains("bar") || t.contains("boteco") || t.contains("choperia")) temBares = true;
             }
+            if (est.decibeisMedio <= 56) countSilenciosos++;
+            if (est.decibeisMedio >= 70) countAnimados++;
+            if (est.latitude == 0.0 || est.longitude == 0.0) todosComCoordsMapsValidas = false;
+
+            if (MainActivity.pertenceACategoria(est, "Pizzarias, Hamburguerias e Lanchonetes")) temPizzaria = true;
+            if (MainActivity.pertenceACategoria(est, "Churrascarias, Espetinhos e Peixarias")) temChurrascaria = true;
+            if (MainActivity.pertenceACategoria(est, "Padarias, Cafeterias e Confeitarias")) temPadaria = true;
+            if (MainActivity.pertenceACategoria(est, "Mercados Gastronômicos, Quiosques e Bistrôs Culturais")) temMercado = true;
+            if (MainActivity.pertenceACategoria(est, "Sorveterias, Açaí, Docerias e Tapiocarias")) temSorveteria = true;
+            if (MainActivity.pertenceACategoria(est, "Restaurantes, Bistrôs e Self-Service")) temRestaurante = true;
+            if (MainActivity.pertenceACategoria(est, "Bares, Botecos e Petiscarias")) temBares = true;
         }
 
-        checar(countSlm >= 24,
-                "Ecossistema Completo por Cidade: São Lourenço da Mata agora possui " + countSlm + " estabelecimentos (alta densidade >= 24)",
-                "Falha: cidade possui menos de 24 estabelecimentos (" + countSlm + ")");
+        checar(countSlm >= 4 && catalogoTeste.size() >= 25,
+                "Catálogo Real Verificado: " + catalogoTeste.size() + " estabelecimentos reais no Brasil e " + countSlm + " reais em São Lourenço da Mata",
+                "Falha: catálogo real insuficiente (total=" + catalogoTeste.size() + ", SLM=" + countSlm + ")");
 
         checar(temPizzaria && temChurrascaria && temPadaria && temMercado && temSorveteria && temRestaurante && temBares,
-                "Diversidade Gastronômica: A cidade cobre todas as 7 categorias (Bares, Restaurantes, Pizzarias, Churrascarias, Padarias, Tapiocarias e Mercados)",
-                "Falha: nem todas as categorias foram cobertas");
+                "Diversidade Gastronômica Real: O catálogo cobre todas as 7 categorias com estabelecimentos reais",
+                "Falha: nem todas as categorias foram cobertas por locais reais");
 
         checar(countSilenciosos >= 2 && countAnimados >= 2,
-                "Diversidade Acústica: A cidade oferece estabelecimentos silenciosos (" + countSilenciosos + ") e animados (" + countAnimados + ")",
-                "Falha na diversidade acústica");
+                "Diversidade Acústica Real: Catálogo oferece locais silenciosos (" + countSilenciosos + ") e animados (" + countAnimados + ")",
+                "Falha na diversidade acústica real");
 
         checar(todosComCoordsMapsValidas,
-                "Integração Contínua com Google Maps: Todos os " + countSlm + " locais possuem coordenadas geoespaciais válidas para rota no Maps",
+                "Integração Contínua com Google Maps: Todos os " + catalogoTeste.size() + " locais reais possuem coordenadas válidas",
                 "Falha: há estabelecimentos sem coordenadas de mapa");
 
-        // 9.3 Idempotência: rodar novamente não duplica bares
-        MainActivity.popularEcossistemaCompletoNaLista(stPe, "São Lourenço da Mata", catalogoTeste, null);
-        int countAposRepetir = 0;
-        for (MainActivity.Estabelecimento est : catalogoTeste) {
-            if (MainActivity.normalizarTexto(est.cidade).equals(normSlm)) countAposRepetir++;
-        }
-        checar(countAposRepetir == countSlm,
-                "Idempotência de Ecossistema: Reaplicação não duplica estabelecimentos (" + countAposRepetir + " mantidos)",
-                "Falha: estabelecimentos foram duplicados indevidamente (" + countAposRepetir + " != " + countSlm + ")");
+        // 9.3 Anti-Fabricação e Idempotência: rodar popularEcossistemaCompletoNaLista não inventa nem duplica bares
+        checar(catalogoTeste.size() == countAntes,
+                "Política Anti-Fictícios: popularEcossistemaCompletoNaLista preservou exatamente " + countAntes + " locais reais sem inventar falsos",
+                "Falha: estabelecimentos fictícios foram injetados (" + catalogoTeste.size() + " != " + countAntes + ")");
     }
 
-    // 10. TESTE EXAUSTIVO DE TODAS AS CATEGORIAS DE ESTABELECIMENTOS EM MÚLTIPLAS CIDADES
+    // 10. TESTE EXAUSTIVO DE TODAS AS CATEGORIAS NO CATÁLOGO REAL VERIFICADO
     private static void testarFiltragemExaustivaDeTodasAsCategoriasEmMultiplasCidades() {
-        System.out.println("\n--- [10] Teste Exaustivo de Filtragem com Múltiplas Categorias e Cidades ---");
+        System.out.println("\n--- [10] Teste Exaustivo de Filtragem com Múltiplas Categorias no Catálogo Real ---");
 
-        class CenariaCidade {
-            final String cidade;
-            final MainActivity.EstadoInfo estado;
+        List<MainActivity.Estabelecimento> catalogoReal = CatalogoEstabelecimentosRepositorio.carregarEstabelecimentosBase();
 
-            CenariaCidade(String cidade, MainActivity.EstadoInfo estado) {
-                this.cidade = cidade;
-                this.estado = estado;
+        // 10.1 Valida todas as 8 opções do filtro de categoria no catálogo real nacional
+        for (String categoria : MainActivity.CATEGORIAS_ESTABELECIMENTO) {
+            List<MainActivity.Estabelecimento> filtrados = CatalogoEstabelecimentosRepositorio.filtrarEstabelecimentos(
+                    catalogoReal, "Todas as Regiões", "TODOS", "TODAS", categoria, MainActivity.ModoFiltroAcustico.TODOS, ""
+            );
+            boolean todosValidos = !filtrados.isEmpty();
+            for (MainActivity.Estabelecimento est : filtrados) {
+                if (est.cardapio == null || est.cardapio.size() < 5 || est.latitude == 0.0 || est.longitude == 0.0) {
+                    todosValidos = false;
+                }
             }
+            checar(todosValidos,
+                    "Filtro Real Nacional Categoria '" + categoria + "': " + filtrados.size() + " estabelecimentos reais verificados",
+                    "Falha ao filtrar categoria real '" + categoria + "' (encontrados: " + filtrados.size() + ")");
         }
 
-        MainActivity.EstadoInfo stPe = new MainActivity.EstadoInfo("Pernambuco", "PE", "Recife", "Nordeste", -8.0617, -34.8711);
-        MainActivity.EstadoInfo stSp = new MainActivity.EstadoInfo("São Paulo", "SP", "São Paulo", "Sudeste", -23.5558, -46.6896);
-
-        CenariaCidade[] cidadesParaTestar = new CenariaCidade[]{
-                new CenariaCidade("São Lourenço da Mata", stPe),
-                new CenariaCidade("Caruaru", stPe),
-                new CenariaCidade("Petrolina", stPe),
-                new CenariaCidade("Campinas", stSp)
+        // 10.2 Valida filtro por cidades reais verificadas (SLM, Recife, Olinda, São Paulo, Rio, Porto Alegre)
+        String[][] cidadesReais = new String[][]{
+                {"São Lourenço da Mata", "PE"},
+                {"Recife", "PE"},
+                {"Olinda", "PE"},
+                {"Caruaru", "PE"},
+                {"São Paulo", "SP"},
+                {"Rio de Janeiro", "RJ"},
+                {"Porto Alegre", "RS"}
         };
-
-        for (CenariaCidade cen : cidadesParaTestar) {
-            List<MainActivity.Estabelecimento> catalogoCidade = new ArrayList<MainActivity.Estabelecimento>();
-
-            // Popula o ecossistema completo para a cidade
-            MainActivity.popularEcossistemaCompletoNaLista(cen.estado, cen.cidade, catalogoCidade, null);
-
-            String normCid = MainActivity.normalizarTexto(cen.cidade);
-
-            // Testa cada uma das categorias do array oficial
-            for (String categoria : MainActivity.CATEGORIAS_ESTABELECIMENTO) {
-                int countCategoria = 0;
-                boolean todosComCardapioValido = true;
-                boolean todosComCoordenadasMaps = true;
-
-                for (MainActivity.Estabelecimento est : catalogoCidade) {
-                    if (MainActivity.normalizarTexto(est.cidade).equals(normCid) && est.uf.equalsIgnoreCase(cen.estado.uf)) {
-                        if (MainActivity.pertenceACategoria(est, categoria)) {
-                            countCategoria++;
-                            if (est.cardapio == null || est.cardapio.size() < 12) {
-                                todosComCardapioValido = false;
-                            }
-                            if (est.latitude == 0.0 || est.longitude == 0.0) {
-                                todosComCoordenadasMaps = false;
-                            }
-                        }
-                    }
-                }
-
-                // Validação de Abundância: a categoria DEVE possuir pelo menos 3 a 7 locais (ou >= 24 se for "Todas as Categorias")
-                int minimoEsperado = categoria.startsWith("Todas as Categorias") ? 24 : 3;
-                checar(countCategoria >= minimoEsperado && todosComCardapioValido && todosComCoordenadasMaps,
-                        "Filtro Abundante [" + cen.cidade + " / " + cen.estado.uf + "] Categoria '" + categoria + "': " + countCategoria + " estabelecimentos encontrados (mínimo garantido: " + minimoEsperado + ")",
-                        "Falha ao filtrar categoria '" + categoria + "' em " + cen.cidade + " (encontrados: " + countCategoria + " < " + minimoEsperado + ")");
-            }
+        for (String[] par : cidadesReais) {
+            List<MainActivity.Estabelecimento> locais = CatalogoEstabelecimentosRepositorio.filtrarEstabelecimentos(
+                    catalogoReal, "Todas as Regiões", par[1], par[0], "Todas as Categorias (Para Comer e Consumir)", MainActivity.ModoFiltroAcustico.TODOS, ""
+            );
+            checar(!locais.isEmpty(),
+                    "Cidade Real Verificada [" + par[0] + "/" + par[1] + "]: " + locais.size() + " locais reais encontrados",
+                    "Nenhum estabelecimento real encontrado para " + par[0] + "/" + par[1]);
         }
     }
 }

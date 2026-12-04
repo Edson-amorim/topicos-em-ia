@@ -1,11 +1,11 @@
 # HANDOFF · Transição de Sessão (AI for Good · UFRPE)
 
-**Data de Atualização:** 03/12/2026  
+**Data de Atualização:** 04/12/2026  
 **Aluno:** Edson Amorim (`edsoninformatica28br@gmail.com`)  
 **Repositório Local:** `C:\topicos-em-ia` (`https://github.com/Edson-amorim/topicos-em-ia`)  
 **Projeto:** **Comanda Falada · Passo à Frente**  
 **Artefato Concluído:** `[3] artefato · tecnologia base demonstrável` (`C:\topicos-em-ia\va2\tec.md`) — **CONCLUÍDO COM SUCESSO**  
-**Status Atual:** **APK Android v10.4 (Arquitetura Modularizada com 4 Novos Módulos Coesos: `CatalogoEstabelecimentosRepositorio`, `ComandaPixUtilitarios`, `AcessibilidadeTalkBackHelper` e `IntegracaoGoogleMapsParser`, reduzindo `MainActivity.java` de 6.805 para 4.585 linhas sem quebrar nenhum contrato + Auditoria Preventiva de Bugs Baseada no GitHub + Abertura Rápida Assíncrona + Correção Definitiva de Comando de Voz Ajuda no TalkBack + Acessibilidade Nativa Android 100% Delegada ao Leitor de Tela do Sistema + Layout Material Dark WCAG 2.1 AAA + Sincronização Obrigatória no Google Drive + TDD Obrigatório + Handoff Obrigatório). `versionCode=17` (`versionName=10.4`). Bateria completa com 377/377 testes aprovados (115 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 64 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 21 `EstabilidadeAntiCrashTddTest`, 37 `LayoutAcessibilidadeCompetitivoTddTest`, 57 `ComandoVozAjudaTalkBackTddTest`, 19 `AuditoriaBugsRobustezTddTest` e 19 `ArquiteturaModularTddTest`). APK sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
+**Status Atual:** **APK Android v10.8 (Botão Fechar Fixo e por Seção para Retorno Imediato à Tela Inicial com Foco TalkBack + Comando de Voz Fechar/Tela Inicial + IA de Pagamento Pix e Leitor Acessível de QR Code Pix 100% Offline via ZXing Core + Auditoria Anti-Erro/Anti-Golpe QR vs Comanda + Preenchimento Automático em QR Estático + Conferência de Pix Colado/Compartilhado + Normalização de Chave Pix Real + Divisão Exata da Conta por Pessoas + Veracidade Absoluta de 27 Bares Reais + Arquitetura Modularizada + Acessibilidade Nativa TalkBack + Layout WCAG 2.1 AAA + Sincronização Obrigatória no Google Drive + TDD Obrigatório). `versionCode=21` (`versionName=10.8`). Bateria completa com 370/370 testes aprovados em 11 suítes (98 `TesteGeralCompleto`, 34 `LunaTempoAcessibilidadeTest`, 27 `CardapioEstabelecimentoTddTest`, 11 `PopupAvisoGoogleMapsTddTest`, 21 `EstabilidadeAntiCrashTddTest`, 39 `LayoutAcessibilidadeCompetitivoTddTest`, 63 `ComandoVozAjudaTalkBackTddTest`, 19 `AuditoriaBugsRobustezTddTest`, 19 `ArquiteturaModularTddTest`, 15 `VeracidadeEstabelecimentosTddTest` e 24 `AssistentePagamentoQrTddTest`). APK (501.594 bytes) sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.**  
 **Próximo Artefato:** **Artefato 4 (Método / Experimentos / Artigo da VA2)**
 
 ---
@@ -19,6 +19,79 @@
 5. **Publicação Obrigatória do APK no Google Drive:** Toda compilação do APK via `tec/compilar_apk.ps1` copia automaticamente `comanda-falada.apk` para `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk` para compartilhamento e instalação no celular.
 
 ---
+
+## 0.0.0.0.7 Versão 10.8 (04/12/2026): Botão Fechar Acessível para Voltar à Tela Inicial do Comanda Falada
+
+- **Solicitação do Usuário:** Adicionar botão **Fechar** para o usuário poder voltar facilmente para o topo/início da tela principal do Comanda Falada ao sair das seções de cardápio, comanda ou pagamento.
+- **Alterações Implementadas com TDD (`LayoutAcessibilidadeCompetitivoTddTest` 39/39 e `ComandoVozAjudaTalkBackTddTest` 63/63):**
+  1. **Botão Fechar Fixo e Botões por Seção (`res/layout/activity_main.xml`):**
+     - Barra inferior fixa (`dockComandaFixa`) reorganizada em 2 linhas limpas para telas estreitas e WCAG AAA (`minHeight >= 48dp`, `textAllCaps="false"`, zero emojis), trazendo o botão fixo **`Fechar`** (`btnDockFechar`) sempre acessível na base da tela junto a `Ver Comanda` e `Pagar Pix`;
+     - Adicionados também os botões **`Fechar Cardápio (Voltar à Tela Inicial)`** (`btnFecharCardapio`), **`Fechar Comanda (Voltar à Tela Inicial)`** (`btnFecharComanda`) e **`Fechar Pagamento (Voltar à Tela Inicial)`** (`btnFecharPagamento`) logo no topo das seções 2, 3 e 4 para quem navega por varredura no TalkBack.
+  2. **Módulo Dedicado de Navegação Acessível (`NavegacaoAcessivelHelper.java` + `AcessibilidadeTalkBackHelper.java` + `MainActivity.java`):**
+     - Ao acionar qualquer botão Fechar, o app fecha diálogos modais abertos, oculta o teclado virtual se estiver ativo, rola suavemente até o topo absoluto (`y = 0`), move o foco do TalkBack para o cabeçalho principal (`tvTitulo`) e anuncia o retorno à tela inicial na Live Region;
+     - `MainActivity.java` reduzida para **4.593 linhas** (mantendo folga abaixo do teto de 4.600 linhas validado em `ArquiteturaModularTddTest`).
+  3. **Comando de Voz e Ajuda TalkBack (`ProcessadorComandosVoz.java`):**
+     - Novo intent `VOLTAR_TELA_INICIAL` priorizado antes da abertura de cardápio (`"Fechar"`, `"Voltar para a tela inicial"`, `"Fechar cardápio"`, `"Fechar pagamento"`, `"Voltar ao início"`), preservando integralmente `"Fechar a conta"` como `PAGAR_PIX` (zero regressão).
+- **Validação TDD e APK:** Ciclo Red (pego em tempo real conflito de prioridade em `"Fechar cardápio"`) -> Green (**370/370 testes aprovados em 11 suítes**, `exit code 0`). APK v10.8 (`versionCode=21`, `501.594` bytes) compilado, assinado e sincronizado em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.
+- **Artigo Científico Atualizado (`artigo/artigo_comanda_falada.md` e `artigo/artigo_comanda_falada.html`):** Sincronizados integralmente com a **versão 10.8** (12 módulos Java, APK de 501 KB, veracidade absoluta dos 27 estabelecimentos reais e SQLite v6, IA de pagamento Pix com leitor acessível de QR Code 100% offline via ZXing Core, botão Fechar acessível, 370/370 testes em 11 suítes e referência bibliográfica do ZXing Core).
+
+## 0.0.0.0.6 Versão 10.7 (04/12/2026): Assistência Inteligente de Pagamento Pix e Leitor Acessível de QR Code Pix 100% Offline
+
+- **Solicitação do Usuário:** Permitir que a IA ajude no pagamento da conta, inclusive quando o estabelecimento cobrar por **QR Code Pix** (maquininha ou placa de caixa/mesa).
+- **Novos Módulos e Recursos Implementados com TDD (`AssistentePagamentoQrTddTest.java` — 24/24 aprovados):**
+  1. **Motor de IA e Auditoria Pix/QR (`AssistentePagamentoPixIA.java`):**
+     - Decodificador completo de BR Code EMV Pix (estático com/sem valor, dinâmico de maquininha com tag 25 URL, validação de assinatura CRC16-CCITT e detecção de QR Code que não é Pix);
+     - **Auditoria Anti-Erro e Anti-Golpe:** compara em centavos o valor embutido no QR Code contra o total exato da comanda (ou cota da divisão) e emite alerta explícito de divergência antes de abrir o banco;
+     - **Preenchimento Automático em QR Estático:** quando o QR Code da placa do bar não traz valor fixo, a IA extrai a chave Pix oficial do recebedor e gera automaticamente um novo BR Code EMV válido com o valor exato da comanda;
+     - **Normalização e Validação de Chave Pix Real:** aceita CPF, CNPJ, telefone brasileiro convertido para E.164 (`+55...`), e-mail (inclusive falado com "arroba" e "ponto"), chave aleatória UUID ou código Pix Copia e Cola;
+     - **Divisão Exata da Conta em Centavos:** calcula a cota por pessoa sem faltar centavos no caixa e extrai automaticamente a quantidade de pessoas de frases naturais em português;
+     - **Decodificação 100% Offline via ZXing Core (`libs/zxing-core-3.5.3.jar`):** decodifica quadros YUV da câmera com `HybridBinarizer` e fallback `GlobalHistogramBinarizer` (para telas de maquininha com brilho/reflexo).
+  2. **Leitor Acessível de QR Code por Câmera (`LeitorQrPixActivity.java`):**
+     - Câmera traseira com autofoco contínuo, botão grande de **Lanterna** para bares com pouca luz, botão **Cancelar**, Live Region TalkBack orientando a distância (~20 cm), bipes sonoros (`ToneGenerator`) e vibração tátil (`Vibrator`) ao detectar o código, com decodificação assíncrona em background e liberação segura da câmera.
+  3. **Diálogos e Controles Acessíveis (`DialogosPagamentoPixHelper.java`, `activity_main.xml` e `MainActivity.java`):**
+     - 4 novos botões acessíveis na Seção 4 (WCAG AAA, `minHeight >= 52dp`, sem emojis): `Ler QR Code Pix (Câmera Acessível)`, `Conferir Pix Colado (Área de Transferência)`, `Informar Chave Pix Real do Local` e `Dividir Conta por Pessoas`;
+     - Interceptação automática de código Pix Copia e Cola compartilhado via `ACTION_SEND` (ex.: vindo do WhatsApp do garçom);
+     - Salvamento opcional da chave Pix real (digitada ou extraída do QR Code) diretamente no SQLite do estabelecimento;
+     - `MainActivity.java` mantida modular abaixo de 4.600 linhas (**4.596 linhas**).
+  4. **Comandos de Voz e Ajuda TalkBack (`ProcessadorComandosVoz.java` e `AcessibilidadeTalkBackHelper.java`):**
+     - Novos intents `LER_QR_CODE_PIX`, `CONFERIR_PIX_COLADO`, `INFORMAR_CHAVE_PIX` e `DIVIDIR_CONTA` (ex.: `"ler qr code do pix"`, `"conferir pix colado"`, `"informar chave pix"`, `"dividir conta por 3 pessoas"`).
+  5. **Robustez do Script de Build (`tec/compilar_apk.ps1`):**
+     - Empacotamento das classes compiladas em `build\app-classes.jar` antes do `d8.bat` (evitando estouro do limite de linha de comando no Windows) + validação obrigatória de `classes.dex` e `$LASTEXITCODE`.
+- **Validação TDD e APK:** Ciclo Red (44 erros antes da implementação) -> Green (**362/362 testes aprovados em 11 suítes**, `exit code 0`). APK v10.7 (`versionCode=20`, `501.596` bytes) compilado, assinado, revalidado pós-build e sincronizado em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.
+
+## 0.0.0.0.5 Versão 10.6 (04/12/2026): Veracidade Absoluta — 100% Estabelecimentos Reais Verificados (Zero Bares Fictícios, Zero Pratos Inventados e Zero Chaves Pix Falsas)
+
+- **Solicitação do Usuário:** Validar se os bares do aplicativo realmente existem e não permitir informações falsas que confundam o usuário — exibindo exclusivamente bares reais que já possuam cardápio real verificado.
+- **Auditoria Realizada:** Confirmado que tanto os 28 estabelecimentos gerados automaticamente por cidade (`popularEcossistemaCompletoNaLista`) quanto os 27 bares ilustrativos anteriores e suas chaves Pix (`pix@*.com.br`) eram fictícios.
+- **Correções Aplicadas com TDD (`VeracidadeEstabelecimentosTddTest.java` — 15/15 aprovados):**
+  1. **Catálogo 100% Real Verificado (`CatalogoEstabelecimentosRepositorio.java` e `tec/bares_grafo.json`):** substituídos todos os bares fictícios por **27 estabelecimentos 100% reais e verificados** nas 5 regiões do Brasil e nas 7 categorias oficiais, com endereços reais, coordenadas reais e pratos reais publicados por cada estabelecimento:
+     - **São Lourenço da Mata (PE):** Terraço Restaurante, Restaurante Bode do Mundinho, Bodega Sertaneja e Almirante Restaurante, Pizzaria & Bar.
+     - **Recife (PE):** Restaurante Leite, Bar Central, Entre Amigos o Bode, Parraxaxá, Bode do Nô, São Pedro Restaurante, Pizzaria Atlântico, Casa dos Frios e FriSabor.
+     - **Olinda e Caruaru (PE):** Oficina do Sabor, Patuá Delícias do Mar e Bode Assado do Luciano.
+     - **Demais Capitais (PB, BA, SP, RJ, MG, RS, DF, PA):** Mangai (João Pessoa), Casa de Tereza (Salvador), Bar Brahma e Bar e Lanches Estadão (São Paulo), Bar Urca e Café Lamas (Rio de Janeiro), Café Palhares (Belo Horizonte), Gambrinus e Churrascaria Barranco (Porto Alegre), Bar Beirute (Brasília) e Point do Açaí (Belém).
+  2. **Fim Definitivo de Qualquer Fabricação Sintética:** `popularEcossistemaCompletoNaLista`, `garantirEstabelecimentoNaCidadeECategoria`, `completarCardapioDoEstabelecimento` e `processarCompartilhamentoGoogleMaps` deixaram de fabricar estabelecimentos e cardápios fictícios (removido o gerador sintético `GeradorCardapiosEspecializados.java`). Quando um filtro ou compartilhamento do Maps não possui estabelecimento real verificado cadastrado, o app informa honestamente ao usuário sem inventar dados.
+  3. **Zero Chaves Pix Falsas:** removidas 100% das chaves Pix inventadas (`pix@*.com.br`). Quando o estabelecimento ainda não possui chave Pix oficial cadastrada no app, a comanda exibe aviso claro orientando o usuário a confirmar a chave Pix diretamente no caixa.
+  4. **Migração SQLite v6 (`ComandaBancoDadosHelper.VERSAO_BANCO = 6`):** `onUpgrade(oldVersion < 6)` apaga automaticamente das tabelas `estabelecimentos` e `cardapio_itens` todos os bares fictícios de versões anteriores nos celulares já instalados, preservando integralmente `historico_comandas`.
+  5. **Casos de Demonstração Reais (`MainActivity.java`):** `executarCaso1`, `executarCaso2` e `executarCaso3` atualizados para usar Restaurante Leite, Parraxaxá e Bar Central.
+- **Validação TDD e APK:** Ciclo Red (11 falhas comprovadas em `VeracidadeEstabelecimentosTddTest`) -> Green (**338/338 testes aprovados em 10 suítes**, maior sobreposição no catálogo real = **20%**, benchmark de 135 locais reais = **0 ms**, exit code 0). APK v10.6 (`versionCode=19`, `214.875` bytes) compilado, assinado e sincronizado em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.
+
+## 0.0.0.0.4 Versão 10.5 (04/12/2026): Correção Definitiva de Pratos Repetidos Entre Estabelecimentos de Categorias Parecidas (`GeradorCardapiosEspecializados`)
+
+- **Problema Reportado pelo Usuário:** Impressão de que estabelecimentos de categorias parecidas traziam pratos iguais no cardápio.
+- **Diagnóstico Confirmado (Bug Real):**
+  1. `CatalogoEstabelecimentosRepositorio.completarCardapioDoEstabelecimento` agrupava todos os estabelecimentos em apenas 4 blocos genéricos fixos (12 a 17 itens idênticos com mesmos nomes e preços). Isso fazia com que 70% a 77% dos pratos fossem idênticos entre locais da mesma categoria/parecidas na mesma cidade e 86% no catálogo base nacional.
+  2. Pratos incompatíveis vazavam entre subcategorias próximas (ex.: Hamburgueria e Pastelaria recebiam pizzas e lasanha; Pizzaria Napolitana recebia smash burger e beirute; Gelateria Italiana recebia tapioca salgada de charque e empada; Confeitaria recebia prato executivo e omelete; Peixaria recebia carne de sol e parmegiana; cidades do Sul recebiam Cartola Pernambucana).
+  3. Estabelecimentos dinâmicos ou importados do Google Maps da mesma categoria recebiam os mesmos 5 pratos base e o mesmo bloco complementar (94% a 96% de sobreposição), mudando apenas o rótulo entre parênteses do item 0.
+- **Correções Aplicadas com TDD (`CardapioEstabelecimentoTddTest.java` — 82/82 aprovados, +18 novos testes):**
+  1. **Novo Módulo Coeso `GeradorCardapiosEspecializados.java`:** separa os estabelecimentos em **17 subespecialidades gastronômicas reais** (Pizzaria, Hamburgueria, Pastelaria/Lanchonete, Peixaria, Espetinho, Churrascaria/Costelaria, Confeitaria, Cafeteria, Padaria, Gelateria, Açaí, Tapiocaria, Bistrô Gourmet, Self-Service, Cantina/Fazenda, Mercado/Quiosque/Mirante e Bar/Boteco/Cervejaria), com respeito regional nas 5 regiões do Brasil.
+  2. **Dispersão Ortogonal por Subespecialidade e Variante:** mapeamento explícito sem colisões para os perfis do ecossistema por cidade e seleção ortogonal em corpos finitos ($\text{GF}(4)$ e $\mathbb{Z}_p$) com hash FNV-1a + avalanche finalizer para locais dinâmicos/Google Maps e catálogo base nacional.
+  3. **Migração SQLite v5 (`ComandaBancoDadosHelper.VERSAO_BANCO = 5`):** recarrega automaticamente `cardapio_itens` nos celulares já instalados preservando o histórico de comandas.
+- **Resultados Medidos (Antes -> Depois):**
+  - Ecossistema multi-cidade (São Lourenço da Mata, Recife, São Paulo, Porto Alegre, Brasília, Belém): maior sobreposição caiu de **77%** para **7% a 14%**.
+  - Catálogo Base Nacional (27 locais): maior sobreposição caiu de **86%** para **23%**.
+  - Locais dinâmicos / Google Maps da mesma categoria: caiu de **94%–96%** para **7%–29%**.
+  - Benchmark de performance (`EstabilidadeAntiCrashTddTest`): geração de 140 estabelecimentos + cardápios em **305 ms (< 400 ms)**.
+- **Build e Testes:** Bateria completa **395/395 testes aprovados (9 suítes, exit code 0)**. APK v10.5 (`versionCode=18`, `259.933` bytes) compilado, assinado e sincronizado em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`.
 
 ## 0.0.0.0.3 Versão 10.4 (03/12/2026): Modularização do Aplicativo Android para Manutenibilidade (4 Novos Módulos Coesos)
 

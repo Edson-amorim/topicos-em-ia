@@ -36,6 +36,7 @@ public class ComandoVozAjudaTalkBackTddTest {
         testarLiveRegionSemDuplaNotificacaoEDeduplicacao();
         testarProtecaoDeFocoNoOnResumeEOnPause();
         testarDialogoAjudaSemConflitoDeLiveRegionNemEmojis();
+        testarComandoVozVoltarTelaInicialEFechar();
 
         System.out.println("\n================================================================================");
         System.out.printf(">>> RELATÓRIO TDD VOZ AJUDA & TALKBACK: %d/%d TESTES APROVADOS (%d FALHAS)\n",
@@ -340,5 +341,29 @@ public class ComandoVozAjudaTalkBackTddTest {
         checar(corpoAjuda.contains("dialogoModalAtivo"),
                 "exibirDialogoAjudaVoz registra o diálogo em dialogoModalAtivo para proteger o foco do TalkBack",
                 "exibirDialogoAjudaVoz não registra o diálogo em dialogoModalAtivo!");
+    }
+
+    private static void testarComandoVozVoltarTelaInicialEFechar() {
+        System.out.println("\n--- [TDD Voz Ajuda 8] Comando de Voz Fechar e Voltar para a Tela Inicial ---");
+        MainActivity.Estabelecimento est = criarBarTesteComCardapioCompleto();
+
+        String[] frasesVoltar = new String[]{
+                "Fechar",
+                "Voltar para a tela inicial",
+                "Fechar cardápio",
+                "Fechar pagamento",
+                "Voltar ao início"
+        };
+        for (int i = 0; i < frasesVoltar.length; i++) {
+            ProcessadorComandosVoz.ResultadoComando r = ProcessadorComandosVoz.processar(frasesVoltar[i], est, 0, false);
+            checar(r.acao == ProcessadorComandosVoz.TipoAcao.VOLTAR_TELA_INICIAL,
+                    "NLP reconhece \"" + frasesVoltar[i] + "\" como VOLTAR_TELA_INICIAL",
+                    "NLP não reconheceu \"" + frasesVoltar[i] + "\" como VOLTAR_TELA_INICIAL (retornou " + r.acao + ")!");
+        }
+
+        ProcessadorComandosVoz.ResultadoComando fecharConta = ProcessadorComandosVoz.processar("Fechar a conta", est, 0, false);
+        checar(fecharConta.acao == ProcessadorComandosVoz.TipoAcao.PAGAR_PIX,
+                "NLP preserva \"Fechar a conta\" como PAGAR_PIX (sem conflito com botão Fechar)",
+                "REGRESSÃO: \"Fechar a conta\" deixou de ser PAGAR_PIX e retornou " + fecharConta.acao + "!");
     }
 }
