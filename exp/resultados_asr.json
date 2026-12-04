@@ -1,0 +1,134 @@
+{
+  "modelo": "faster-whisper small (CPU INT8)",
+  "tempo_carga_modelo_s": 2.09,
+  "total_audios": 5,
+  "media_wer_sem_prompt_pct": 18.93,
+  "media_wer_com_prompt_pct": 13.21,
+  "media_rtf_sem_prompt": 0.72,
+  "media_rtf_com_prompt": 0.9,
+  "termos_sem_prompt_total": 7,
+  "termos_com_prompt_total": 9,
+  "termos_possiveis": 10,
+  "casos": [
+    {
+      "arquivo": "audio1_busca_bar.wav",
+      "cenario": "Busca de bar acústico (silêncio)",
+      "duracao_s": 7.28,
+      "referencia": "Quero um bar no Recife Antigo com música baixa e espaço tranquilo para conversar",
+      "condicoes": {
+        "sem_prompt": {
+          "transcricao": "Quero um bar no Recife Antigo com música baixa e espaço tranquilo para conversar.",
+          "tempo_s": 3.04,
+          "rtf": 0.42,
+          "wer_pct": 0.0,
+          "termos_chave_acertos": 2,
+          "termos_chave_total": 2
+        },
+        "com_prompt": {
+          "transcricao": "Quero um bar no Recife Antigo com música baixa e espaço tranquilo para conversar.",
+          "tempo_s": 4.92,
+          "rtf": 0.68,
+          "wer_pct": 0.0,
+          "termos_chave_acertos": 2,
+          "termos_chave_total": 2
+        }
+      }
+    },
+    {
+      "arquivo": "audio2_pedido_direto.wav",
+      "cenario": "Pedido direto (silêncio)",
+      "duracao_s": 7.22,
+      "referencia": "Vou querer uma porção de caldinho de feijão e um suco de laranja natural por favor",
+      "condicoes": {
+        "sem_prompt": {
+          "transcricao": "Vou querer uma porção de caldinho de feijão e um suco de laranja natural, por favor.",
+          "tempo_s": 4.56,
+          "rtf": 0.63,
+          "wer_pct": 0.0,
+          "termos_chave_acertos": 2,
+          "termos_chave_total": 2
+        },
+        "com_prompt": {
+          "transcricao": "Vou querer uma porção de caldinho de feijão e um suco de laranja natural, por favor.",
+          "tempo_s": 5.16,
+          "rtf": 0.71,
+          "wer_pct": 0.0,
+          "termos_chave_acertos": 2,
+          "termos_chave_total": 2
+        }
+      }
+    },
+    {
+      "arquivo": "audio3_pedido_limpo.wav",
+      "cenario": "Pedido composto limpo (controle sem ruído)",
+      "duracao_s": 6.69,
+      "referencia": "Me vê dois chopes gelados e uma porção de macaxeira frita com queijo coalho",
+      "condicoes": {
+        "sem_prompt": {
+          "transcricao": "Me vê dois torpes gelados e uma porção de macaxeira frita com queijo coalho.",
+          "tempo_s": 4.84,
+          "rtf": 0.72,
+          "wer_pct": 7.14,
+          "termos_chave_acertos": 1,
+          "termos_chave_total": 2
+        },
+        "com_prompt": {
+          "transcricao": "Me vê dois chopes gelados e uma porção de macaxeira frita com queijo coalho.",
+          "tempo_s": 4.88,
+          "rtf": 0.73,
+          "wer_pct": 0.0,
+          "termos_chave_acertos": 2,
+          "termos_chave_total": 2
+        }
+      }
+    },
+    {
+      "arquivo": "audio3_pedido_ruido.wav",
+      "cenario": "Mesmo pedido sob ruído acústico de bar",
+      "duracao_s": 6.69,
+      "referencia": "Me vê dois chopes gelados e uma porção de macaxeira frita com queijo coalho",
+      "condicoes": {
+        "sem_prompt": {
+          "transcricao": "entre dois corpos de lado e uma coção de macaxeira frita com queijo toalho.",
+          "tempo_s": 4.28,
+          "rtf": 0.64,
+          "wer_pct": 50.0,
+          "termos_chave_acertos": 0,
+          "termos_chave_total": 2
+        },
+        "com_prompt": {
+          "transcricao": "Fim de dois copos gelados e uma coção de macaxeira frita com queijo coalho.",
+          "tempo_s": 4.96,
+          "rtf": 0.74,
+          "wer_pct": 28.57,
+          "termos_chave_acertos": 1,
+          "termos_chave_total": 2
+        }
+      }
+    },
+    {
+      "arquivo": "audio_edson_pedido.wav",
+      "cenario": "Voz real do autor (Edson Amorim) com TalkBack ao fundo",
+      "duracao_s": 21.27,
+      "referencia": "Olá solicito por gentileza uma coca gelada e uma porção de carne de sol com fritas",
+      "condicoes": {
+        "sem_prompt": {
+          "transcricao": "Pauzada, Pauzada, Pauzada, Pauzada. Olá. Solicito por gentileza uma coca gelada e uma porção de carne de sol com fritas. Parada, Pauzada.",
+          "tempo_s": 25.54,
+          "rtf": 1.2,
+          "wer_pct": 37.5,
+          "termos_chave_acertos": 2,
+          "termos_chave_total": 2
+        },
+        "com_prompt": {
+          "transcricao": "Palzada, palzada, palzada! Olá, sollicito por gentileza, uma coca gelada e uma porção de carne de sol com fritas. Paladra, palzada!",
+          "tempo_s": 34.8,
+          "rtf": 1.64,
+          "wer_pct": 37.5,
+          "termos_chave_acertos": 2,
+          "termos_chave_total": 2
+        }
+      }
+    }
+  ]
+}

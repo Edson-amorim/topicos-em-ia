@@ -91,3 +91,20 @@
   - Registrada a resposta do aluno sem IA item por item, conforme as regras da disciplina.
 - [x] **Push Final e Envio:**
   - Git commit e git push de todos os artefatos, vídeo e código.
+
+---
+
+## Evolução Consolidada do Aplicativo e Documentação (`v10.0` a `v10.8`) — CONCLUÍDO
+- [x] **Acessibilidade Nativa TalkBack + WCAG 2.1 AAA (v10.0–v10.4):** remoção total de TTS próprio concorrente, *push-to-talk* sem loop de microfone, Live Region concisa e deduplicada, arquitetura modular e 0 emojis em rótulos.
+- [x] **Veracidade Absoluta (v10.6):** eliminação total de bares fictícios, pratos inventados e chaves Pix falsas; catálogo real com **27 estabelecimentos reais verificados** nas 5 regiões do Brasil e 7 categorias oficiais + migração **SQLite v6**.
+- [x] **IA de Pagamento Pix e Leitor Acessível de QR Code 100% Offline (v10.7):** ZXing Core 3.5.3 offline, câmera traseira com lanterna, bipes e vibração, auditoria anti-erro/anti-golpe QR vs comanda, preenchimento automático em QR estático, conferência de Pix colado/compartilhado e divisão exata da conta em centavos.
+- [x] **Botão Fechar Acessível (v10.8):** botão `Fechar` fixo na barra inferior (`btnDockFechar`) e no topo de Cardápio, Comanda e Pagamento + comando de voz `VOLTAR_TELA_INICIAL`.
+- [x] **Validação e Sincronização Completa (v10.8):** **370/370 testes TDD aprovados em 11 suítes**, APK de 501 KB sincronizado no Google Drive e documentação inteira atualizada (`artigo/artigo_comanda_falada.md/.html`, `apresentacao.html`, `va2/apresentacao.html`, `RELATORIO_GERAL.md`, `README.md`, `tec/README.md` e `HANDOFF.md`).
+
+---
+
+## Artefato 4 (VA2): Método, Experimentos Empíricos e Artigo Final — EXPERIMENTOS AUTOMATIZADOS CONCLUÍDOS / COLETA DE CAMPO PREPARADA
+- [x] Criar bateria experimental reprodutível em `exp/` (`ExperimentoComandaFaladaRunner.java`, `experimento_asr_whisper.py` e `executar_experimentos.ps1`) com saídas JSON versionadas (`resultados_java.json` e `resultados_asr.json`).
+- [x] Executar os 5 experimentos quantitativos reais: Catálogo/Veracidade (0,00% Jaccard, 0/10 OOV), NLP On-Device (57/60 = 95,00% em 0,67 ms com 3 falhas reais mapeadas), Haversine Geoespacial (15/15 urbanos, 5/5 extremos, 3/5 fronteiras RMR — efeito Voronoi na UFRPE/UFPE), Pix/QR Offline (20/20 EMV, lanterna subindo 0% -> 100% no escuro) e Ablação ASR `faster-whisper` (WER 18,93% -> 13,21%, termos 7/10 -> 9/10, RTF 0,90x).
+- [x] Consolidar `va2/exp.md` com todos os resultados, ameaças à validade e protocolo pronto de avaliação humana (5 tarefas + escala SUS) e incorporar tudo no artigo científico (`artigo/artigo_comanda_falada.md` e `.html`) e na apresentação (`apresentacao.html`).
+- [ ] Etapa opcional de campo: coletar tempos e questionário SUS com voluntários externos (5 a 10 participantes) seguindo `va2/exp.md`.

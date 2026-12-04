@@ -1,0 +1,74 @@
+{
+  "versao_app": "10.8",
+  "exp1_catalogo_real": {
+    "estabelecimentos_reais": 27,
+    "total_pratos_reais": 158,
+    "media_pratos_por_local": 5.85,
+    "min_pratos": 5,
+    "max_pratos": 7,
+    "regioes_cobertas": 5,
+    "categorias_cobertas": 7,
+    "chaves_pix_ficticias": 0,
+    "tempo_carga_ms": 3.905,
+    "pares_mesma_categoria": 61,
+    "sobreposicao_jaccard_media_pct": 0.00,
+    "sobreposicao_jaccard_max_pct": 0.00,
+    "par_maior_sobreposicao": "",
+    "consultas_fora_catalogo_testadas": 10,
+    "falsos_positivos_fora_catalogo": 0
+  },
+  "exp2_nlp_on_device": {
+    "total_casos": 60,
+    "acertos": 57,
+    "acuracia_pct": 95.00,
+    "latencia_media_ms": 0.6659,
+    "latencia_p50_ms": 0.0879,
+    "latencia_p95_ms": 4.1615,
+    "latencia_max_ms": 21.6541,
+    "por_grupo": {
+      "Pedido": {"acertos": 10, "total": 10, "taxa_pct": 100.00},
+      "Remocao": {"acertos": 4, "total": 5, "taxa_pct": 80.00},
+      "ContaTaxa": {"acertos": 6, "total": 6, "taxa_pct": 100.00},
+      "Ajuda": {"acertos": 6, "total": 6, "taxa_pct": 100.00},
+      "PixQR": {"acertos": 11, "total": 12, "taxa_pct": 91.67},
+      "Navegacao": {"acertos": 7, "total": 7, "taxa_pct": 100.00},
+      "GeoMaps": {"acertos": 6, "total": 6, "taxa_pct": 100.00},
+      "Adversarial_OOV": {"acertos": 7, "total": 8, "taxa_pct": 87.50}
+    },
+    "erros_observados": [
+      "[Remocao] \"Limpar todos os itens da comanda\" -> esperado=LIMPAR_COMANDA, obtido=COMANDO_NAO_RECONHECIDO",
+      "[PixQR] \"Verificar código copiado\" -> esperado=CONFERIR_PIX_COLADO, obtido=COMANDO_NAO_RECONHECIDO",
+      "[Adversarial_OOV] \"Me traz a senha do wifi do bar\" -> esperado=COMANDO_NAO_RECONHECIDO, obtido=FILTRAR_OU_BUSCAR_LOCAL"
+    ]
+  },
+  "exp3_geoespacial_haversine": {
+    "urbanos_acertos": 15, "urbanos_total": 15, "urbanos_pct": 100.00,
+    "fronteiras_acertos": 3, "fronteiras_total": 5, "fronteiras_pct": 60.00,
+    "extremos_seguros": 5, "extremos_total": 5, "extremos_pct": 100.00,
+    "latencia_media_ms": 0.0689,
+    "divergencias_observadas": [
+      "[Fronteira] Recife (Várzea / UFPE) -> esperado=Recife, obtido=Camaragibe (4.86 km)",
+      "[Fronteira] Recife (Dois Irmãos / UFRPE) -> esperado=Recife, obtido=Camaragibe (3.53 km)"
+    ]
+  },
+  "exp4_pagamento_pix_qr": {
+    "auditoria_emv_acertos": 20,
+    "auditoria_emv_total": 20,
+    "auditoria_emv_pct": 100.00,
+    "estresse_camera_total_quadros": 50,
+    "estresse_camera_decodificados": 40,
+    "estresse_camera_taxa_global_pct": 80.00,
+    "condicoes": [
+      {"condicao": "1_Ideal_Alto_Contraste", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 8.61},
+      {"condicao": "2_Bar_Iluminado", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 1.85},
+      {"condicao": "3_Bar_Meia_Luz", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 1.67},
+      {"condicao": "4_Bar_Escuro_Sem_Lanterna_C40", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 1.65},
+      {"condicao": "5_Bar_Muito_Escuro_Sem_Lanterna_C16", "sucessos": 0, "tentativas": 5, "taxa_pct": 0.0, "tempo_medio_ms": 10.71},
+      {"condicao": "6_Bar_Escuro_Com_Lanterna", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 1.25},
+      {"condicao": "7_Tela_Maquininha_Com_Reflexo", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 1.22},
+      {"condicao": "8_Desfoque_Leve_Mao_Tremendo", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 1.12},
+      {"condicao": "9_Ruido_Sensor_ISO_Alto_45", "sucessos": 5, "tentativas": 5, "taxa_pct": 100.0, "tempo_medio_ms": 3.16},
+      {"condicao": "10_Ruido_Sensor_ISO_Extremo_80", "sucessos": 0, "tentativas": 5, "taxa_pct": 0.0, "tempo_medio_ms": 4.58}
+    ]
+  }
+}

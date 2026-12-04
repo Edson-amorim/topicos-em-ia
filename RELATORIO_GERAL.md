@@ -1,105 +1,94 @@
-# 📋 Relatório Geral de Desenvolvimento — Comanda Falada · Passo à Frente (v9.1)
+# Relatório Geral de Desenvolvimento — Comanda Falada · Passo à Frente (v10.8)
 
 **Aluno:** Edson Amorim (`edsoninformatica28br@gmail.com`)  
-**Disciplina:** Tópicos em Inteligência Artificial (*AI for Good* · UFRPE · Prof. Lucas Silva Figueiredo)  
+**Disciplina:** Tópicos em Inteligência Artificial (*AI for Good* · UFRPE · Prof. Dr. Lucas Silva Figueiredo)  
 **Repositório Oficial:** [C:\topicos-em-ia](file:///C:/topicos-em-ia) (`https://github.com/Edson-amorim/topicos-em-ia`)  
-**APK Final Pronto para Instalação:** [comanda-falada.apk](file:///C:/topicos-em-ia/tec/comanda-falada.apk) (`160 KB`, independente, assinado com V1/V2/V3 e sincronizado em `G:\Meu Drive\comanda-falada.apk`)  
-**Validação Automatizada:** **59/59 testes gerais aprovados (0 bugs)** em [`TesteGeralCompleto.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/TesteGeralCompleto.java) + **29/29 asserções aprovadas** em [`LunaTempoAcessibilidadeTest.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/LunaTempoAcessibilidadeTest.java) — **Total: 88/88 Testes Aprovados (100% de cobertura operacional)**
+**APK Final Pronto para Instalação:** [comanda-falada.apk](file:///C:/topicos-em-ia/tec/comanda-falada.apk) (`501 KB`, `versionCode=21`, `versionName=10.8`, assinado com V1/V2/V3 e sincronizado automaticamente em `G:\Meu Drive\comanda-falada.apk` e `G:\Meu Drive\Comanda Falada\comanda-falada.apk`)  
+**Validação Automatizada (TDD):** **370/370 testes aprovados em 11 suítes (0 falhas, `exit code 0`)**
 
 ---
 
-## 1. Visão Geral da Arquitetura do Aplicativo Android (`v9.1`)
+## 1. Visão Geral da Arquitetura Neuro-Simbólica (`v10.8`)
 
-O aplicativo **Comanda Falada · Passo à Frente** garante **autonomia gastronômica, espacial e financeira** a pessoas cegas, com baixa visão e demais usuários ao escolher um local para comer, conversar com a **assistente de voz Luna** para consultar o cardápio completo, somar a comanda sem erros e pagar via Pix no próprio celular.
+O aplicativo **Comanda Falada · Passo à Frente** oferece **autonomia gastronômica, espacial e financeira** a pessoas cegas e com baixa visão em bares e restaurantes, estruturado em **12 módulos Java coesos** sob o pacote `br.ufrpe.comandafalada`:
 
-Na **v9.1**, foi consolidada a **Regra Universal para Usuários de Qualquer Cidade do Brasil** combinada com o **Modelo de IA de Localização Geográfica On-Device (`EngineIALocalizacao`)**, permitindo obter as coordenadas reais do GPS do aparelho, classificar com precisão absoluta centróides urbanos (como São Lourenço da Mata / PE x João Pessoa / PB), aceitar qualquer um dos 5.570 municípios do Brasil e garantir que toda comanda inicie sempre limpa (do zero, R$ 0,00).
+- **Camada Perceptual / IA On-Device:** reconhecimento de fala sob demanda (*push-to-talk*), analisador sintático-semântico local (`ProcessadorComandosVoz`), classificador geoespacial Haversine anti-`NaN` (`EngineIALocalizacao`) e leitor de QR Code Pix 100% offline via **ZXing Core 3.5.3** (`LeitorQrPixActivity`).
+- **Camada Simbólica Determinística e Veracidade Absoluta:** catálogo curado com **27 estabelecimentos reais verificados** (`CatalogoEstabelecimentosRepositorio`), persistência offline **SQLite v6 Singleton** (`ComandaBancoDadosHelper`), aritmética exata em centavos inteiros, auditoria anti-erro/anti-golpe de QR Code Pix (`AssistentePagamentoPixIA`), preenchimento automático em QR estático, divisão exata de conta por pessoas e geração EMV BR Code UTF-8 com CRC16-CCITT (`ComandaPixUtilitarios`).
+- **Camada de Acessibilidade Nativa Android:** 100% delegada ao leitor de tela do sistema (**TalkBack**), zero TTS próprio concorrente, contraste WCAG 2.1 AAA (maior ou igual a 7,0:1), zero emojis em rótulos, `accessibilityLiveRegion="polite"` concisa e deduplicada (`AcessibilidadeTalkBackHelper`) e **botão Fechar acessível** para retorno imediato ao topo da tela inicial (`NavegacaoAcessivelHelper`).
 
 ```mermaid
 flowchart TD
-    A["Usuário (TalkBack / Assistente Luna por Voz / Toque)"] --> B["ProcessadorComandosVoz (NLP Semântico On-Device 0 ms)"]
-    A --> L["EngineIALocalizacao (GPS + Classificador Geoespacial Haversine On-Device)"]
-    L --> C["Filtros: Cidade Atual Detectada, 185 Cidades de PE, Capitais do Brasil e Categorias"]
-    A --> C
-    A --> D["Integração Bidirecional com Google Maps (App <-> Maps por Voz e Toque)"]
-    B --> E["Grafo de Estabelecimentos + Banco de Dados SQLite v2 (comanda_falada.db)"]
-    C --> E
-    D --> E
-    E --> F["Luna Recita Cardápio Completo Numerado (17 itens) + Microfone Ágil em 1,8s"]
-    F --> G["Início Sempre do 0 + Soma Exata em Centavos + Autonomia por Voz nos 10%"]
-    G --> H["Escolha do Banco por Voz (Nubank, Inter, Caixa, Itaú...) + Pix BR Code CRC16"]
-    H --> I["Registro Automático no Histórico SQLite v2"]
+    A["Usuario (TalkBack Nativo / Voz Push-to-Talk / Toque)"] --> B["ProcessadorComandosVoz (NLP On-Device 0 ms)"]
+    A --> L["EngineIALocalizacao (GPS + Haversine Anti-NaN Offline)"]
+    A --> Q["LeitorQrPixActivity (Camera Offline ZXing Core + Lanterna + Bipes)"]
+    L --> C["CatalogoEstabelecimentosRepositorio (27 Locais Reais Verificados)"]
+    B --> C
+    C --> D["ComandaBancoDadosHelper (SQLite v6 Singleton + WAL)"]
+    D --> E["Regras Deterministicas em Centavos (Teto, 10%, Divisao, Senha GPS)"]
+    Q --> P["AssistentePagamentoPixIA (Auditoria Anti-Erro QR vs Comanda)"]
+    E --> P
+    P --> F["ComandaPixUtilitarios (EMV BR Code UTF-8 CRC16) + 17 Bancos"]
+    A --> N["NavegacaoAcessivelHelper (Botao Fechar Fixo e por Secao -> Topo)"]
 ```
 
 ---
 
-## 2. Tudo o que Foi Implementado no Aplicativo Android (Até a `v9.0`)
+## 2. Os 12 Módulos Java de Produção (`v10.8`)
 
-### 2.1. Modelo de IA de Localização Geográfica On-Device e Início do Zero (`v9.0`)
-- **Arquivos:** [`EngineIALocalizacao.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/EngineIALocalizacao.java), [`MainActivity.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/MainActivity.java) e [`ProcessadorComandosVoz.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/ProcessadorComandosVoz.java)
-- **O que foi implementado:**
-  1. **Início Sempre do Zero (0):** O aplicativo inicia sempre limpo, com comanda zerada (R$ 0,00, 0 itens), sem empurrar bares antigos de testes ou sessões residuais no índice 0. A Luna acolhe diretamente na cidade ativa ou lista os estabelecimentos sem interrupções.
-  2. **Classificador Geoespacial por IA On-Device (Haversine + Geocoder):** Conecta-se aos provedores nativos de localização (`GPS_PROVIDER`, `NETWORK_PROVIDER`, `PASSIVE_PROVIDER`). Compara as coordenadas recebidas com a base de centróides urbanos através do cálculo geodésico de Haversine, identificando com precisão absoluta cidades como São Lourenço da Mata (-8.0089, -35.0181) e diferenciando os 101 km que a separam de João Pessoa (-7.1195, -34.8450).
-  3. **Interface Limpa e Filtro por Qualquer Cidade:** Botão dedicado `📍 Minha Localização Atual (GPS / IA)` e diálogo intuitivo de cidades, permitindo alternar facilmente entre o GPS, todas as cidades ou digitar qualquer município.
-  4. **Comandos de Voz da Luna para Localização:** Reconhece *"onde estou"*, *"minha localização"*, *"localização atual"*, *"estou em são lourenço da mata"*, *"filtrar são lorensso"* ou *"mudar para recife"*, aplicando filtros sem alucinações.
-
-### 2.2. Assistente Conversacional por Voz Autônoma — **Luna** (`v8.1` a `v9.0`)
-- **Arquivos:** [`MainActivity.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/MainActivity.java) e [`ProcessadorComandosVoz.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/ProcessadorComandosVoz.java)
-- **O que a Luna faz de ponta a ponta:**
-  1. **Confirmação Prévia do Último Bar Salvo no SQLite (`REQ_VOZ_CONFIRMAR_ULTIMO_BAR`):** Ao acionar a Luna, se houver um último bar salvo na sessão anterior, ela não força o bar silenciosamente: pergunta se o usuário deseja *"continuar no [Nome do Bar] ou escolher outro bar"*.
-  2. **Listagem e Escolha de Bares 100% por Voz (Cardinal, Ordinal ou Nome):** Lista os estabelecimentos numerados (*"Número 1: ..., Número 2: ..."*) e aceita respostas como *"o primeiro"*, *"número 2"*, *"opção 3"* ou o nome do bar (incluindo bares autênticos de Recife, Olinda, Caruaru, Igarassu, Camaragibe, São Lourenço da Mata, Petrolina e todo o Brasil).
-  3. **Leitura Integral do Cardápio Numerado e Pedidos por Opção ou Nome:** Recita 100% dos itens do cardápio sem cortes artificiais e aceita pedidos como *"quero a opção 5"*, *"duas da opção 3"* ou *"um caldinho e um suco de laranja"*.
-  4. **Remoção de Itens por Voz:** Reconhece comandos como *"tira a opção 5"*, *"remover 2 cervejas"*, *"cancela a opção 2"*, subtraindo do SQLite e anunciando o novo total.
-  5. **Autonomia Conversacional na Taxa de 10% e Escolha do Banco para Pix por Voz:**
-     - Comandos diretos como *"pagar no Nubank com 10%"*, *"abrir Banco Inter sem os 10%"*, *"Caixa"*, *"Itaú"*, *"Bradesco"*, *"Banco do Brasil"*, *"PicPay"* ou *"Santander"* ajustam a taxa, salvam a comanda no histórico SQLite, copiam o Pix (`BR Code CRC16`) e abrem o aplicativo do banco escolhido sem janelas `AlertDialog` bloqueantes.
-  6. **Latência Ultrarrápida (Microfone em `1,8s` em vez de `14s`) + Velocidade Natural (`1.18f`) + Barge-in:**
-     - Falas concisas de resposta rápida sincronizadas pelo callback real `onDone` do áudio, com suporte a interrupção imediata (*barge-in*) e compatibilidade nativa com o **TalkBack** (`isTalkBackAtivo`).
-
-### 2.2. Filtros Geográficos, Categorias para Comer e Perfil de Conforto Acústico
-- **Arquivo:** [`MainActivity.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/MainActivity.java)
-- **O que foi feito:**
-  - **Filtro por Região (`REGIOES_BRASIL`):** 5 regiões do Brasil (*Nordeste*, *Sudeste*, *Sul*, *Centro-Oeste* e *Norte*).
-  - **Filtro por Estado (`ESTADOS_BRASIL`):** Todas as 27 UFs (`AC` a `TO`).
-  - **Filtro por Cidade (`TODAS_CIDADES_PERNAMBUCO`):** Inclui **todos os 185 municípios de Pernambuco** + busca rápida por nome.
-  - **Filtro por Categoria (`CATEGORIAS_ESTABELECIMENTO`):** 8 categorias exclusivas de locais onde o usuário pode comer e consumir (*Restaurantes/Self-Service*, *Bares/Petiscarias*, *Padarias/Cafeterias*, *Pizzarias/Hamburguerias*, *Churrascarias/Peixarias*, *Sorveterias/Açaí/Tapiocarias*, *Mercados Gastronômicos/Bistrôs*).
-  - **Seletor de Perfil Sonoro / Conforto Acústico:** Permite alternar por toque ou por voz entre `🔊 Todos os Ambientes`, `🔉 Com Conforto Acústico (≤ 65 dB)` e `🎉 Ambientes Animados / Com Som (> 65 dB)`.
-
-### 2.3. Integração Bidirecional com o Google Maps (`App <-> Maps` por Toque e por Voz)
-- **Arquivos:** [`AndroidManifest.xml`](file:///C:/topicos-em-ia/tec/android_app/AndroidManifest.xml) e [`MainActivity.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/MainActivity.java)
-- **O que foi feito:**
-  - Traça rota GPS no Google Maps para o estabelecimento atual, explora bares da cidade no mapa (inclusive por comando de voz como *"procurar no maps"*) e recebe qualquer local compartilhado a partir do Google Maps (`ACTION_SEND` e `ACTION_VIEW`), abrindo imediatamente seu cardápio completo.
-
-### 2.4. Banco de Dados Relacional Nativo `SQLite v2` (`comanda_falada.db`)
-- **Arquivo:** [`ComandaBancoDadosHelper.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/ComandaBancoDadosHelper.java)
-- **O que foi feito:**
-  - Migração automática para `VERSAO_BANCO = 2`, garantindo que todos os estabelecimentos persistidos no celular tenham cardápios completos (17 a 24 itens).
-  - **5 Tabelas Relacionais Offline:** `estabelecimentos`, `cardapio_itens`, `comanda_ativa`, `configuracoes_sessao` e `historico_comandas`.
-  - Botões dedicados para **Cadastrar Novo Prato/Bebida no SQLite** e **Ouvir Histórico de Comandas**.
-
-### 2.5. Suítes de Testes Automatizados (`100%` de Aprovação e `0` Bugs)
-- **[`TesteGeralCompleto.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/TesteGeralCompleto.java):** 59 testes automatizados validando integridade dos cardápios completos (17 itens), tempos de fala da Luna (`< 3,6s`), cálculos financeiros com e sem 10%, teto de gastos, NLP de voz (adição, remoção, opções numeradas, 8 bancos para Pix), confirmação do último bar, Modelo de IA de Localização Geográfica On-Device (Haversine para São Lourenço da Mata, João Pessoa, Recife, Caruaru), regra universal para qualquer município do Brasil e início sempre do zero (R$ 0,00).
-- **[`LunaTempoAcessibilidadeTest.java`](file:///C:/topicos-em-ia/tec/android_app/src/br/ufrpe/comandafalada/LunaTempoAcessibilidadeTest.java):** 29 asserções unitárias garantindo abertura rápida do microfone e preservação integral das descrições do TalkBack.
+| Módulo Java | Linhas | Responsabilidade Principal |
+| :--- | :---: | :--- |
+| `MainActivity.java` | 4.593 | Orquestração do ciclo de vida Android, renderização de seções, controle de diálogos seguros e fachadas (mantida abaixo do teto arquitetural de 4.600 linhas) |
+| `CatalogoEstabelecimentosRepositorio.java` | 1.142 | Catálogo 100% real com 27 estabelecimentos verificados nas 5 regiões do Brasil e 7 categorias oficiais, zero dados fictícios e zero chaves Pix falsas |
+| `ProcessadorComandosVoz.java` | 1.060 | Motor NLP on-device com ajuda global, pedidos, remoções, 8 bancos, comandos de QR/Pix/chave/divisão e retorno à tela inicial (`VOLTAR_TELA_INICIAL`) |
+| `ComandaBancoDadosHelper.java` | 574 | Persistência offline SQLite v6 Singleton com `ApplicationContext`, WAL, índice composto e migração `onUpgrade(v6)` anti-fictícios preservando histórico |
+| `EngineIALocalizacao.java` | 547 | Classificação geoespacial on-device por Haversine anti-`NaN` priorizada offline (0 ms) |
+| `AssistentePagamentoPixIA.java` | 544 | Decodificador EMV BR Code estático/dinâmico, auditoria anti-erro QR vs comanda, preenchimento automático em QR estático, normalização de chave Pix real, divisão em centavos e decodificação YUV via ZXing Core |
+| `DialogosPagamentoPixHelper.java` | 408 | Diálogos acessíveis sem emojis para chave Pix real, divisão de conta, auditoria de QR Code, análise da área de transferência e lista de bancos |
+| `LeitorQrPixActivity.java` | 369 | Câmera traseira acessível 100% offline com autofoco contínuo, lanterna, orientação TalkBack (~20 cm), bipes (`ToneGenerator`), vibração (`Vibrator`) e liberação segura |
+| `AcessibilidadeTalkBackHelper.java` | 274 | Live Region concisa e deduplicada, proteção de foco no `onResume`, 13 comandos de ajuda limpos, mensagem de retorno ao início e selos acústicos WCAG AAA |
+| `ComandaPixUtilitarios.java` | 268 | Geração Pix EMV BR Code UTF-8 com CRC16-CCITT e sanitização de `txid`, Haversine, formatação monetária e detecção de 17 bancos |
+| `IntegracaoGoogleMapsParser.java` | 215 | Parsing bidirecional de compartilhamentos e links do Google Maps (`geo:`, `ACTION_SEND`, `ACTION_VIEW`) |
+| `NavegacaoAcessivelHelper.java` | 106 | Vinculação dos botões Fechar (`btnDockFechar`, `btnFecharCardapio`, `btnFecharComanda`, `btnFecharPagamento`), ocultação de teclado e foco TalkBack no topo |
 
 ---
 
-## 3. Artigos Científicos Principais Mais Próximos do Projeto (`va2/cmp.md`)
+## 3. Bateria de Validação TDD (`370/370` Testes Aprovados em 11 Suítes)
 
-| Artigo Científico Principal | Veículo | O que Faz de Parecido com o Nosso Projeto | Onde o `Comanda Falada v9.1 (Luna)` Vai Além |
+1. **`TesteGeralCompleto.java` (98/98):** cardápios reais verificados, tempos de resposta, aritmética em centavos, taxa de 10%, NLP, Haversine, Google Maps e TalkBack.
+2. **`LunaTempoAcessibilidadeTest.java` (34/34):** salvaguardas temporais, formatação fonética de moeda e confirmação prévia de sessão.
+3. **`CardapioEstabelecimentoTddTest.java` (27/27):** singularidade dos cardápios reais nas 5 regiões do Brasil (sobreposição máxima de 20%, zero clones).
+4. **`PopupAvisoGoogleMapsTddTest.java` (11/11):** conteúdo limpo do aviso de origem do Google Maps e proteção de foco no `onResume`.
+5. **`EstabilidadeAntiCrashTddTest.java` (21/21):** cold start assíncrono, limite inicial de 12 cartões, regex pré-compiladas com fast-path ASCII, índice SQLite e proteção contra `BadTokenException`.
+6. **`LayoutAcessibilidadeCompetitivoTddTest.java` (39/39):** contraste WCAG 2.1 AAA (maior ou igual a 7,0:1), alvos mínimos de 48dp, `accessibilityHeading`, `accessibilityLiveRegion="polite"`, `<Switch>`, `labelFor`, `AccessibilityAction`, zero TTS próprio, zero emojis e botões Fechar fixo e por seção.
+7. **`ComandoVozAjudaTalkBackTddTest.java` (63/63):** ajuda global, push-to-talk sem auto-reabertura de microfone, Live Region concisa/deduplicada, proteção de foco e comando `VOLTAR_TELA_INICIAL` preservando "Fechar a conta" como `PAGAR_PIX`.
+8. **`AuditoriaBugsRobustezTddTest.java` (19/19):** Pix EMV UTF-8 com sanitização de `txid`, Haversine anti-`NaN`, GPS seguro com `CancellationSignal`, `Geocoder` fora da Main Thread, fechamento seguro de diálogos e Singleton SQLite.
+9. **`ArquiteturaModularTddTest.java` (19/19):** integridade contratual dos módulos extraídos e controle de `MainActivity.java` abaixo de 4.600 linhas.
+10. **`VeracidadeEstabelecimentosTddTest.java` (15/15):** 100% dos 27 locais reais verificados, zero bares fictícios, zero chaves Pix falsas, zero cardápios fabricados e migração SQLite v6.
+11. **`AssistentePagamentoQrTddTest.java` (24/24):** decodificação EMV estático/dinâmico, CRC16, auditoria anti-erro, preenchimento automático em QR estático, normalização de chave Pix real, divisão exata, NLP de QR/Pix e decodificação real de imagem QR via ZXing Core offline.
+
+---
+
+## 4. Artigos Científicos de Referência (`va2/cmp.md`)
+
+| Artigo Científico Principal | Veículo | O que Faz de Parecido | Onde o `Comanda Falada v10.8` Vai Além |
 | :--- | :--- | :--- | :--- |
-| **[AccessMenu: Enhancing Usability of Online Restaurant Menus for Screen Reader Users](https://digitalcommons.odu.edu/computerscience_fac_pubs/407) (Venkatraman et al., 2025)** | **ACM W4A '25** (Artigo Completo · DOI `10.1145/3744257.3744275`) | Usa IA (LLM) para estruturar cardápios confusos em seções claras com preços e permite a pessoas cegas consultar pratos em linguagem natural (validado com 10 cegos). | O *AccessMenu* é apenas uma extensão web de PC para ler cardápio de 1 site por vez. O **Comanda Falada v9.1** roda nativo no Android com a assistente **Luna**, possui **IA de Localização Geográfica On-Device**, filtra bares por conforto acústico e qualquer cidade do Brasil, soma a comanda no **SQLite v2**, gerencia os **10%** por voz e abre o app do **banco com Pix copiado**. |
-| **[Improving Mealtime Experiences of People with Visual Impairments](https://doi.org/10.1145/3430263.3452421) (Chung et al., 2021)** | **ACM W4A '21** (Artigo Completo) | Pesquisa com 91 pessoas cegas em restaurantes (79,1% sentem desconforto ao pedir ajuda; 61,5% evitam sair sozinhos) e protótipo por comando de voz na mesa. | O protótipo de Chung et al. só descreve a posição da comida depois que o prato já foi servido. A **Luna (`v9.1`)** resolve a jornada inteira: detecção da cidade real por IA, escolha do bar, leitura numerada do cardápio, pedido por voz, cálculo da conta com 10% e pagamento Pix. |
-| **["Siri Talks at You"](https://doi.org/10.1145/3234695.3236344) (Abdolrahmani et al., 2018)** e **["Nobody Speaks that Fast!"](https://doi.org/10.1145/3313831.3376569) (Choi et al., 2020)** | **ACM ASSETS '18 (A1)** e **ACM CHI '20 (A1)** | Provam que pessoas cegas usando assistentes de voz em público sofrem com ruído ambiente e precisam de **fala acelerada, respostas curtas e atalhos rápidos**. | Fundamentam diretamente a engenharia da **Luna `v9.1`**: fala acelerada (`1.18f`), respostas curtas que abrem o microfone em `1,8s`, pedidos curtos por número (*"opção 5"*) e proteção determinística contra ruído de bar. |
+| **[AccessMenu](https://doi.org/10.1145/3744257.3744275) (Venkatraman et al., 2025)** | ACM W4A '25 | Usa LLM em extensão desktop para estruturar cardápios de sites e responder consultas em linguagem natural | Roda nativo no Android com TalkBack sem TTS concorrente, compara conforto acústico de 27 locais reais verificados, libera pedido via GPS e oferece auditoria acessível de QR Code Pix offline |
+| **[Improving Mealtime Experiences](https://doi.org/10.1145/3430263.3452421) (Chung et al., 2021)** | ACM W4A '21 | Levantamento com 91 pessoas com deficiência visual e protótipo de voz para alimentos já servidos no prato | Cobre toda a jornada presencial: escolha do local confortável, cardápio acessível, pedido antecipado com senha curta GPS, divisão da conta e pagamento Pix auditado |
+| **["Siri Talks at You"](https://doi.org/10.1145/3234695.3236344) (Abdolrahmani et al., 2018) e ["Nobody Speaks that Fast!"](https://doi.org/10.1145/3313831.3376569) (Choi et al., 2020)** | ACM ASSETS '18 (A1) e ACM CHI '20 (A1) | Comprovam problemas de voz em público ruidoso e conflito entre assistentes e leitor de tela do usuário | Fundamentam o padrão *push-to-talk* sob demanda, delegação 100% nativa ao TalkBack e confirmação tátil/determinística na conta e no QR Code |
+| **[Not Knowing What You Don't Know](https://doi.org/10.1145/3132525.3132533) (Bigham et al., 2017)** | ACM ASSETS '17 (A1) | Demonstra que cardápios sem cabeçalhos dobram o tempo de busca de usuários cegos | Fundamenta a marcação de todas as seções e categorias com `accessibilityHeading="true"` e contagem exata de itens |
 
 ---
 
-## 4. Resumo dos Artefatos Concluídos no Repositório
+## 5. Resumo dos Artefatos no Repositório
 
 | Artefato / Arquivo | Caminho no Repositório | Status |
 | :--- | :--- | :--- |
-| **Artefato 1 — Brainwriting Híbrido** | [va2/brw.md](file:///C:/topicos-em-ia/va2/brw.md) | ✅ Concluído |
-| **Artefato 2 — Competidores e Contribuição** | [va2/cmp.md](file:///C:/topicos-em-ia/va2/cmp.md) | ✅ Concluído e Auditado |
-| **Artefato 3 — Tecnologia Base Demonstrável** | [va2/tec.md](file:///C:/topicos-em-ia/va2/tec.md) | ✅ Concluído e Auditado |
-| **Artigo Científico da Solução (SBC / W4A)** | [artigo/artigo_comanda_falada.md](file:///C:/topicos-em-ia/artigo/artigo_comanda_falada.md) | ✅ Concluído e Formatado |
-| **Apresentação Web Interativa e Acessível** | [apresentacao.html](file:///C:/topicos-em-ia/apresentacao.html) | ✅ Atualizada (`v9.1`) |
-| **Vídeo Demonstrativo com Voz e Captura Android** | [tec/demonstracao.mp4](file:///C:/topicos-em-ia/tec/demonstracao.mp4) | ✅ Concluído |
-| **Aplicativo Android Nativo (APK v9.1 + Luna + IA Localização)** | [tec/comanda-falada.apk](file:///C:/topicos-em-ia/tec/comanda-falada.apk) | ✅ Compilado, Testado (88/88) e Assinado |
-| **Documento de Transição de Sessão (Handoff)** | [HANDOFF.md](file:///C:/topicos-em-ia/HANDOFF.md) | ✅ Atualizado (`v9.1`) |
+| **Artefato 1 — Brainwriting Híbrido** | [va2/brw.md](file:///C:/topicos-em-ia/va2/brw.md) | Concluído |
+| **Artefato 2 — Competidores e Contribuição** | [va2/cmp.md](file:///C:/topicos-em-ia/va2/cmp.md) | Concluído e Auditado |
+| **Artefato 3 — Tecnologia Base Demonstrável** | [va2/tec.md](file:///C:/topicos-em-ia/va2/tec.md) | Concluído e Auditado |
+| **Artefato 4 — Experimentos e Protocolo SUS** | [va2/exp.md](file:///C:/topicos-em-ia/va2/exp.md) | 5 experimentos reais concluídos (`exp/`) + protocolo de campo SUS pronto |
+| **Artigo Científico (v10.8)** | [artigo/artigo_comanda_falada.md](file:///C:/topicos-em-ia/artigo/artigo_comanda_falada.md) / [HTML](file:///C:/topicos-em-ia/artigo/artigo_comanda_falada.html) | Atualizado (`v10.8`) |
+| **Apresentação Web Acessível (v10.8)** | [apresentacao.html](file:///C:/topicos-em-ia/apresentacao.html) / [va2/apresentacao.html](file:///C:/topicos-em-ia/va2/apresentacao.html) | Atualizada (`v10.8`) |
+| **Vídeo Demonstrativo do Artefato 3** | [tec/demonstracao.mp4](file:///C:/topicos-em-ia/tec/demonstracao.mp4) | Concluído (histórico congelado do Artefato 3) |
+| **Aplicativo Android Nativo (APK v10.8)** | [tec/comanda-falada.apk](file:///C:/topicos-em-ia/tec/comanda-falada.apk) | Compilado (501 KB), 370/370 TDD e sincronizado no Drive |
+| **Documento de Handoff** | [HANDOFF.md](file:///C:/topicos-em-ia/HANDOFF.md) | Atualizado (`v10.8`) |

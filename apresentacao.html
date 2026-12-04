@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Apresentação · Comanda Falada: Passo à Frente — Edson Amorim (AI for Good · UFRPE)</title>
+  <title>Apresentação · Comanda Falada: Passo à Frente (v10.8) — Edson Amorim (AI for Good · UFRPE)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -12,7 +12,7 @@
       --text: #f8fafc;
       --text-muted: #cbd5e1;
       --accent: #38bdf8;
-      --accent-strong: #0284c7;
+      --accent-strong: #0369a1;
       --success: #4ade80;
       --warning: #facc15;
       --danger: #f87171;
@@ -27,7 +27,7 @@
       --text: #0f172a;
       --text-muted: #334155;
       --accent: #0369a1;
-      --accent-strong: #0284c7;
+      --accent-strong: #0369a1;
       --success: #15803d;
       --warning: #a16207;
       --danger: #b91c1c;
@@ -133,6 +133,7 @@
       font-size: 1rem;
       font-weight: 600;
       cursor: pointer;
+      min-height: 48px;
     }
 
     button:hover {
@@ -241,21 +242,21 @@
 
   <header role="banner">
     <div class="container">
-      <span class="badge">UFRPE · Tópicos Avançados em IA: AI for Good · Prof. Lucas Silva Figueiredo</span>
-      <h1>Comanda Falada · Passo à Frente</h1>
+      <span class="badge">UFRPE · Tópicos Avançados em IA: AI for Good · Prof. Lucas Silva Figueiredo · Versão 10.8</span>
+      <h1>Comanda Falada · Passo à Frente (v10.8)</h1>
       <p>
         <strong>Autor:</strong> Edson Amorim ·
-        <strong>Plataforma Alvo:</strong> Android (validado em Samsung Galaxy A15 com TalkBack + Backend em Python)
+        <strong>Plataforma Alvo:</strong> Android Nativo (APK de 501 KB, 12 módulos Java, validado em Samsung Galaxy A15 com TalkBack e 370/370 testes TDD em 11 suítes)
       </p>
       <p>
-        Apresentação consolidada do projeto, tecnologias base demonstráveis (<a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/tec.md">tec.md</a>),
-        concorrentes de mercado e artigos científicos de universidades (<a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/cmp.md">cmp.md</a>)
-        e ideação híbrida (<a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/brw.md">brw.md</a>).
+        Apresentação consolidada do projeto:
+        <a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/artigo/artigo_comanda_falada.md">Artigo Científico (v10.8)</a>,
+        <a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/tec.md">Tecnologia Base (tec.md)</a>,
+        <a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/cmp.md">Competidores (cmp.md)</a>
+        e <a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/brw.md">Brainwriting Híbrido (brw.md)</a>.
       </p>
-      <div class="toolbar" role="region" aria-label="Controles de acessibilidade e áudio">
-        <button type="button" onclick="lerTudo()" aria-label="Ouvir a apresentação inteira em voz alta">Ouvir Apresentação Completa</button>
-        <button type="button" onclick="pararLeitura()" aria-label="Parar leitura em voz alta">Parar Áudio</button>
-        <button type="button" onclick="alternarTema()" aria-label="Alternar entre alto contraste escuro e modo claro">Alternar Alto Contraste / Claro</button>
+      <div class="toolbar" role="region" aria-label="Controles de tema">
+        <button type="button" onclick="alternarTema()" aria-label="Alternar entre modo escuro de alto contraste e modo claro">Alternar Alto Contraste / Modo Claro</button>
       </div>
     </div>
   </header>
@@ -264,11 +265,11 @@
     <div class="container">
       <ul>
         <li><a href="#parte-1">1. O que é o Projeto</a></li>
-        <li><a href="#parte-2">2. As 4 Tecnologias e Concorrentes Técnicas</a></li>
+        <li><a href="#parte-2">2. Arquitetura, IA Híbrida e Evolução v10.8</a></li>
         <li><a href="#parte-3">3. Concorrentes de Mercado (Apps)</a></li>
         <li><a href="#parte-4">4. Concorrentes de Universidades (Artigos)</a></li>
         <li><a href="#parte-5">5. Matriz Comparativa e Diferencial</a></li>
-        <li><a href="#parte-6">6. Resumo de 30 Segundos para a Banca</a></li>
+        <li><a href="#parte-6">6. Resumo Final e Links Oficiais</a></li>
       </ul>
     </div>
   </nav>
@@ -278,37 +279,35 @@
     <!-- PARTE 1 -->
     <section id="parte-1" class="card" aria-labelledby="titulo-parte-1">
       <h2 id="titulo-parte-1">Parte 1 · O que é o Projeto: Comanda Falada · Passo à Frente</h2>
-      <button type="button" onclick="lerSecao('parte-1')">Ouvir Parte 1</button>
 
       <h3>1.1. A Crise e a Dor Real (Com Dados Verificados)</h3>
       <ul>
         <li><strong>7,9 milhões de brasileiros</strong> têm dificuldade severa para enxergar (Censo IBGE 2022).</li>
         <li>O Brasil tem <strong>1,5 milhão de bares e restaurantes</strong> movimentando <strong>R$ 540 bilhões por ano</strong> (Abrasel), mas <strong>97,1% das páginas e cardápios digitais brasileiros falham em acessibilidade</strong> para leitores de tela (Movimento Web para Todos / BigDataCorp).</li>
-        <li><strong>Na prática:</strong> Cardápios em papel, foto ou QR Code na mesa exigem enquadrar a câmera (ruim para cegos e para quem tem tremor nas mãos). Garçons estão ocupados e nem toda pessoa cega tem facilidade de comunicação para abordar estranhos e pedir que leiam preços. Além disso, andar com papel-moeda traz risco de troco errado, erro na conta ou assalto.</li>
+        <li><strong>Na prática:</strong> Cardápios em papel, foto ou QR Code na mesa privam a pessoa cega de autonomia; garçons ocupados geram constrangimento (79,1% relatam desconforto ao pedir ajuda e 61,5% evitam sair sozinhos — Chung et al., 2021); e na hora do pagamento, maquininhas táteis sem retorno acessível e QR Codes Pix sem conferência audível aumentam o risco de cobrança divergente ou erro financeiro.</li>
       </ul>
 
       <h3>1.2. Como Funciona do Começo ao Fim (Efeito Waze: Sem Caridade)</h3>
       <ol>
-        <li><strong>Interesse Próprio para Todos:</strong> Qualquer cliente que enxerga usa o sistema para furar a fila do garçom e a fila do caixa no fim da noite. Sem perceber, essa rede mantém os cardápios e as avaliações de conforto dos bares sempre atualizados para todos.</li>
-        <li><strong>Antes de Sair de Casa ou a Caminho (no Silêncio):</strong> A pessoa cega conversa por voz para escolher um bar confortável (com música baixa e espaço acessível), filtra os pratos disponíveis dentro do seu orçamento, adianta o pedido e deixa o Pix encaminhado (só cobrado se o bar confirmar mesa e estoque em até 5 minutos).</li>
-        <li><strong>Na Chegada ao Bar:</strong> O GPS avisa a cozinha quando o cliente chega perto e libera uma <strong>senha falada de 4 dígitos</strong> para o garçom entregar o prato na mesa certa, enquanto regras matemáticas exatas conferem a conta sem erro de centavos.</li>
+        <li><strong>Interesse Próprio para Todos:</strong> Qualquer cliente que enxerga usa o sistema para fugir da fila do garçom e da fila do caixa no fim da noite, ajudando a manter cardápios reais e avaliações de conforto acústico atualizados.</li>
+        <li><strong>Antes de Sair ou a Caminho (no Silêncio):</strong> A pessoa cega escolhe entre <strong>27 estabelecimentos reais e verificados</strong> (zero bares fictícios e zero chaves Pix falsas), filtra por cidade, categoria e conforto acústico em decibéis, consulta o cardápio estruturado 100% pelo <strong>TalkBack nativo</strong> ou por comando de voz sob demanda (<em>push-to-talk</em>) e pode voltar ao início a qualquer momento pelo botão <strong>Fechar</strong> acessível.</li>
+        <li><strong>Na Chegada ao Bar e no Pagamento Pix Auditado:</strong> O GPS libera o preparo do pedido antecipado com <strong>senha curta de 4 dígitos</strong>. No fechamento da conta, regras exatas em centavos controlam o teto de gastos, a taxa de 10% (<code>&lt;Switch&gt;</code> nativo) e a <strong>divisão exata por pessoas</strong>, enquanto a IA audita códigos Pix colados/compartilhados ou lê o <strong>QR Code Pix</strong> da maquininha/placa 100% offline com orientação TalkBack, lanterna, bipes, vibração e proteção anti-erro contra divergência de valor.</li>
       </ol>
     </section>
 
     <!-- PARTE 2 -->
     <section id="parte-2" class="card" aria-labelledby="titulo-parte-2">
-      <h2 id="titulo-parte-2">Parte 2 · As 4 Tecnologias do Projeto e Suas Concorrentes Técnicas (tec.md)</h2>
-      <button type="button" onclick="lerSecao('parte-2')">Ouvir Parte 2</button>
+      <h2 id="titulo-parte-2">Parte 2 · Arquitetura Neuro-Simbólica, Tecnologias Base e Evolução v10.8</h2>
 
       <p>
-        Todas as peças foram validadas a partir do código-fonte no computador e em aplicativo nativo Android
-        (<a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/tec/comanda-falada.apk">comanda-falada.apk — v8.9 com Assistente Luna e Banco SQLite v2</a>,
-        <strong>38/38 testes automatizados aprovados e 0 bugs</strong>)
-        rodando no celular <strong>Samsung Galaxy A15</strong> com o leitor de telas <strong>TalkBack</strong> ativo e gravação com a própria voz do aluno Edson Amorim.
+        Todas as peças foram validadas a partir do código-fonte e consolidadas no aplicativo nativo Android
+        (<a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/tec/comanda-falada.apk">comanda-falada.apk — v10.8, 501 KB, 12 módulos Java</a>),
+        certificado por <strong>370/370 testes automatizados TDD em 11 suítes (0 falhas)</strong> e testado em dispositivo real
+        <strong>Samsung Galaxy A15</strong> com <strong>TalkBack</strong> ativo.
       </p>
 
       <table>
-        <caption>Tabela das 4 Peças Tecnológicas, Licenças e Alternativas Descartadas</caption>
+        <caption>Tabela das Peças Tecnológicas, Licenças e Alternativas Descartadas</caption>
         <thead>
           <tr>
             <th scope="col">Peça</th>
@@ -320,42 +319,43 @@
         </thead>
         <tbody>
           <tr>
-            <td><strong>1. Faster-Whisper</strong> (<a href="https://github.com/SYSTRAN/faster-whisper">SYSTRAN/faster-whisper</a>)</td>
-            <td>Central (PC / Servidor)</td>
-            <td>Transcreve o áudio da fala do cliente em texto usando o modelo <code>small</code> em CPU INT8 com frase de contexto (<code>initial_prompt</code>) do cardápio.</td>
+            <td><strong>1. Faster-Whisper e Whisper.cpp</strong> (<a href="https://github.com/SYSTRAN/faster-whisper">faster-whisper</a> / <a href="https://github.com/ggml-org/whisper.cpp">whisper.cpp</a>)</td>
+            <td>Central (ASR: PC e Android)</td>
+            <td>Transcreve comandos de voz em português brasileiro em CPU INT8 com contexto de cardápio (<code>initial_prompt</code>), apoiando a entrada vocal sem depender de nuvem paga.</td>
             <td>MIT</td>
-            <td>Roda rápido em CPU comum e erra menos pratos. O <strong>Whisper original da OpenAI</strong> (MIT) é até 4x mais lento em CPU, e o <strong>Vosk</strong> (Apache 2.0) erra mais pontuação e nomes próprios de comidas.</td>
+            <td>Mais rápido em CPU que o Whisper original (até 4x) e mais preciso em nomes próprios de pratos que o Vosk (Apache 2.0), com caminho nativo em Android sem burocracia de conversão ONNX.</td>
           </tr>
           <tr>
-            <td><strong>2. Whisper.cpp</strong> (<a href="https://github.com/ggml-org/whisper.cpp">ggml-org/whisper.cpp</a>)</td>
-            <td>Central (Nativo no Android)</td>
-            <td>Roda a transcrição de voz diretamente no processador ARM do celular Android, alimentando o app e o APK demonstrativo.</td>
-            <td>MIT</td>
-            <td>Roda direto no Android sem burocracia e sem internet. O <strong>Faster-Whisper</strong> não roda no Android, e o <strong>Sherpa-ONNX</strong> (Apache 2.0) exige conversões ONNX bem mais complexas.</td>
-          </tr>
-          <tr>
-            <td><strong>3. NetworkX + Qwen3-4B (via Ollama)</strong> (<a href="https://github.com/networkx/networkx">NetworkX</a> / <a href="https://huggingface.co/Qwen/Qwen3-4B">Qwen3-4B</a>)</td>
+            <td><strong>2. NetworkX + Qwen3-4B (via Ollama)</strong> (<a href="https://github.com/networkx/networkx">NetworkX</a> / <a href="https://huggingface.co/Qwen/Qwen3-4B">Qwen3-4B</a>)</td>
             <td>Apoio de IA (GraphRAG)</td>
-            <td>Estrutura cardápios bagunçados, nível de ruído em decibéis e relatos de conforto num grafo (19 nós e 19 arestas) e extrai o pedido em JSON fixo.</td>
+            <td>Estrutura estabelecimentos reais, nível de ruído em decibéis e relatos de conforto em grafo de conhecimento para recomendação de ambientes acessíveis.</td>
             <td>BSD-3-Clause · Apache 2.0 · MIT</td>
-            <td>Roda leve e sem custo por chamada. O banco <strong>Neo4j</strong> (GPLv3) é pesado demais para o protótipo, e o <strong>Microsoft GraphRAG</strong> (MIT) exige dezenas de chamadas lentas e caras de LLM.</td>
+            <td>Leve e sem custo por chamada, ao contrário de Neo4j (GPLv3) e Microsoft GraphRAG (alto custo de chamadas de LLM).</td>
           </tr>
           <tr>
-            <td><strong>4. Regras Exatas + Assistente Conversacional Luna + SQLite v2</strong> (Python e Java Android)</td>
-            <td>Apoio Determinístico e Persistência</td>
-            <td>Assistente de voz <strong>Luna</strong> com parser semântico <em>on-device</em> (0 ms, microfone em 1,8s), filtro de 185 cidades de PE e 8 categorias, integração bidirecional com Google Maps, soma exata com opção de 10% por voz, escolha do banco por voz (Nubank, Inter, Caixa, Itaú, Bradesco, BB), Pix BR Code CRC16 e banco relacional <strong>SQLite v2</strong> (5 tabelas).</td>
+            <td><strong>3. ZXing Core 3.5.3 Offline</strong> (<a href="https://github.com/zxing/zxing">zxing/zxing</a>)</td>
+            <td>Visão Computacional Offline (QR Pix)</td>
+            <td>Decodifica quadros YUV da câmera traseira 100% offline (<code>HybridBinarizer</code> + fallback <code>GlobalHistogramBinarizer</code>) dentro do <code>LeitorQrPixActivity</code> com lanterna, bipes, vibração e orientação TalkBack (~20 cm).</td>
+            <td>Apache 2.0</td>
+            <td>Não exige internet nem Google Play Services, mantém o APK enxuto (501 KB) e garante privacidade total na leitura de cobranças Pix.</td>
+          </tr>
+          <tr>
+            <td><strong>4. Núcleo Determinístico, NLP On-Device, Haversine e SQLite v6</strong> (12 módulos Java Android)</td>
+            <td>Núcleo Simbólico, Veracidade e Acessibilidade Nativa</td>
+            <td>Acessibilidade 100% delegada ao TalkBack (WCAG 2.1 AAA, zero emojis, botão <strong>Fechar</strong> fixo e por seção), NLP local (0 ms, ajuda global, QR/Pix, divisão e voltar ao início), Haversine anti-<code>NaN</code>, <strong>27 locais reais verificados</strong> em <strong>SQLite v6</strong>, auditoria anti-erro de QR Code Pix e geração EMV BR Code UTF-8 com CRC16-CCITT.</td>
             <td>MIT</td>
-            <td>Regras matemáticas nunca alucinam centavos e o SQLite v2 preserva a comanda e o histórico offline. Deixar soma da conta, taxa de 10%, senha ou código Pix para um LLM puro traz risco financeiro inaceitável.</td>
+            <td>Regras simbólicas em centavos inteiros nunca alucinam valores, protegem contra divergência de cobrança em maquininhas e respeitam integralmente o leitor de tela do sistema.</td>
           </tr>
         </tbody>
       </table>
 
       <div class="highlight-box">
-        <h3>O que deu certo e onde a IA errou nos nossos testes reais:</h3>
+        <h3>Principais marcos de engenharia, decisões éticas e resultados experimentais (v10.8):</h3>
         <ul>
-          <li><strong>Caso 1 (Busca de Bar Confortável):</strong> Acertou 100%, filtrando no grafo o <em>Bar Cais do Sertão &amp; Chopp</em> no Recife Antigo (58 dB, música instrumental baixa, calçada acessível) a 130 metros pelo GPS.</li>
-          <li><strong>Caso 2 (Voz Real do Edson com TalkBack ligado):</strong> Transcreveu o pedido falado mesmo com a voz do leitor de telas ao fundo (<em>"pausado, botão, olá, solicito por gentileza, uma coca gelada e uma porção de carne de sol com fritas"</em>), somou exatos <strong>R$ 56,00</strong> (R$ 8,00 + R$ 48,00), gerou a senha <strong>8186</strong> e o código Pix válido.</li>
-          <li><strong>Caso 3 (Onde a IA Erra — Pedido sob Ruído de Bar):</strong> Com barulho de bar ao fundo, o Whisper trocou <em>"dois chopes gelados"</em> por <em>"dois corpos gelados"</em> e omitiu a bebida da conta (cobrando R$ 34,00 em vez de R$ 57,00). <strong>Lição para o projeto:</strong> o cliente não pode delegar tudo cegamente à voz no barulho; precisa pedir antes de sair ou confirmar na tela tátil acessível, e as regras determinísticas impedem cobrança de item alucinado.</li>
+          <li><strong>Acessibilidade Nativa Real (sem reinventar o TalkBack):</strong> Remoção completa de TTS próprio concorrente, fim do loop de reabertura automática do microfone (<em>push-to-talk</em>), <em>Live Region</em> concisa e deduplicada, contraste WCAG 2.1 AAA (maior ou igual a 7,0:1) e botão <strong>Fechar</strong> (fixo na barra inferior e no topo de Cardápio, Comanda e Pagamento) para voltar ao topo da tela inicial com foco no cabeçalho.</li>
+          <li><strong>Veracidade Absoluta (v10.6):</strong> 100% dos bares fictícios, pratos inventados e chaves Pix falsas eliminados — <strong>27 estabelecimentos reais verificados (158 pratos)</strong> com <strong>0,00% de sobreposição Jaccard</strong> na mesma categoria e <strong>0/10 alucinações</strong> em consultas fora do catálogo.</li>
+          <li><strong>IA de Pagamento Pix e Leitor de QR Code Acessível (v10.7):</strong> <strong>20/20 (100%)</strong> na auditoria anti-erro EMV (até R$ 0,01), chaves e divisão exata; no estresse de câmera YUV offline (50 quadros), o botão <strong>Lanterna</strong> elevou a leitura no escuro severo de <strong>0% para 100%</strong> em 1,25 ms.</li>
+          <li><strong>Ablação ASR, NLP e Limites Reais Documentados (<a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/exp.md">va2/exp.md</a>):</strong> O <code>initial_prompt</code> reduziu o WER médio do <code>faster-whisper</code> de <strong>18,93% para 13,21%</strong> (-30,2% relativo) e elevou termos recuperados de <strong>7/10 para 9/10</strong> (RTF 0,90x); o NLP local atingiu <strong>95,0% (57/60)</strong> em 0,67 ms (com 3 erros reais mapeados); e o classificador Haversine atingiu <strong>100%</strong> em pontos urbanos e extremos, mapeando o efeito Voronoi em fronteiras metropolitanas (UFRPE/UFPE).</li>
         </ul>
       </div>
     </section>
@@ -363,38 +363,37 @@
     <!-- PARTE 3 -->
     <section id="parte-3" class="card" aria-labelledby="titulo-parte-3">
       <h2 id="titulo-parte-3">Parte 3 · Concorrentes de Mercado (Aplicativos Comerciais — cmp.md)</h2>
-      <button type="button" onclick="lerSecao('parte-3')">Ouvir Parte 3</button>
 
-      <p>Avaliamos 10 ferramentas de mercado ( mais 2 encontradas no teste cético de derrubada). Os <strong>3 concorrentes comerciais mais próximos</strong> são:</p>
+      <p>Avaliamos 10 ferramentas de mercado (mais 2 encontradas no teste cético de derrubada). Os <strong>3 concorrentes comerciais mais próximos</strong> são:</p>
 
       <div class="grid-2">
         <div class="subcard">
           <h3>1. Anota AI (O Mais Próximo no Mercado)</h3>
           <p><strong>Site:</strong> <a href="https://anota.ai/">anota.ai</a></p>
           <p><strong>No que é bom:</strong> Atendente virtual com IA no WhatsApp para milhares de bares e restaurantes; tira dúvidas, anota pedido adiantado e recebe Pix sem papel-moeda.</p>
-          <p><strong>Onde falha:</strong> Atende apenas um restaurante isolado por vez (foco em delivery), envia link de cardápio visual, <strong>não compara qual bar é confortável/acessível antes de sair</strong> e não libera preparo na mesa via GPS com senha falada.</p>
+          <p><strong>Onde falha:</strong> Atende apenas um restaurante isolado por vez (foco em delivery), envia link de cardápio visual, <strong>não compara qual bar é confortável/acessível antes de sair</strong> e não audita QR Code Pix presencial para pessoas cegas.</p>
         </div>
 
         <div class="subcard">
           <h3>2. Envision AI (Tecnologia Assistiva para Cegos)</h3>
           <p><strong>Site:</strong> <a href="https://www.letsenvision.com/">letsenvision.com</a></p>
-          <p><strong>No que é bom:</strong> Escaneia cardápios impressos pela câmera (OCR) e usa LLM (<em>Ask Envision</em>) para responder perguntas por voz sobre os pratos (superando <em>Be My Eyes</em> e <em>Seeing AI</em> em perguntas diretas sobre o documento).</p>
-          <p><strong>Onde falha:</strong> Exige já estar sentado no bar com o cardápio de papel na mão e fotografar página por página; não escolhe bar antes de sair nem faz pedido ou pagamento Pix.</p>
+          <p><strong>No que é bom:</strong> Escaneia cardápios impressos pela câmera (OCR) e usa LLM (<em>Ask Envision</em>) para responder perguntas por voz sobre os pratos.</p>
+          <p><strong>Onde falha:</strong> Exige já estar sentado no bar com o cardápio de papel na mão e fotografar página por página; não escolhe bar antes de sair nem faz pedido ou pagamento Pix auditado.</p>
         </div>
 
         <div class="subcard">
           <h3>3. Goomer (Autoatendimento Presencial)</h3>
           <p><strong>Site:</strong> <a href="https://www.goomer.com.br/">goomer.com.br</a></p>
-          <p><strong>No que é bom:</strong> Plataforma líder no Brasil de cardápio em QR Code na mesa e autoatendimento (à frente do <em>Abrahão</em>); corta a espera pelo garçom e a fila do caixa.</p>
-          <p><strong>Onde falha:</strong> Depende de mirar a câmera no QR Code da mesa ou tocar em tablet visual, obrigando a varrer telas sem conversa por voz e sem filtro de conforto antes de sair.</p>
+          <p><strong>No que é bom:</strong> Plataforma líder no Brasil de cardápio em QR Code na mesa e autoatendimento; corta a espera pelo garçom e a fila do caixa.</p>
+          <p><strong>Onde falha:</strong> Depende de interface visual de QR Code ou tablet na mesa, sem filtro de conforto acústico antes de sair e sem auditoria acessível de cobrança Pix.</p>
         </div>
 
         <div class="subcard">
           <h3>Outros Apps Avaliados (Peças Parciais)</h3>
           <ul>
-            <li><strong>Guiaderodas e SoundPrint:</strong> Mapeiam acessibilidade física ou barulho em decibéis antes de sair, mas não têm cardápio do dia nem fazem pedido ou Pix.</li>
+            <li><strong>Guiaderodas e SoundPrint:</strong> Mapeiam acessibilidade física ou barulho em decibéis antes de sair, mas não têm cardápio nem fazem pedido ou Pix.</li>
             <li><strong>Lazarillo:</strong> Guia por GPS falado até a porta do bar, mas não filtra pratos nem faz pedido.</li>
-            <li><strong>Allset:</strong> Faz pedido e pagamento antecipado para salão (<em>dine-in</em>), mas é 100% visual, sem voz para cegos e sem filtro de conforto.</li>
+            <li><strong>Allset:</strong> Faz pedido e pagamento antecipado para salão (<em>dine-in</em>), mas é puramente visual, sem acessibilidade para cegos e sem filtro de conforto.</li>
           </ul>
         </div>
       </div>
@@ -403,43 +402,37 @@
     <!-- PARTE 4 -->
     <section id="parte-4" class="card" aria-labelledby="titulo-parte-4">
       <h2 id="titulo-parte-4">Parte 4 · Concorrentes de Artigos de Universidades (cmp.md)</h2>
-      <button type="button" onclick="lerSecao('parte-4')">Ouvir Parte 4</button>
 
-      <p>Revisamos 11 artigos científicos em conferências internacionais de excelência da ACM (<strong>ASSETS Qualis A1</strong>, <strong>CHI Qualis A1</strong>, <strong>W4A</strong>, <strong>UIST A1</strong>, <strong>ICML A1</strong> e <strong>NeurIPS A1</strong>). Os <strong>4 artigos universitários centrais</strong> que cercam o nosso projeto são:</p>
+      <p>Revisamos artigos científicos em conferências internacionais de excelência da ACM (<strong>ASSETS Qualis A1</strong>, <strong>CHI Qualis A1</strong> e <strong>W4A</strong>). Os <strong>4 trabalhos universitários centrais</strong> que cercam o nosso projeto são:</p>
 
       <ol>
         <li>
-          <strong>AccessMenu (Venkatraman et al., 2025 — Old Dominion University e Michigan State University · Conferência ACM W4A 2025):</strong>
+          <strong>AccessMenu (Venkatraman et al., 2025 — ACM W4A 2025):</strong>
           <ul>
-            <li><strong>Link oficial:</strong> <a href="https://digitalcommons.odu.edu/computerscience_fac_pubs/407">DOI 10.1145/3744257.3744275</a></li>
-            <li><strong>O que a universidade construiu:</strong> Extensão de navegador que usa LLM multimodal para extrair e limpar cardápios bagunçados em imagem ou PDF nos sites de restaurantes e permite a usuários cegos filtrar pratos com perguntas em linguagem natural (validado com 10 cegos).</li>
-            <li><strong>Por que é o nosso concorrente científico mais próximo e onde ele para:</strong> Ele já limpa cardápios bagunçados com IA, mas roda no navegador de computador para pedir delivery em um site por vez. <strong>Não compara o conforto presencial entre bares, não fecha pedido nem Pix adiantados e não libera o preparo na mesa pelo GPS com senha falada.</strong></li>
+            <li><strong>Link oficial:</strong> <a href="https://doi.org/10.1145/3744257.3744275">DOI 10.1145/3744257.3744275</a></li>
+            <li><strong>O que construiu:</strong> Extensão de navegador desktop com LLM multimodal para estruturar cardápios em imagem ou PDF e responder perguntas de usuários de leitor de tela.</li>
+            <li><strong>Onde para:</strong> Foca em delivery no navegador para um restaurante por vez; não compara conforto presencial entre bares, não libera pedido no GPS com senha curta e não realiza auditoria acessível de pagamento Pix/QR.</li>
           </ul>
         </li>
-
         <li>
-          <strong>Improving Mealtime Experiences of People with Visual Impairments (Chung et al., 2021 — Conferência ACM W4A 2021):</strong>
+          <strong>Improving Mealtime Experiences of People with Visual Impairments (Chung et al., 2021 — ACM W4A 2021):</strong>
           <ul>
             <li><strong>Link oficial:</strong> <a href="https://doi.org/10.1145/3430263.3452421">DOI 10.1145/3430263.3452421</a></li>
-            <li><strong>O que a universidade descobriu:</strong> Pesquisa com 91 pessoas cegas que comprova que <strong>79,1% sentem desconforto ao pedir ajuda em restaurantes</strong> e <strong>61,5% evitam comer fora sozinhos</strong>, além de protótipo por comando de voz.</li>
-            <li><strong>Onde falha:</strong> O protótipo só ajuda a localizar onde está a comida dentro do prato <strong>depois que já foi servida na mesa</strong>; não escolhe o bar, não lê preços antes de sair e não faz pedido nem Pix.</li>
+            <li><strong>O que descobriu:</strong> Levantamento com 91 pessoas com deficiência visual comprovando que 79,1% sentem desconforto ao pedir auxílio e 61,5% evitam comer fora sozinhos; o protótipo foca apenas nos alimentos já servidos no prato.</li>
           </ul>
         </li>
-
         <li>
-          <strong>"Siri Talks at You" (Abdolrahmani et al., 2018 — University of Maryland Baltimore County e UC Irvine · Conferência ACM ASSETS 2018, Qualis A1):</strong>
+          <strong>"Siri Talks at You" (Abdolrahmani et al., 2018 — ACM ASSETS A1) e "Nobody Speaks that Fast!" (Choi et al., 2020 — ACM CHI A1):</strong>
           <ul>
-            <li><strong>Link oficial:</strong> <a href="https://doi.org/10.1145/3234695.3236344">DOI 10.1145/3234695.3236344</a></li>
-            <li><strong>O que a universidade provou:</strong> Estudou adultos cegos usando assistentes de voz na rua e em locais públicos barulhentos, provando que o ruído ambiente faz a transcrição falhar e expõe a privacidade da pessoa cega.</li>
-            <li><strong>Como usamos isso no projeto:</strong> É a base científica que justifica pedir por voz <strong>antes de sair de casa (no silêncio)</strong> e usar tela acessível e senha curta no salão do bar.</li>
+            <li><strong>Links oficiais:</strong> <a href="https://doi.org/10.1145/3234695.3236344">ASSETS '18</a> · <a href="https://doi.org/10.1145/3313831.3376569">CHI '20</a></li>
+            <li><strong>Como fundamentam o projeto:</strong> Comprovam que falar em voz alta no barulho gera erros e perda de privacidade, e que usuários cegos exigem respeito total às configurações do seu leitor de tela (sem TTS concorrente nem auto-reabertura de microfone).</li>
           </ul>
         </li>
-
         <li>
-          <strong>The Effects of "Not Knowing What You Don't Know" (Bigham et al., 2017 — Carnegie Mellon University · Conferência ACM ASSETS 2017, Qualis A1):</strong>
+          <strong>The Effects of "Not Knowing What You Don't Know" (Bigham et al., 2017 — ACM ASSETS A1):</strong>
           <ul>
             <li><strong>Link oficial:</strong> <a href="https://doi.org/10.1145/3132525.3132533">DOI 10.1145/3132525.3132533</a></li>
-            <li><strong>O que a universidade provou:</strong> Experimento com 30 cegos e 30 videntes navegando em páginas web reais, incluindo cardápio de restaurante com preços sem cabeçalho e ícones sem texto. Prova que a pessoa cega gasta quase o dobro do tempo sem saber se o prato não existe ou se a página é inacessível, mas não cria o sistema de pedido e pagamento.</li>
+            <li><strong>Como fundamenta o projeto:</strong> Demonstra que cardápios sem cabeçalhos dobram o tempo de busca; por isso nosso app estrutura todas as categorias com <code>accessibilityHeading="true"</code> e contagem exata de itens.</li>
           </ul>
         </li>
       </ol>
@@ -448,19 +441,18 @@
     <!-- PARTE 5 -->
     <section id="parte-5" class="card" aria-labelledby="titulo-parte-5">
       <h2 id="titulo-parte-5">Parte 5 · Matriz Comparativa: Onde Ganhamos, Onde Empatamos e Onde Perdemos</h2>
-      <button type="button" onclick="lerSecao('parte-5')">Ouvir Parte 5</button>
 
       <table>
-        <caption>Legenda: Faz (Sim) · Faz em parte · Não faz · Sem evidência</caption>
+        <caption>Legenda: Faz (Sim) · Em parte · Não faz · ? (Sem evidência)</caption>
         <thead>
           <tr>
             <th scope="col">Trabalho</th>
-            <th scope="col">1. Conversa por voz sem fotografar cardápio na mesa</th>
-            <th scope="col">2. Compara bares por conforto e acessibilidade antes de sair</th>
-            <th scope="col">3. Envia pedido à cozinha e fecha Pix sem fila</th>
-            <th scope="col">4. Evita falar alto ou mirar câmera no salão barulhento</th>
+            <th scope="col">1. Navegação TalkBack e voz sem fotografar cardápio na mesa</th>
+            <th scope="col">2. Compara bares reais por conforto e acessibilidade antes de sair</th>
+            <th scope="col">3. Pedido antecipado GPS + pagamento Pix auditado com leitor QR offline</th>
+            <th scope="col">4. Evita falar alto ou depender de terceiros no salão barulhento</th>
             <th scope="col">5. Lê cardápio de papel fora da rede ou localiza comida no prato</th>
-            <th scope="col">6. Já testado em larga escala com usuários ou em operação comercial</th>
+            <th scope="col">6. Já testado em larga escala com usuários externos em operação comercial</th>
           </tr>
         </thead>
         <tbody>
@@ -468,10 +460,10 @@
             <td><strong>Anota AI (Mercado)</strong></td>
             <td class="status-part">Em parte</td>
             <td class="status-no">Não faz</td>
-            <td class="status-ok">Faz</td>
+            <td class="status-part">Em parte (Pix sem auditoria acessível)</td>
             <td class="status-part">Em parte</td>
             <td class="status-no">Não faz</td>
-            <td class="status-part">Em parte</td>
+            <td class="status-ok">Faz</td>
           </tr>
           <tr>
             <td><strong>Envision AI (Mercado)</strong></td>
@@ -486,10 +478,10 @@
             <td><strong>Goomer (Mercado)</strong></td>
             <td class="status-no">Não faz</td>
             <td class="status-no">Não faz</td>
-            <td class="status-ok">Faz</td>
+            <td class="status-part">Em parte (interface visual)</td>
             <td class="status-part">Em parte</td>
             <td class="status-no">Não faz</td>
-            <td class="status-part">Em parte</td>
+            <td class="status-ok">Faz</td>
           </tr>
           <tr>
             <td><strong>Chung et al. (2021, W4A)</strong></td>
@@ -498,24 +490,6 @@
             <td class="status-no">Não faz</td>
             <td class="status-no">Não faz</td>
             <td class="status-ok">Faz</td>
-            <td class="status-ok">Faz</td>
-          </tr>
-          <tr>
-            <td><strong>Abdolrahmani et al. (2018, ASSETS)</strong></td>
-            <td class="status-part">Em parte</td>
-            <td class="status-no">Não faz</td>
-            <td class="status-no">Não faz</td>
-            <td class="status-part">Em parte</td>
-            <td class="status-no">Não faz</td>
-            <td class="status-ok">Faz</td>
-          </tr>
-          <tr>
-            <td><strong>Bigham et al. (2017, ASSETS)</strong></td>
-            <td class="status-no">Não faz</td>
-            <td class="status-no">Não faz</td>
-            <td class="status-no">Não faz</td>
-            <td class="status-no">Não faz</td>
-            <td class="status-no">Não faz</td>
             <td class="status-ok">Faz</td>
           </tr>
           <tr>
@@ -528,13 +502,13 @@
             <td class="status-ok">Faz</td>
           </tr>
           <tr>
-            <td><strong>Comanda Falada (A Minha Ideia)</strong></td>
+            <td><strong>Comanda Falada (v10.8)</strong></td>
             <td class="status-ok"><strong>Faz</strong></td>
             <td class="status-ok"><strong>Faz</strong></td>
             <td class="status-ok"><strong>Faz</strong></td>
             <td class="status-ok"><strong>Faz</strong></td>
             <td class="status-no"><strong>Não faz (Perde)</strong></td>
-            <td class="status-no"><strong>Não faz (Perde)</strong></td>
+            <td class="status-no"><strong>Em preparação (Artefato 4)</strong></td>
           </tr>
         </tbody>
       </table>
@@ -542,28 +516,30 @@
 
     <!-- PARTE 6 -->
     <section id="parte-6" class="card" aria-labelledby="titulo-parte-6">
-      <h2 id="titulo-parte-6">Parte 6 · Resumo Final em 30 Segundos (Com as Palavras do Aluno)</h2>
-      <button type="button" onclick="lerSecao('parte-6')">Ouvir Parte 6</button>
+      <h2 id="titulo-parte-6">Parte 6 · Resumo Final e Links Oficiais do Projeto</h2>
 
       <div class="highlight-box">
         <p>
           <strong>1. Quem já ataca o problema e o que faltou neles:</strong><br>
-          "Todos abordam a crise de forma distinta; o <strong>Anota AI</strong> é o mais próximo no mercado (e o <strong>AccessMenu 2025</strong> nas universidades), só que eles não pensam no local confortável, e o <strong>Goomer</strong> também não. O que faltou neles foi a opção de filtrar o local mais acessível antes de sair."
+          "Todos abordam a crise de forma distinta; o <strong>Anota AI</strong> é o mais próximo no mercado (e o <strong>AccessMenu 2025</strong> nas universidades), só que eles não pensam no local confortável, e o <strong>Goomer</strong> também não. O que faltou neles foi a opção de filtrar o local mais acessível antes de sair e proteger o pagamento presencial com acessibilidade real."
         </p>
         <p>
-          <strong>2. O diferencial do Comanda Falada · Passo à Frente:</strong><br>
-          "O diferencial da minha ideia é a forma de resolver: unir o filtro do bar confortável (alimentado por qualquer cliente que não gosta de esperar em fila) com o pedido por voz antes de sair, a entrega no GPS com senha de 4 dígitos e o pagamento antecipado no Pix calculado por regras exatas que não erram a conta."
+          <strong>2. O diferencial do Comanda Falada · Passo à Frente (v10.8):</strong><br>
+          "Unir acessibilidade nativa TalkBack com dados 100% reais verificados, filtro de conforto acústico, pedido antecipado com senha curta no GPS, botão Fechar sempre acessível e assistência inteligente de pagamento Pix — inclusive lendo e auditando QR Codes de maquininhas 100% offline — com 370 testes TDD aprovados em 11 suítes."
         </p>
       </div>
 
-      <h3>Links Oficiais do Projeto no GitHub</h3>
+      <h3>Links Oficiais no GitHub</h3>
       <ul>
         <li><a href="https://github.com/Edson-amorim/topicos-em-ia">Repositório Principal (Edson-amorim/topicos-em-ia)</a></li>
+        <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/artigo/artigo_comanda_falada.md">Artigo Científico v10.8 (Markdown)</a> · <a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/artigo/artigo_comanda_falada.html">Artigo Científico v10.8 (HTML/PDF)</a></li>
+        <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/RELATORIO_GERAL.md">Relatório Geral de Engenharia v10.8 (RELATORIO_GERAL.md)</a></li>
         <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/brw.md">Artefato 1 · Brainwriting Híbrido (va2/brw.md)</a></li>
         <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/cmp.md">Artefato 2 · Competidores e Contribuição (va2/cmp.md)</a></li>
         <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/tec.md">Artefato 3 · Tecnologia Base Demonstrável (va2/tec.md)</a></li>
-        <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/tec/demonstracao.mp4">Vídeo Demonstrativo (tec/demonstracao.mp4 — PC + Samsung Galaxy A15 com TalkBack)</a></li>
-        <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/tec/comanda-falada.apk">Aplicativo Android Nativo (tec/comanda-falada.apk)</a></li>
+        <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/va2/exp.md">Artefato 4 · Experimentos Quantitativos e Protocolo SUS (va2/exp.md)</a></li>
+        <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/tec/demonstracao.mp4">Vídeo Demonstrativo do Artefato 3 (tec/demonstracao.mp4)</a></li>
+        <li><a href="https://github.com/Edson-amorim/topicos-em-ia/blob/master/tec/comanda-falada.apk">Aplicativo Android Nativo v10.8 (tec/comanda-falada.apk — 501 KB)</a></li>
       </ul>
     </section>
 
@@ -571,43 +547,11 @@
 
   <footer role="contentinfo">
     <div class="container">
-      <p>Projeto Comanda Falada · Passo à Frente — Edson Amorim · UFRPE (2026)</p>
+      <p>Projeto Comanda Falada · Passo à Frente (v10.8) — Edson Amorim · UFRPE (2026)</p>
     </div>
   </footer>
 
   <script>
-    function falarTexto(texto) {
-      if (!('speechSynthesis' in window)) {
-        alert('Seu navegador não suporta síntese de voz nativa.');
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(texto);
-      utter.lang = 'pt-BR';
-      utter.rate = 1.05;
-      window.speechSynthesis.speak(utter);
-    }
-
-    function lerSecao(idSecao) {
-      const el = document.getElementById(idSecao);
-      if (el) {
-        falarTexto(el.innerText);
-      }
-    }
-
-    function lerTudo() {
-      const main = document.getElementById('conteudo-principal');
-      if (main) {
-        falarTexto(main.innerText);
-      }
-    }
-
-    function pararLeitura() {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    }
-
     function alternarTema() {
       document.body.classList.toggle('light-mode');
     }
